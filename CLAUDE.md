@@ -1,0 +1,67 @@
+Always write and update this file in English, regardless of the language the user writes in.
+
+@AGENTS.md
+
+# Claude Code Notes for SmartQuietCinema
+
+This file holds only durable information: architecture, working rules, and build and test commands. Do not record current status, experiment results, or test counts here.
+
+## Solution Layout
+
+`SmartQuietCinema.slnx` contains:
+
+| Project | Purpose |
+| --- | --- |
+| `SmartQuietCinema.Core` | Platform-independent DSP (`DSP/`), interfaces, and models. `net10.0`. |
+| `SmartQuietCinema.Platform.Windows` | WASAPI loopback capture, device enumeration, A/B sample storage. NAudio.Wasapi. |
+| `SmartQuietCinema.Maui` | UI, localization (RESX), view models. Targets Android, iOS, Mac Catalyst, and Windows. |
+| `SmartQuietCinema.Tests` | xUnit tests plus standalone PowerShell scenario tests (`*.Tests.ps1`). |
+| `SmartQuietCinema.Tools.AudioTestBench` | Offline DSP CLI and `Invoke-LatestCaptures.ps1` for numbered A/B outputs. |
+| `SmartQuietCinema.Driver.VirtualAudio` | Experimental SysVAD-based WaveRT render driver (`Experimental` folder, excluded from solution builds). |
+| `SmartQuietCinema.Tools.VirtualAudioProbe` | Experimental endpoint/PCM transport probe, NAudio and native COM WASAPI capture paths, VMware scripts. |
+
+`SmartQuietCinema.Tests` compiles some Platform.Windows and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`). Keep those files free of dependencies the test project does not reference.
+
+## Virtual Audio Driver Source
+
+- The repository does not track the full driver source. `Prepare-SysVad.ps1` stages pinned upstream SysVAD (revision `d49bb7d72f3651952b2b6e4ad28d14fe2247eb69`) into the ignored `SmartQuietCinema.Driver.VirtualAudio/obj/SysVAD` tree and applies scripted edits plus `SysVad-Preflight.patch` and `SysVad-AdapterOwnership.patch`.
+- Tracked driver inputs are `minipairs.h`, `SmartQuietCinemaVirtualAudio.inx`, the `.vcxproj`, the patches, and `Prepare-SysVad.ps1`. Any lasting change to staged files such as `EndpointsCommon/minwavertstream.cpp` must be expressed as a tracked patch or script edit, or it is lost on the next staging.
+- When citing line numbers in staged source, name the exact staged tree; `obj/` may contain several preserved staging copies.
+- See `SmartQuietCinema.Driver.VirtualAudio/README.md`, `STATIC-ANALYSIS.md`, and `HYPER-V-VALIDATION.md` for the build, signing, and lab runbooks.
+
+## Build and Test Commands
+
+Run from the repository root.
+
+```powershell
+dotnet build SmartQuietCinema.slnx
+dotnet test SmartQuietCinema.Tests/SmartQuietCinema.Tests.csproj
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\SmartQuietCinema.Tests\<Name>.Tests.ps1
+dotnet run --project SmartQuietCinema.Tools.AudioTestBench -- "input.wav" "output.wav"
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\SmartQuietCinema.Tools.AudioTestBench\Invoke-LatestCaptures.ps1
+dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.VirtualAudioProbe.csproj
+```
+
+- The PowerShell scenario tests are plain Windows PowerShell 5.1 scripts, not Pester; run each one individually.
+- The probe's `self-test`, `list`, and `defaults` commands open no audio streams and are safe on the host.
+- The driver builds only from a WDK developer shell after staging SysVAD:
+  `MSBuild.exe .\SmartQuietCinema.Driver.VirtualAudio\SmartQuietCinema.VirtualAudio.vcxproj /t:Build /p:Configuration=Debug /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0`
+
+## Host Safety Rules
+
+The host machine is the owner's daily work and gaming computer.
+
+- Never install, start, or load the experimental kernel-mode driver on the host. All driver runtime experiments run inside the VMware test VM.
+- Never change host BIOS/UEFI, BCD, Hyper-V, VBS, Secure Boot, BitLocker, CPU/GPU clocks, voltages, power settings, global timer settings, or the NVIDIA driver.
+- Modifying, rebuilding, re-signing, uninstalling, or reinstalling the kernel-mode driver requires the owner's prior approval. Before asking, present the specific suspect code, the rationale, the risks, and the verification and recovery plan.
+
+## Diagnostics Discipline
+
+- Every new experiment must test one named hypothesis with confirmation and refutation criteria defined in advance, and its outcome must change a subsequent engineering decision.
+- Prefer targeted source analysis, deterministic user-mode models, and minimal instrumentation over new general-purpose diagnostic infrastructure, reports, or archives.
+- Base conclusions on the actual source and evidence archives, not on handover summaries.
+
+## Interaction Rules
+
+- Any PowerShell command the owner must type manually must fit on one physical line. Package multi-step procedures as Windows PowerShell 5.1 scripts.
+- Never push to a remote. Create commits only as `AGENTS.md` allows.

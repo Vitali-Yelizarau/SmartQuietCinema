@@ -63,7 +63,7 @@ if ($LASTEXITCODE -ne 0 -or $head -cne $revision) {
 
 $output = Join-Path $PSScriptRoot 'obj\SysVAD'
 $staged = Join-Path $output 'audio\sysvad'
-$stamp = Join-Path $staged 'Prepared-v6.txt'
+$stamp = Join-Path $staged 'Prepared-v7.txt'
 if ([IO.File]::Exists($stamp) -and [IO.File]::ReadAllText($stamp) -ceq $revision) {
     Write-Output "Prepared SysVAD source already exists at $staged"
     return
@@ -188,6 +188,7 @@ try {
 
     Invoke-StagedSysVadPatch $output (Join-Path $PSScriptRoot 'SysVad-Preflight.patch') $encoding
     Invoke-StagedSysVadPatch $output (Join-Path $PSScriptRoot 'SysVad-AdapterOwnership.patch') $encoding
+    Invoke-StagedSysVadPatch $output (Join-Path $PSScriptRoot 'SysVad-TimerBoundaries.patch') $encoding
 
     [IO.File]::WriteAllText($stamp, $revision, $encoding)
     Write-Output "Prepared SysVAD $revision at $staged"

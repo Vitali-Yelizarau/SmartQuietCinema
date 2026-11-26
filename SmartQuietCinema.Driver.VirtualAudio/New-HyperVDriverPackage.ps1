@@ -103,7 +103,7 @@ try {
     $pdbName = "$target.pdb"
     $driverFiles = @($infName, $sysName, $catName)
     $payloadFiles = @($infName, $sysName)
-    $prepareFiles = @('Prepare-SysVad.ps1', 'SysVad-Preflight.patch', 'SysVad-AdapterOwnership.patch')
+    $prepareFiles = @('Prepare-SysVad.ps1', 'SysVad-Preflight.patch', 'SysVad-AdapterOwnership.patch', 'SysVad-TimerBoundaries.patch')
     $projectName = 'SmartQuietCinema.VirtualAudio.vcxproj'
 
     $checkout = Get-Item -LiteralPath $SourceCheckout -ErrorAction SilentlyContinue
@@ -154,7 +154,7 @@ try {
     foreach ($name in $prepareFiles) { [IO.File]::Copy((Join-Path $PSScriptRoot $name), (Join-Path $freshSource $name)) }
     & (Join-Path $freshSource 'Prepare-SysVad.ps1') -SourceCheckout $checkout.FullName | Out-Host
     $sysvad = Join-Path $freshSource 'obj\SysVAD\audio\sysvad'
-    $sysvadRevision = [IO.File]::ReadAllText((Get-RequiredFile (Join-Path $sysvad 'Prepared-v6.txt')).FullName)
+    $sysvadRevision = [IO.File]::ReadAllText((Get-RequiredFile (Join-Path $sysvad 'Prepared-v7.txt')).FullName)
     $bin = Join-Path $work 'bin'
     $intermediates = Join-Path $work 'obj'
     $buildLog = Join-Path $work 'msbuild.log'
@@ -241,7 +241,7 @@ try {
         createdUtc = [DateTime]::UtcNow.ToString('o')
         smartQuietCinemaRevision = $revision
         sysVadRevision = $sysvadRevision
-        sysVadPreparation = 'v6'
+        sysVadPreparation = 'v7'
         build = "$configuration|$platform"
         sdk = $kitVersion
         msbuildVersion = $msbuild.VersionInfo.FileVersion

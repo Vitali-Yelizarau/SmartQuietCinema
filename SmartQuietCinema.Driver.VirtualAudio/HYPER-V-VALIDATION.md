@@ -23,7 +23,7 @@ $output = Join-Path $env:TEMP ('sqc-lab-' + [guid]::NewGuid().ToString('N'))
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File $bundleScript -SourceCheckout $upstream -OutputDirectory $output -UnsignedReview
 ```
 
-Pass `-MSBuildPath` for an explicit WDK-enabled executable or `-KitRoot` for a custom Windows Kits root. Choose a new output directory under an existing, short parent path to stay within Windows PowerShell 5.1 and WDK path limits. The script delegates the fresh SysVAD v6 Debug x64 build, InfVerif, catalog generation and optional signing to `New-HyperVDriverPackage.ps1`. It verifies the native manifest, runs the published probe, reopens the ZIP and checks each member's relative path, length and SHA-256. StampInf assigns a build-specific `DriverVer`, so separate builds can have different hashes.
+Pass `-MSBuildPath` for an explicit WDK-enabled executable or `-KitRoot` for a custom Windows Kits root. Choose a new output directory under an existing, short parent path to stay within Windows PowerShell 5.1 and WDK path limits. The script delegates the fresh SysVAD v7 Debug x64 build, InfVerif, catalog generation and optional signing to `New-HyperVDriverPackage.ps1`. It verifies the native manifest, runs the published probe, reopens the ZIP and checks each member's relative path, length and SHA-256. StampInf assigns a build-specific `DriverVer`, so separate builds can have different hashes.
 
 | ZIP location | Contents |
 | --- | --- |
