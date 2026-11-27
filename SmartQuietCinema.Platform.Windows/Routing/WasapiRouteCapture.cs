@@ -11,7 +11,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     /// </summary>
     /// <remarks>
     /// The instance owns the <see cref="MMDevice"/> and the NAudio recorder. Packets are forwarded on the NAudio capture thread
-    /// directly over the WASAPI buffer, without copying or allocation. A recorder failure, including device invalidation, is
+    /// directly over the WASAPI buffer for nonsilent packets. NAudio can allocate its reusable silence buffer on demand. A recorder failure, including device invalidation, is
     /// forwarded once to the failure handler unless a stop was already requested. Stopping closes a <see cref="CallbackGate"/>
     /// first, so no packet is forwarded after <see cref="StopAsync"/> completes.
     /// </remarks>
@@ -38,7 +38,8 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         {
             _device = device ?? throw new ArgumentNullException(nameof(device));
             _recorder = new WasapiRecorderBuilder().WithDevice(device).WithLoopbackCapture().WithSharedMode().WithEventSync().WithBufferLength(CaptureBufferMilliseconds).Build();
-            Format = WasapiStreamFormat.ToRouteFormat(_recorder.WaveFormat);
+            try { Format = WasapiStreamFormat.ToRouteFormat(_recorder.WaveFormat); }
+            catch { _recorder.Dispose(); throw; }
         }
 
         /// <inheritdoc />
@@ -50,6 +51,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             ArgumentNullException.ThrowIfNull(onSamples);
             ArgumentNullException.ThrowIfNull(onFailure);
             ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) == 1, this);
+            if (Volatile.Read(ref _stopRequested) != 0) throw new InvalidOperationException("The capture stream has already been stopped.");
             if (Interlocked.Exchange(ref _started, 1) == 1) throw new InvalidOperationException("The capture stream has already been started.");
 
             _onSamples = onSamples;
@@ -74,7 +76,6 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <inheritdoc />
         public Task StopAsync()
         {
-            if (Volatile.Read(ref _started) == 0) return Task.CompletedTask;
             Interlocked.Exchange(ref _stopRequested, 1);
             lock (_stopLock) return _stopTask ??= StopCoreAsync();
         }
@@ -90,17 +91,18 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             }
             finally
             {
-                await _recorder.DisposeAsync().ConfigureAwait(false);
                 _device.Dispose();
             }
         }
 
-        /// <summary>Closes the forwarding gate and asks the recorder to stop if it is still capturing.</summary>
-        /// <returns>A task that completes when no packet is being forwarded.</returns>
+        /// <summary>Closes and drains forwarded callbacks before releasing the native AudioClient.</summary>
+        /// <returns>A task that completes after the library's stop and dispose operation.</returns>
         private async Task StopCoreAsync()
         {
             await _gate.CloseAsync().ConfigureAwait(false);
-            if (_recorder.CaptureState is CaptureState.Capturing or CaptureState.Starting) _recorder.StopRecording();
+            _recorder.DataAvailable -= OnDataAvailable;
+            _recorder.RecordingStopped -= OnRecordingStopped;
+            await _recorder.DisposeAsync().ConfigureAwait(false);
         }
 
         /// <summary>Forwards one WASAPI packet as float samples with its discontinuity and silence flags.</summary>
@@ -113,9 +115,11 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             if (!_gate.TryEnter()) return;
             try
             {
+                if (buffer.Length % Format.BlockAlign != 0) throw new InvalidDataException("WASAPI returned an incomplete capture frame.");
                 var routeFlags = AudioCaptureFlags.None;
                 if ((flags & AudioClientBufferFlags.DataDiscontinuity) != 0) routeFlags |= AudioCaptureFlags.Discontinuity;
                 if ((flags & AudioClientBufferFlags.Silent) != 0) routeFlags |= AudioCaptureFlags.Silent;
+                if ((flags & AudioClientBufferFlags.TimestampError) != 0) routeFlags |= AudioCaptureFlags.TimestampError;
                 _onSamples!(MemoryMarshal.Cast<byte, float>(buffer), routeFlags);
             }
             finally
@@ -129,7 +133,13 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <param name="args">The stop reason.</param>
         private void OnRecordingStopped(object? sender, StoppedEventArgs args)
         {
-            if (args.Exception is not null && Volatile.Read(ref _stopRequested) == 0) _onFailure?.Invoke(args.Exception);
+            if (!_gate.TryEnter()) return;
+            try
+            {
+                if (Volatile.Read(ref _stopRequested) == 0)
+                    _onFailure?.Invoke(args.Exception ?? new InvalidOperationException("WASAPI capture ended unexpectedly."));
+            }
+            finally { _gate.Exit(); }
         }
     }
 }

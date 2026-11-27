@@ -171,7 +171,7 @@ if ($manifest.schemaVersion -ne 1 -or $manifest.package -ne 'SmartQuietCinema VM
 $listed = @{}
 foreach ($record in $manifest.files) {
     $path = $record.path
-    if ($path -cnotin 'Invoke-VMwareProbeUpdate.ps1', 'Export-VMwarePcmEvidence.ps1' -and $path -notmatch '\AProbe/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z' -or
+    if ($path -cnotin 'Invoke-VMwareProbeUpdate.ps1', 'Export-VMwarePcmEvidence.ps1', 'Invoke-VMwareRouteValidation.ps1', 'VMwareBusyWorkers.ps1' -and $path -notmatch '\AProbe/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\z' -or
         $path -match '(?:^|/)\.{1,2}(?:/|$)|\.(pdb|pfx|cer|sys|cat|inf)$') { throw "Disallowed probe payload path: $path" }
     $listed.Add($path, $true)
     $file = Get-Item -LiteralPath (Join-Path $PSScriptRoot $path)

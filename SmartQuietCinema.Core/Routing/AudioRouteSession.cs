@@ -1,3 +1,4 @@
+using System.Runtime.ExceptionServices;
 using SmartQuietCinema.Core.Interfaces;
 
 namespace SmartQuietCinema.Core.Routing
@@ -67,6 +68,7 @@ namespace SmartQuietCinema.Core.Routing
         private long _overflowEvents;
         private long _captureDiscontinuities;
         private long _silentCapturePackets;
+        private long _captureTimestampErrors;
         private long _renderedFrames;
         private long _primingSilenceFrames;
         private long _underflowSilenceFrames;
@@ -128,11 +130,13 @@ namespace SmartQuietCinema.Core.Routing
                     _fifo = new InterleavedFrameFifo(_options.CapacityFrames, _channels);
                     _processingBuffer = new float[checked(_options.ProcessingChunkFrames * _channels)];
                     Volatile.Write(ref _accepting, 1);
-                    _playback.Start(Render, OnEndpointFailure);
                     playbackStarted = true;
+                    _playback.Start(Render, OnEndpointFailure);
+                    ThrowIfEndpointFailed();
                     cancellationToken.ThrowIfCancellationRequested();
-                    _capture.Start(Capture, OnEndpointFailure);
                     captureStarted = true;
+                    _capture.Start(Capture, OnEndpointFailure);
+                    ThrowIfEndpointFailed();
                     cancellationToken.ThrowIfCancellationRequested();
                     SetState(AudioRouteState.Running);
                 }
@@ -182,7 +186,7 @@ namespace SmartQuietCinema.Core.Routing
         {
             InterleavedFrameFifo? fifo = Volatile.Read(ref _fifo);
             return new(State, Interlocked.Read(ref _capturedFrames), Interlocked.Read(ref _processedFrames), Interlocked.Read(ref _enqueuedFrames), Interlocked.Read(ref _overflowDroppedFrames),
-                Interlocked.Read(ref _overflowEvents), Interlocked.Read(ref _captureDiscontinuities), Interlocked.Read(ref _silentCapturePackets), Interlocked.Read(ref _renderedFrames),
+                Interlocked.Read(ref _overflowEvents), Interlocked.Read(ref _captureDiscontinuities), Interlocked.Read(ref _silentCapturePackets), Interlocked.Read(ref _captureTimestampErrors), Interlocked.Read(ref _renderedFrames),
                 Interlocked.Read(ref _primingSilenceFrames), Interlocked.Read(ref _underflowSilenceFrames), Interlocked.Read(ref _underflowEvents), fifo?.OccupancyFrames ?? 0,
                 Volatile.Read(ref _maximumOccupancyFrames), _options.CapacityFrames, _options.PrefillFrames);
         }
@@ -235,6 +239,7 @@ namespace SmartQuietCinema.Core.Routing
             {
                 if (samples.Length % _channels != 0) throw new InvalidDataException("A capture packet did not contain complete frames.");
                 if ((flags & AudioCaptureFlags.Discontinuity) != 0) Interlocked.Increment(ref _captureDiscontinuities);
+                if ((flags & AudioCaptureFlags.TimestampError) != 0) Interlocked.Increment(ref _captureTimestampErrors);
                 bool silent = (flags & AudioCaptureFlags.Silent) != 0;
                 if (silent) Interlocked.Increment(ref _silentCapturePackets);
                 Interlocked.Add(ref _capturedFrames, samples.Length / _channels);
@@ -429,6 +434,12 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>Publishes a new lifecycle state to other threads.</summary>
         /// <param name="state">The new state.</param>
         private void SetState(AudioRouteState state) => Volatile.Write(ref _state, (int)state);
+
+        /// <summary>Stops initialization if a worker reported failure synchronously during its start.</summary>
+        private void ThrowIfEndpointFailed()
+        {
+            if (Fault is Exception failure) ExceptionDispatchInfo.Throw(failure);
+        }
 
         /// <summary>Rejects lifecycle calls from a session callback, which would wait for that same callback to end.</summary>
         /// <exception cref="InvalidOperationException">Thrown on a callback thread.</exception>

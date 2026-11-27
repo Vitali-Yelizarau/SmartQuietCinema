@@ -6,9 +6,11 @@ Publishes a self-contained Windows x64 PCM diagnostics ZIP without building or c
 An unused directory under an existing parent. The archive and checksum are published together.
 .PARAMETER NuGetSource
 Optional source for restoring existing dependencies, such as the host's local NuGet package cache.
+.PARAMETER RouteValidation
+Includes the first end-to-end VMware route runner and its shared worker lifecycle functions.
 #>
 [CmdletBinding()]
-param([Parameter(Mandatory)][string]$OutputDirectory, [string]$NuGetSource)
+param([Parameter(Mandatory)][string]$OutputDirectory, [string]$NuGetSource, [switch]$RouteValidation)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -40,6 +42,11 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Published probe failed its self-test.' }
     [IO.File]::Copy((Join-Path $PSScriptRoot 'Invoke-VMwareProbeUpdate.ps1'), (Join-Path $payload 'Invoke-VMwareProbeUpdate.ps1'))
     [IO.File]::Copy((Join-Path $PSScriptRoot 'Export-VMwarePcmEvidence.ps1'), (Join-Path $payload 'Export-VMwarePcmEvidence.ps1'))
+    if ($RouteValidation) {
+        foreach ($script in 'Invoke-VMwareRouteValidation.ps1', 'VMwareBusyWorkers.ps1') {
+            [IO.File]::Copy((Join-Path $PSScriptRoot $script), (Join-Path $payload $script))
+        }
+    }
     $files = @(foreach ($file in (Get-ChildItem -LiteralPath $payload -File -Recurse | Sort-Object FullName)) {
         $path = $file.FullName.Substring($payload.Length + 1).Replace('\', '/')
         if ($file.Extension -in '.pdb', '.pfx', '.cer', '.sys', '.cat', '.inf') { throw "Unexpected file in user-mode update: $path" }

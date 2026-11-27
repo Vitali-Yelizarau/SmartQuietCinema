@@ -60,18 +60,20 @@ internal sealed class ManualPlayback(AudioStreamFormat? format = null) : IAudioR
 
     public AudioStreamFormat Format { get; } = format ?? AudioStreamFormat.RouteFormat;
     public Exception? StartException { get; init; }
+    public Exception? FailureDuringStart { get; init; }
     public Action? OnStart { get; init; }
     public bool Started { get; private set; }
     public int StopCalls { get; private set; }
     public bool Disposed { get; private set; }
 
-    /// <summary>Records the callbacks or throws the configured start failure.</summary>
+    /// <summary>Records the callbacks, optionally simulating either a start exception or a synchronous endpoint failure notification.</summary>
     public void Start(AudioRenderCallback fill, Action<Exception> onFailure)
     {
         if (Started) throw new InvalidOperationException("Started twice.");
         OnStart?.Invoke();
         if (StartException is not null) throw StartException;
         (_fill, _onFailure, Started) = (fill, onFailure, true);
+        if (FailureDuringStart is not null) onFailure(FailureDuringStart);
     }
 
     /// <summary>Requests one stereo buffer, pre-filled with a sentinel so unwritten samples would be detected.</summary>

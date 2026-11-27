@@ -17,8 +17,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     /// </remarks>
     public sealed class WasapiRoutePlayback : IAudioRoutePlayback
     {
-        // Shared-mode render buffer requested from the engine: four 10 ms engine periods. This adds up to about 40 ms of output
-        // latency; a smaller buffer risks render glitches when the playback thread is delayed.
+        // Request four nominal engine periods of buffer space for render scheduling slack. This is a request, not a measured delay.
         private const int PlaybackLatencyMilliseconds = 40;
 
         private readonly MMDevice _device;
@@ -51,6 +50,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             ArgumentNullException.ThrowIfNull(fill);
             ArgumentNullException.ThrowIfNull(onFailure);
             ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) == 1, this);
+            if (Volatile.Read(ref _stopRequested) != 0) throw new InvalidOperationException("The playback stream has already been stopped.");
             if (Interlocked.Exchange(ref _started, 1) == 1) throw new InvalidOperationException("The playback stream has already been started.");
 
             _fill = fill;
@@ -74,7 +74,6 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <inheritdoc />
         public Task StopAsync()
         {
-            if (Volatile.Read(ref _started) == 0) return Task.CompletedTask;
             Interlocked.Exchange(ref _stopRequested, 1);
             lock (_stopLock) return _stopTask ??= StopCoreAsync();
         }
@@ -90,17 +89,17 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             }
             finally
             {
-                await _player.DisposeAsync().ConfigureAwait(false);
                 _device.Dispose();
             }
         }
 
-        /// <summary>Closes the forwarding gate and stops the player if it is still playing.</summary>
-        /// <returns>A task that completes when no render callback is being forwarded.</returns>
+        /// <summary>Closes and drains forwarded callbacks before releasing the native AudioClient.</summary>
+        /// <returns>A task that completes after the library's stop and dispose operation.</returns>
         private async Task StopCoreAsync()
         {
             await _gate.CloseAsync().ConfigureAwait(false);
-            if (_player.PlaybackState != PlaybackState.Stopped) _player.Stop();
+            _player.PlaybackStopped -= OnPlaybackStopped;
+            await _player.DisposeAsync().ConfigureAwait(false);
         }
 
         /// <summary>Fills one render buffer through the session, or with silence when forwarding is closed.</summary>
@@ -127,7 +126,13 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <param name="args">The stop reason.</param>
         private void OnPlaybackStopped(object? sender, StoppedEventArgs args)
         {
-            if (args.Exception is not null && Volatile.Read(ref _stopRequested) == 0) _onFailure?.Invoke(args.Exception);
+            if (!_gate.TryEnter()) return;
+            try
+            {
+                if (Volatile.Read(ref _stopRequested) == 0)
+                    _onFailure?.Invoke(args.Exception ?? new InvalidOperationException("WASAPI playback ended unexpectedly."));
+            }
+            finally { _gate.Exit(); }
         }
 
         /// <summary>Adapts the player's pull model to the session's render callback in IEEE float frames.</summary>

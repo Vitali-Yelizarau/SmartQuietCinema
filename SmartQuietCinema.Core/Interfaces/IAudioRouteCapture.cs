@@ -14,6 +14,9 @@ namespace SmartQuietCinema.Core.Interfaces
 
         /// <summary>The platform marked the packet as silence; its sample contents must be ignored (WASAPI <c>SILENT</c>).</summary>
         Silent = 2,
+
+        /// <summary>The platform marked the packet's position or timestamp as unreliable.</summary>
+        TimestampError = 4,
     }
 
     /// <summary>

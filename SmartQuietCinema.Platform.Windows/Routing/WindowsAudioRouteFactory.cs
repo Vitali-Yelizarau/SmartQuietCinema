@@ -8,7 +8,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     /// <summary>Selects which playback endpoints an explicitly configured route may use.</summary>
     public enum WindowsRoutePlaybackPolicy
     {
-        /// <summary>Any active render endpoint except a SmartQuietCinema virtual endpoint.</summary>
+        /// <summary>An active render endpoint with verified HDA, USB, or Bluetooth hardware ancestry.</summary>
         AnyPhysicalEndpoint,
 
         /// <summary>Laboratory only: additionally require a positively identified High Definition Audio codec in the endpoint's PnP ancestry.</summary>
@@ -24,8 +24,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     /// <item>The opaque IDs must be distinct (<see cref="AudioRouteRequirements.ValidateEndpointPair"/>).</item>
     /// <item>Both IDs must resolve to active render endpoints.</item>
     /// <item>The capture endpoint must have the SmartQuietCinema virtual adapter hardware ID in its PnP ancestry. Unresolved ancestry fails closed.</item>
-    /// <item>The playback endpoint must not resolve to that adapter. The virtual endpoint's adapter is its immediate PnP parent,
-    /// so a walk that stops later at an ancestor without readable hardware IDs cannot hide it.</item>
+    /// <item>The playback endpoint must have positive hardware identity for the selected playback policy.</item>
     /// <item>Both shared mix formats must equal <see cref="AudioStreamFormat.RouteFormat"/>; nothing is converted.</item>
     /// </list>
     /// Devices are identified by hardware ancestry and opaque IDs, never by friendly names, and no endpoint ID is hardcoded.
@@ -59,9 +58,13 @@ namespace SmartQuietCinema.Platform.Windows.Routing
                 EnsureActiveRender(captureDevice, "capture");
                 EnsureActiveRender(playbackDevice, "playback");
                 if (!EndpointIdentity.IsExpected(captureDevice.ID, out string diagnostic)) throw new InvalidOperationException($"The capture endpoint is not a verified SmartQuietCinema virtual endpoint. {diagnostic}");
-                if (EndpointIdentity.IsExpected(playbackDevice.ID, out _)) throw new InvalidOperationException("The SmartQuietCinema virtual endpoint cannot be the playback endpoint.");
-                if (playbackPolicy == WindowsRoutePlaybackPolicy.RequireHdaCodec && !EndpointIdentity.IsHdaPlayback(playbackDevice.ID, out diagnostic))
-                    throw new InvalidOperationException($"The playback endpoint is not a verified HDA codec endpoint. {diagnostic}");
+                bool playbackVerified = playbackPolicy switch
+                {
+                    WindowsRoutePlaybackPolicy.RequireHdaCodec => EndpointIdentity.IsHdaPlayback(playbackDevice.ID, out diagnostic),
+                    WindowsRoutePlaybackPolicy.AnyPhysicalEndpoint => EndpointIdentity.IsPhysicalPlayback(playbackDevice.ID, out diagnostic),
+                    _ => throw new ArgumentOutOfRangeException(nameof(playbackPolicy)),
+                };
+                if (!playbackVerified) throw new InvalidOperationException($"The playback endpoint could not be verified. {diagnostic}");
 
                 AudioStreamFormat captureMix = ReadMixFormat(captureDevice);
                 AudioStreamFormat playbackMix = ReadMixFormat(playbackDevice);
@@ -84,10 +87,16 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             finally
             {
                 // Release whatever was opened before a validation failure; ownership moved to the session on success.
-                capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
-                playback?.DisposeAsync().AsTask().GetAwaiter().GetResult();
-                captureDevice?.Dispose();
-                playbackDevice?.Dispose();
+                try { capture?.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+                finally
+                {
+                    try { playback?.DisposeAsync().AsTask().GetAwaiter().GetResult(); }
+                    finally
+                    {
+                        try { captureDevice?.Dispose(); }
+                        finally { playbackDevice?.Dispose(); }
+                    }
+                }
             }
         }
 

@@ -37,6 +37,7 @@ namespace SmartQuietCinema.Core.Routing
     /// <param name="OverflowEvents">Separate overflow episodes; consecutive rejected packets count as one episode.</param>
     /// <param name="CaptureDiscontinuities">Packets the platform flagged as following a gap.</param>
     /// <param name="SilentCapturePackets">Packets the platform flagged as silent; their data was replaced by zeros before processing.</param>
+    /// <param name="CaptureTimestampErrors">Packets whose position/timestamp was flagged unreliable by the platform.</param>
     /// <param name="RenderedFrames">Processed frames copied into playback buffers.</param>
     /// <param name="PrimingSilenceFrames">Silence frames submitted while waiting for the prefill level.</param>
     /// <param name="UnderflowSilenceFrames">Silence frames submitted because the FIFO ran empty during a buffer.</param>
@@ -46,6 +47,6 @@ namespace SmartQuietCinema.Core.Routing
     /// <param name="CapacityFrames">Configured FIFO capacity.</param>
     /// <param name="PrefillFrames">Configured priming level.</param>
     public readonly record struct AudioRouteStatistics(AudioRouteState State, long CapturedFrames, long ProcessedFrames, long EnqueuedFrames, long OverflowDroppedFrames, long OverflowEvents,
-        long CaptureDiscontinuities, long SilentCapturePackets, long RenderedFrames, long PrimingSilenceFrames, long UnderflowSilenceFrames, long UnderflowEvents,
+        long CaptureDiscontinuities, long SilentCapturePackets, long CaptureTimestampErrors, long RenderedFrames, long PrimingSilenceFrames, long UnderflowSilenceFrames, long UnderflowEvents,
         int OccupancyFrames, int MaximumOccupancyFrames, int CapacityFrames, int PrefillFrames);
 }

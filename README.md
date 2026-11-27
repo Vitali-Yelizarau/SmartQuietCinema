@@ -51,22 +51,24 @@ Default sizes (`AudioRouteBufferOptions.ForSampleRate`) assume the 10 ms shared 
 - **Startup:** playback submits silence until the FIFO holds the prefill.
 - **Underflow:** the remaining part of the playback buffer is silence, the event and frames are counted, and priming restarts.
 - **Overflow:** frames that do not fit are dropped after processing and counted per episode. Buffered audio is never overwritten, so each counter keeps a single writer. The DSP still sees the uninterrupted capture timeline.
-- **Capture flags:** WASAPI discontinuities are counted. Silent packets are processed as zeros.
-- **Isolation:** every session creates its own FIFO and must use a fresh DSP instance, so no audio or signal state carries over between sessions. A session starts only once.
+- **Capture flags:** NAudio 3.3.0 exposes WASAPI discontinuity, silent and timestamp-error flags. The route counts them separately and processes silent packets as zeros. It does not infer device-position or QPC continuity from flags.
+- **Isolation:** each session has its own FIFO and DSP state. The DSP runs adaptive dynamics and its limiter, then the original-frame-guided transient controller. The 12 ms lookahead is retained live. Shutdown discards pending FIFO frames and the DSP tail.
+- **Callback cost:** producer and consumer publish their own SPSC indices through atomic operations. Occupancy is a bounded snapshot for observers. Session scratch storage is allocated at startup. The DSP can allocate its format state on the first packet, and NAudio can allocate or grow a reusable buffer for silent packets.
 
-Expected added latency is about 12 ms DSP lookahead + 30 ms FIFO + up to 40 ms playback buffer + one capture period. This estimate is not measured.
+The earlier 80–90 ms estimate combines 12 ms of DSP lookahead, the nominal 30 ms FIFO target, a 40 ms playback buffer request, and period scheduling. The engine's actual queue depth, FIFO occupancy and schedule determine the route delay. End-to-end latency has not yet been measured.
 
 ### Clock drift
 
-Capture and playback endpoints can use independent clocks with the same nominal rate. **No drift compensation or resampling is implemented.** A faster capture clock raises FIFO occupancy until periodic overflow drops occur. At 100 ppm the 90 ms headroom fills in about 15 minutes, followed by about one 10 ms drop every 100 s. A faster playback clock lowers occupancy until periodic underflows and re-priming occur at a similar rate. Both effects are counted, and a deterministic test simulates them. The bounded FIFO limits latency and memory but is not a drift solution. Adaptive resampling is deferred until measurements on real endpoints show it is needed.
+Capture and playback can use independent clocks at the same nominal rate. At a relative error of 100 ppm, playback faster than capture consumes the nominal 30 ms prefill in about 300 s. Capture faster than playback consumes the 90 ms free space in about 900 s. These estimates assume the initial occupancy equals the target and the relative rate stays constant. Actual behavior depends on occupancy, packet size, scheduling, and underflow re-priming or overflow drops. The bounded FIFO has no drift compensation or adaptive resampling.
 
 ### Lifecycle and failures
 
-- `StartAsync` validates formats, creates the FIFO, and starts playback (silence while priming) before capture. If a later step fails or is canceled, already started streams are stopped before the exception propagates. A canceled start completes `Completion` as canceled.
-- `StopAsync` stops capture first, then playback, and returns only when neither can run a callback. It is idempotent.
+- `StartAsync` validates formats, creates the FIFO, and starts playback with priming silence before capture. Any endpoint whose start was attempted is stopped on an initialization failure or cancellation. A canceled start completes `Completion` as canceled.
+- `StopAsync` is idempotent. It closes each endpoint's forwarding gate, capture first, drains in-flight callbacks and awaits the native stream release. A late library notification can reach its internal handler but cannot forward PCM or a failure into the session after stop.
 - A stream failure, including device invalidation, or a processor exception in a callback stops accepting audio immediately. Both streams are then stopped on a thread-pool thread, the state becomes `Faulted`, and `Completion` carries the exception. Endpoint stop and dispose errors are collected and rethrown.
 - Lifecycle methods called from inside a callback are rejected, because stopping waits for those callbacks.
 - `DisposeAsync` stops if needed and disposes both streams.
+- Endpoint selection requires positive hardware ancestry on both sides. The laboratory accepts only an HDA codec as playback. The general policy recognizes HDA, USB and Bluetooth hardware IDs. Missing optional IDs above the immediate PnP parent can be crossed to find a positive match, while failed property reads and unresolved identities are rejected.
 
 ### Validation status
 

@@ -9,8 +9,9 @@ $tokens = $null
 $parserErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($scriptPath, [ref]$tokens, [ref]$parserErrors)
 if ($parserErrors) { throw ($parserErrors | Out-String) }
+. (Join-Path (Split-Path $scriptPath -Parent) 'VMwareBusyWorkers.ps1')
 foreach ($definition in $ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
-    if ($definition.Name -in 'ConvertFrom-ProbeSummary', 'Get-TrialVerdict', 'Invoke-ProbeCheck', 'Start-BusyVcpu', 'Stop-BusyVcpu') { . ([scriptblock]::Create($definition.Extent.Text)) }
+    if ($definition.Name -in 'ConvertFrom-ProbeSummary', 'Get-TrialVerdict', 'Invoke-ProbeCheck') { . ([scriptblock]::Create($definition.Extent.Text)) }
 }
 
 # Same values as the script's predefined criteria.

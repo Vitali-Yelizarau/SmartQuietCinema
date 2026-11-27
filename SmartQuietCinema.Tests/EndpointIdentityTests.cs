@@ -142,6 +142,19 @@ public sealed class EndpointIdentityTests
         Assert.Contains("CM_Get_DevNode_PropertyW", diagnostic);
     }
 
+    /// <summary>Accepts positively identified USB hardware under the physical policy and rejects both unknown hardware and unresolved USB queries.</summary>
+    [Theory]
+    [InlineData("USB\\VID_046D&PID_0A01\0\0", null, true)]
+    [InlineData("USB\\VID_046D&PID_0A01\0\0", "read", false)]
+    [InlineData("ROOT\\OtherCompatibleId\0\0", null, false)]
+    [InlineData("root\\smartquietcinemavirtualaudio\0\0", null, false)]
+    public void PhysicalRouteRequiresPositiveIdentity(string ids, string? failure, bool expected)
+    {
+        var native = new DeviceTree { ParentIds = ids, FailedStage = failure };
+        Assert.Equal(expected, native.CheckPhysicalPlayback(EndpointId, out _));
+        Assert.False(native.CheckHdaPlayback(EndpointId, out _));
+    }
+
     /// <summary>Rejects invalid reported sizes before allocation or decoding to prevent trusting stale or out-of-range data.</summary>
     [Theory]
     [InlineData(65538u, false)]
@@ -174,6 +187,9 @@ public sealed class EndpointIdentityTests
 
         /// <summary>Runs the playback hardware gate using the same deterministic PnP responses.</summary>
         public bool CheckHdaPlayback(string endpointId, out string diagnostic) => EndpointIdentity.IsHdaPlayback(endpointId, Locate, Parent, ReadIds, out diagnostic);
+
+        /// <summary>Runs the general physical hardware gate without calling native functions.</summary>
+        public bool CheckPhysicalPlayback(string endpointId, out string diagnostic) => EndpointIdentity.IsPhysicalPlayback(endpointId, Locate, Parent, ReadIds, out diagnostic);
 
         /// <summary>Returns the fixture devnode only for the complete software instance ID reported by the observed endpoint.</summary>
         private uint Locate(out uint node, string instanceId, uint flags)

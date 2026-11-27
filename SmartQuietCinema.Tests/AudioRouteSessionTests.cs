@@ -123,18 +123,19 @@ public sealed class AudioRouteSessionTests
     }
 
     /// <summary>
-    /// Discontinuity and silent flags are counted, and a silent packet's contents are replaced by zeros before processing, as
-    /// WASAPI requires. Prevents forwarding garbage from silent packets and hiding capture gaps.
+    /// Silent, discontinuity, and timestamp error flags are counted separately. Prevents forwarding garbage from silent packets
+    /// and concealing capture faults in transport acceptance.
     /// </summary>
     [Fact]
     public async Task CountsCaptureFlagsAndZeroesSilentPackets()
     {
         var (session, capture, playback, _) = Create();
         await session.StartAsync();
-        capture.Push(InterleavedFrameFifoTests.Frames(1, SmallOptions.PrefillFrames), AudioCaptureFlags.Silent | AudioCaptureFlags.Discontinuity);
+        capture.Push(InterleavedFrameFifoTests.Frames(1, SmallOptions.PrefillFrames), AudioCaptureFlags.Silent | AudioCaptureFlags.Discontinuity | AudioCaptureFlags.TimestampError);
         Assert.All(playback.Pull(SmallOptions.PrefillFrames), sample => Assert.Equal(0f, sample));
         AudioRouteStatistics stats = session.GetStatistics();
         Assert.Equal(1, stats.CaptureDiscontinuities);
+        Assert.Equal(1, stats.CaptureTimestampErrors);
         Assert.Equal(1, stats.SilentCapturePackets);
         Assert.Equal(SmallOptions.PrefillFrames, stats.RenderedFrames);
         await session.DisposeAsync();
@@ -211,7 +212,7 @@ public sealed class AudioRouteSessionTests
         Assert.True(capture.Disposed && playback.Disposed);
     }
 
-    /// <summary>A playback start failure must not start capture at all.</summary>
+    /// <summary>A playback start exception stops the attempted playback and never opens capture, preventing leaks after partial startup.</summary>
     [Fact]
     public async Task PlaybackStartFailureNeverStartsCapture()
     {
@@ -220,8 +221,22 @@ public sealed class AudioRouteSessionTests
         await using var session = new AudioRouteSession(capture, playback, new DoublingProcessor(), SmallOptions);
         await Assert.ThrowsAsync<IOException>(() => session.StartAsync());
         Assert.False(capture.Started);
-        Assert.Equal(0, playback.StopCalls);
+        Assert.Equal(1, playback.StopCalls);
         Assert.Equal(AudioRouteState.Faulted, session.State);
+    }
+
+    /// <summary>A playback error reported during Start aborts startup, preventing an orphaned capture on an already faulted route.</summary>
+    [Fact]
+    public async Task PlaybackCallbackFailureDuringStartStopsAttemptedPlayback()
+    {
+        var failure = new IOException("playback callback");
+        var capture = new ManualCapture();
+        var playback = new ManualPlayback { FailureDuringStart = failure };
+        await using var session = new AudioRouteSession(capture, playback, new DoublingProcessor(), SmallOptions);
+        Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => session.StartAsync()));
+        Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => session.Completion));
+        Assert.False(capture.Started);
+        Assert.Equal(1, playback.StopCalls);
     }
 
     /// <summary>

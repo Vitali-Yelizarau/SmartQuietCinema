@@ -46,8 +46,8 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>Gets the interleaved channel count.</summary>
         public int Channels => _channels;
 
-        /// <summary>Gets a consistent count of currently buffered frames as seen by the calling thread.</summary>
-        public int OccupancyFrames => (int)(Interlocked.Read(ref _writtenFrames) - Interlocked.Read(ref _readFrames));
+        /// <summary>Gets a bounded occupancy snapshot for telemetry; concurrent third-party reads may combine different instants.</summary>
+        public int OccupancyFrames => (int)Math.Clamp(Interlocked.Read(ref _writtenFrames) - Interlocked.Read(ref _readFrames), 0, CapacityFrames);
 
         /// <summary>
         /// Producer only. Copies as many whole frames as fit and rejects the remainder.

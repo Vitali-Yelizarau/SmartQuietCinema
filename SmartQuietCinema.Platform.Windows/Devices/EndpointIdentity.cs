@@ -10,6 +10,7 @@ internal static class EndpointIdentity
     private const string EndpointHardwareId = @"MMDEVAPI\AudioEndpoints";
     private const string AdapterHardwareId = @"ROOT\SmartQuietCinemaVirtualAudio";
     private const string HdaHardwareIdPrefix = @"HDAUDIO\FUNC_01&";
+    private const uint ConfigRetNoSuchValue = 0x25;
     private const uint ConfigRetSuccess = 0;
     private const uint ConfigRetNoSuchDevNode = 0x0D;
     private const uint ConfigRetBufferSmall = 0x1A;
@@ -39,19 +40,29 @@ internal static class EndpointIdentity
 
     /// <summary>Checks the same identity rules against native operations or deterministic Configuration Manager test responses.</summary>
     internal static bool IsExpected(string endpointId, LocateDevNode locate, ReadParent getParent, ReadProperty getProperty, out string diagnostic)
-        => MatchesAdapter(endpointId, locate, getParent, getProperty, false, out diagnostic);
+        => MatchesAdapter(endpointId, locate, getParent, getProperty, AdapterKind.Virtual, out diagnostic);
 
     /// <summary>Requires positive HDA codec identity for the first routing milestone, so unresolved ancestry cannot qualify as playback hardware.</summary>
     internal static bool IsHdaPlayback(string endpointId, out string diagnostic) => IsHdaPlayback(endpointId, LocateDevice, GetParent, GetDeviceProperty, out diagnostic);
 
     /// <summary>Checks the playback hardware rule using either the Windows device tree or deterministic native responses.</summary>
     internal static bool IsHdaPlayback(string endpointId, LocateDevNode locate, ReadParent getParent, ReadProperty getProperty, out string diagnostic)
-        => MatchesAdapter(endpointId, locate, getParent, getProperty, true, out diagnostic);
+        => MatchesAdapter(endpointId, locate, getParent, getProperty, AdapterKind.Hda, out diagnostic);
+
+    /// <summary>Requires positive identification of supported playback hardware. Failed or incomplete identity checks cannot qualify.</summary>
+    internal static bool IsPhysicalPlayback(string endpointId, out string diagnostic) => IsPhysicalPlayback(endpointId, LocateDevice, GetParent, GetDeviceProperty, out diagnostic);
+
+    /// <summary>Applies the physical playback policy with explicit Configuration Manager operations for offline testing.</summary>
+    internal static bool IsPhysicalPlayback(string endpointId, LocateDevNode locate, ReadParent getParent, ReadProperty getProperty, out string diagnostic)
+        => MatchesAdapter(endpointId, locate, getParent, getProperty, AdapterKind.Physical, out diagnostic);
+
+    /// <summary>Identifies the positive hardware evidence required for the endpoint role.</summary>
+    private enum AdapterKind { Virtual, Hda, Physical }
 
     /// <summary>Walks only verified PnP ancestry and accepts the adapter hardware appropriate to the requested role.</summary>
-    private static bool MatchesAdapter(string endpointId, LocateDevNode locate, ReadParent getParent, ReadProperty getProperty, bool hdaPlayback, out string diagnostic)
+    private static bool MatchesAdapter(string endpointId, LocateDevNode locate, ReadParent getParent, ReadProperty getProperty, AdapterKind kind, out string diagnostic)
     {
-        string expectedId = hdaPlayback ? HdaHardwareIdPrefix : AdapterHardwareId;
+        string expectedId = kind == AdapterKind.Virtual ? AdapterHardwareId : kind == AdapterKind.Hda ? HdaHardwareIdPrefix : "of a supported physical audio bus";
         if (string.IsNullOrWhiteSpace(endpointId) || endpointId.Length >= MaximumInstanceIdLength - EndpointInstancePrefix.Length ||
             endpointId.Contains('\\') || endpointId.Contains('/') || endpointId.Any(char.IsControl))
         {
@@ -68,7 +79,7 @@ internal static class EndpointIdentity
             return false;
         }
 
-        if (!TryReadHardwareIds(node, getProperty, out string[] endpointIds, out diagnostic)) return false;
+        if (!TryReadHardwareIds(node, getProperty, out string[] endpointIds, out _, out diagnostic)) return false;
         if (!endpointIds.Contains(EndpointHardwareId, StringComparer.OrdinalIgnoreCase))
         {
             diagnostic = $"The devnode '{instanceId}' has no {EndpointHardwareId} hardware ID.";
@@ -85,13 +96,20 @@ internal static class EndpointIdentity
                 return false;
             }
 
-            if (!TryReadHardwareIds(parent, getProperty, out string[] hardwareIds, out diagnostic)) return false;
+            if (!TryReadHardwareIds(parent, getProperty, out string[] hardwareIds, out bool missing, out diagnostic))
+            {
+                // An optional property on an intermediate ancestor can be absent. Only a positive codec/bus identity can admit playback.
+                if (!missing || depth == 0) return false;
+                node = parent;
+                continue;
+            }
             if (hardwareIds.Contains(AdapterHardwareId, StringComparer.OrdinalIgnoreCase))
             {
-                if (hdaPlayback) diagnostic = "The experimental adapter cannot be the playback destination.";
-                return !hdaPlayback;
+                if (kind != AdapterKind.Virtual) diagnostic = "The experimental adapter cannot be the playback destination.";
+                return kind == AdapterKind.Virtual;
             }
-            if (hdaPlayback && hardwareIds.Any(id => id.StartsWith(HdaHardwareIdPrefix, StringComparison.OrdinalIgnoreCase) && id.Length > HdaHardwareIdPrefix.Length)) return true;
+            if (kind != AdapterKind.Virtual && hardwareIds.Any(id => HasIdPrefix(id, HdaHardwareIdPrefix) ||
+                (kind == AdapterKind.Physical && (HasIdPrefix(id, @"USB\VID_") || HasIdPrefix(id, @"BTHENUM\DEV_") || HasIdPrefix(id, @"BTHHFENUM\BTHHFPAUDIO"))))) return true;
             node = parent;
         }
 
@@ -99,13 +117,18 @@ internal static class EndpointIdentity
         return false;
     }
 
+    /// <summary>Matches a bus prefix only when the hardware ID also contains a device-specific suffix.</summary>
+    private static bool HasIdPrefix(string id, string prefix) => id.Length > prefix.Length && id.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Reads and validates the complete byte-counted, double-NUL-terminated UTF-16 hardware ID property.</summary>
-    private static bool TryReadHardwareIds(uint node, ReadProperty getProperty, out string[] hardwareIds, out string diagnostic)
+    private static bool TryReadHardwareIds(uint node, ReadProperty getProperty, out string[] hardwareIds, out bool missing, out string diagnostic)
     {
         hardwareIds = [];
+        missing = false;
         diagnostic = "";
         uint size = 0;
         uint status = getProperty(node, in HardwareIdsKey, out _, null, ref size, ReservedFlags);
+        missing = status == ConfigRetNoSuchValue;
         string operation = $"CM_Get_DevNode_PropertyW(DEVPKEY_Device_HardwareIds, DEVINST 0x{node:X8})";
         if (status != ConfigRetBufferSmall || size > MaximumHardwareIdBytes || size < 2 * sizeof(char) || size % sizeof(char) != 0)
         {

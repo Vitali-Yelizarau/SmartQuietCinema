@@ -27,6 +27,7 @@
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\PacketContinuity.cs" Link="PacketContinuity.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\NativePacketReader.cs" Link="NativePacketReader.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\SequenceAlignment.cs" Link="SequenceAlignment.cs" />
+    <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteContent.cs" Link="RouteContent.cs" />
   </ItemGroup>
 
 </Project>
