@@ -120,6 +120,28 @@ public sealed class EndpointIdentityTests
         Assert.True(native.Check(EndpointId, out string diagnostic), diagnostic);
     }
 
+    /// <summary>Requires an HDA codec in the ancestry of a playback target and prevents unknown or virtual hardware from passing the route gate.</summary>
+    [Theory]
+    [InlineData("hdaudio\\func_01&ven_10ec&dev_1234\0\0", true)]
+    [InlineData("ROOT\\SmartQuietCinemaVirtualAudio\0\0", false)]
+    [InlineData("ROOT\\SmartQuietCinemaVirtualAudio\0HDAUDIO\\FUNC_01&VEN_10EC\0\0", false)]
+    [InlineData("OTHER\\HDAUDIO\\FUNC_01&VEN_10EC\0\0", false)]
+    [InlineData("HDAUDIO\\FUNC_01&\0\0", false)]
+    public void RequiresPositivePlaybackHardwareIdentity(string hardwareIds, bool expected)
+    {
+        var native = new DeviceTree { ParentIds = hardwareIds };
+        Assert.Equal(expected, native.CheckHdaPlayback(EndpointId, out _));
+    }
+
+    /// <summary>A native hardware property failure must reject playback even when the fixture contains a valid HDA ID.</summary>
+    [Fact]
+    public void RejectsUnresolvedPlaybackHardware()
+    {
+        var native = new DeviceTree { ParentIds = "HDAUDIO\\FUNC_01&VEN_10EC\0\0", FailedStage = "read" };
+        Assert.False(native.CheckHdaPlayback(EndpointId, out string diagnostic));
+        Assert.Contains("CM_Get_DevNode_PropertyW", diagnostic);
+    }
+
     /// <summary>Rejects invalid reported sizes before allocation or decoding to prevent trusting stale or out-of-range data.</summary>
     [Theory]
     [InlineData(65538u, false)]
@@ -149,6 +171,9 @@ public sealed class EndpointIdentityTests
 
         /// <summary>Runs the production resolver against the three native test operations.</summary>
         public bool Check(string endpointId, out string diagnostic) => EndpointIdentity.IsExpected(endpointId, Locate, Parent, ReadIds, out diagnostic);
+
+        /// <summary>Runs the playback hardware gate using the same deterministic PnP responses.</summary>
+        public bool CheckHdaPlayback(string endpointId, out string diagnostic) => EndpointIdentity.IsHdaPlayback(endpointId, Locate, Parent, ReadIds, out diagnostic);
 
         /// <summary>Returns the fixture devnode only for the complete software instance ID reported by the observed endpoint.</summary>
         private uint Locate(out uint node, string instanceId, uint flags)

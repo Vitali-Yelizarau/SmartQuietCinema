@@ -1,7 +1,7 @@
 namespace SmartQuietCinema.Tests;
 
 /// <summary>
-/// User-mode port of the simulated WaveRT render clock in the staged SysVAD stream
+/// Independent user-mode model of the simulated WaveRT render clock in the staged SysVAD stream
 /// (<c>obj/SysVAD/audio/sysvad/EndpointsCommon/minwavertstream.cpp</c>, pinned revision d49bb7d7).
 /// It reproduces the integer arithmetic of <c>TimerNotifyRT</c>, <c>UpdatePosition</c>, <c>GetPacketCount</c>,
 /// and the packet acceptance check in <c>SetWritePacket</c> so that callback schedules can be replayed deterministically
@@ -11,7 +11,8 @@ namespace SmartQuietCinema.Tests;
 /// Only the render path with event notifications and without EOS, sideband, or keyword detection is modeled.
 /// All times are in 100-nanosecond units (hns), matching <c>KSCONVERT_PERFORMANCE_TIME</c>. The C++ casts and 32-bit
 /// unsigned products are preserved with unchecked arithmetic so overflow and truncation behave like the driver.
-/// <see cref="CountCrossedBoundaries"/> selects a candidate correction that is not present in the driver.
+/// <see cref="CountCrossedBoundaries"/> selects the v7 behavior for positive elapsed times and valid buffer geometry.
+/// The model does not execute the production C++ or model stream lifecycle, synchronization, or hardware timing.
 /// </remarks>
 internal sealed class WaveRtStreamClockModel
 {
@@ -33,19 +34,18 @@ internal sealed class WaveRtStreamClockModel
     /// <param name="bufferBytes">The WaveRT buffer size requested by the audio engine.</param>
     /// <param name="notificationsPerBuffer">The engine's notification count, also the number of packets per buffer.</param>
     /// <param name="runTime">The QPC time of the RUN transition in hns.</param>
-    /// <param name="countCrossedBoundaries">False reproduces upstream SysVAD; true applies the candidate correction.</param>
+    /// <param name="countCrossedBoundaries">False reproduces upstream SysVAD; true models the v7 boundary count.</param>
     public WaveRtStreamClockModel(uint bytesPerSecond, uint bufferBytes, uint notificationsPerBuffer, ulong runTime, bool countCrossedBoundaries)
     {
         _bytesPerSecond = bytesPerSecond;
         PacketBytes = bufferBytes / notificationsPerBuffer;
         // Same integer expressions as AllocateBufferWithNotification.
-        var bufferDurationMs = bufferBytes * MillisecondsPerSecond / bytesPerSecond;
-        _notificationIntervalMs = bufferDurationMs / notificationsPerBuffer;
+        _notificationIntervalMs = (uint)((ulong)bufferBytes * MillisecondsPerSecond / bytesPerSecond / notificationsPerBuffer);
         _dmaTimeStamp = _lastDpcTimeStamp = runTime;
         CountCrossedBoundaries = countCrossedBoundaries;
     }
 
-    /// <summary>Gets whether the candidate boundary counting correction is active.</summary>
+    /// <summary>Gets whether v7 boundary counting is active.</summary>
     public bool CountCrossedBoundaries { get; }
 
     /// <summary>Gets the bytes per notification packet.</summary>

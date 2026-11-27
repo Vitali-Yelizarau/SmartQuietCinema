@@ -24,7 +24,7 @@ This file holds only durable information: architecture, working rules, and build
 
 ## Virtual Audio Driver Source
 
-- The repository does not track the full driver source. `Prepare-SysVad.ps1` stages pinned upstream SysVAD (revision `d49bb7d72f3651952b2b6e4ad28d14fe2247eb69`) into the ignored `SmartQuietCinema.Driver.VirtualAudio/obj/SysVAD` tree and applies scripted edits plus `SysVad-Preflight.patch` and `SysVad-AdapterOwnership.patch`.
+- The repository does not track the full driver source. `Prepare-SysVad.ps1` stages pinned upstream SysVAD (revision `d49bb7d72f3651952b2b6e4ad28d14fe2247eb69`) into the ignored `SmartQuietCinema.Driver.VirtualAudio/obj/SysVAD` tree and applies scripted edits plus `SysVad-Preflight.patch`, `SysVad-AdapterOwnership.patch`, and `SysVad-TimerBoundaries.patch`.
 - Tracked driver inputs are `minipairs.h`, `SmartQuietCinemaVirtualAudio.inx`, the `.vcxproj`, the patches, and `Prepare-SysVad.ps1`. Any lasting change to staged files such as `EndpointsCommon/minwavertstream.cpp` must be expressed as a tracked patch or script edit, or it is lost on the next staging.
 - When citing line numbers in staged source, name the exact staged tree; `obj/` may contain several preserved staging copies.
 - See `SmartQuietCinema.Driver.VirtualAudio/README.md`, `STATIC-ANALYSIS.md`, and `HYPER-V-VALIDATION.md` for the build, signing, and lab runbooks.
@@ -43,7 +43,7 @@ dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.Vir
 ```
 
 - The PowerShell scenario tests are plain Windows PowerShell 5.1 scripts, not Pester; run each one individually.
-- The probe's `self-test`, `list`, and `defaults` commands open no audio streams and are safe on the host.
+- The probe's `self-test`, `list`, `defaults`, and `route-check` commands do not initialize audio streams. Keep experimental endpoint checks and live driver tests in the designated guest.
 - The driver builds only from a WDK developer shell after staging SysVAD:
   `MSBuild.exe .\SmartQuietCinema.Driver.VirtualAudio\SmartQuietCinema.VirtualAudio.vcxproj /t:Build /p:Configuration=Debug /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0`
 
@@ -63,7 +63,7 @@ The host machine is the owner's daily work and gaming computer.
 
 ## Interaction Rules
 
-- Write instructions for the owner, whether handed over in files (for example step lists to execute in the lab VM) or given as step sequences in chat, in the language of the owner's current message. This does not apply to project documentation or source comments, which remain in English as required by `AGENTS.md`. Keep commands, paths, hashes, and identifiers unchanged when translating.
+- Follow `AGENTS.md` for language: explanations and progress reports to the owner use Russian unless requested otherwise, and project documentation and source comments use English. Keep commands, paths, hashes, and identifiers unchanged when translating.
 - Document every method you add from now on, including private helpers, with `///` XML documentation in English. Explain every unusual or complex calculation: prefer extracting it into a documented method or named constant with `<remarks>` describing the formula, units, and assumptions; otherwise use an English `//` comment directly above it. Do not retroactively document existing code unless the owner asks.
 - Any PowerShell command the owner must type manually must fit on one physical line. Package multi-step procedures as Windows PowerShell 5.1 scripts.
 - Never push to a remote. Create commits only as `AGENTS.md` allows.

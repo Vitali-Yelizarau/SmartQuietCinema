@@ -5,12 +5,12 @@ Repeats the native aperiodic PCM sequence cases under one guest condition that m
 .DESCRIPTION
 Each condition tests one hypothesis about why the experimental endpoint reports DATA_DISCONTINUITY flags in the VMware guest:
 - TimerPeriod: coarse timer expiration. This process holds a 1 ms timeBeginPeriod request.
-- BusyVcpu: wake-up latency of idle virtual CPUs. One Idle-priority spinning process is pinned to each logical processor,
-  so no vCPU halts while the existing priorities of all other work are preserved.
+- BusyVcpu: schedule sensitivity. One Idle-priority spinning process is pinned to each logical processor to add runnable work.
+  The transport result does not measure vCPU halt or wake-up latency.
 The script runs the existing Invoke-VMwareProbeUpdate.ps1 for the experimental endpoint and the HDA control with -Sequence,
-removes the condition in all exit paths, and prints a verdict against criteria fixed in advance.
+cleans up owned workers on normal exit and PowerShell errors, and reports the result against the predefined transport thresholds.
 Run it only in the designated VMware guest, from a visible elevated console window. It never performs a PnP action and never
-changes the driver. Never run it on the host: both conditions change system-wide timing behavior while active.
+changes the driver. Both conditions can affect timing of guest workloads while active.
 .PARAMETER Condition
 The guest condition to apply during the probe checks.
 .PARAMETER RunRoot
@@ -43,7 +43,7 @@ $refuteMinFlags = 234
 
 function Get-TimerResolution {
     <# .SYNOPSIS
-    Returns the global timer resolution reported by NtQueryTimerResolution, in 100 ns units.
+    Returns the system timer interval reported by NtQueryTimerResolution, in 100 ns units.
     #>
     $maximum = [uint32]0; $minimum = [uint32]0; $current = [uint32]0
     $status = [SqcTimerPeriod]::NtQueryTimerResolution([ref]$maximum, [ref]$minimum, [ref]$current)
@@ -113,37 +113,49 @@ function Start-BusyVcpu {
     <# .SYNOPSIS
     Starts one hidden spinning Windows PowerShell process per logical processor, each pinned to its processor at Idle priority.
     .DESCRIPTION
-    Idle priority lets every other thread, including the audio engine and the probe, preempt the spinner immediately, so the
-    only intended effect is that no vCPU enters the halted idle state. Affinity masks use bit i for processor i; a 64-bit
-    mask limits this to the first 64 logical processors, far above the lab VM size.
+    The caller owns the list before setup, including workers started before an affinity or priority assignment fails.
+    Affinity masks use bit i for processor i in the first group of up to 64 logical processors.
     #>
-    param([int]$ProcessorCount)
+    param([int]$ProcessorCount, [Collections.IList]$Spinners)
 
     $shell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-    $spinners = [Collections.Generic.List[Diagnostics.Process]]::new()
     for ($processor = 0; $processor -lt [Math]::Min($ProcessorCount, 64); $processor++) {
         $process = Start-Process -FilePath $shell -ArgumentList '-NoProfile -NonInteractive -Command "while ($true) { }"' -WindowStyle Hidden -PassThru
-        $spinners.Add($process)
+        [void]$Spinners.Add($process)
         $process.PriorityClass = [Diagnostics.ProcessPriorityClass]::Idle
         $process.ProcessorAffinity = [IntPtr]([long]1 -shl $processor)
     }
-    return , $spinners
 }
 
 function Stop-BusyVcpu {
     <# .SYNOPSIS
-    Records each spinner's state and CPU time, then terminates only the processes this script started.
+    Records cumulative worker CPU time, attempts to reap every owned worker, and rejects cleanup failures.
     #>
-    param([Collections.Generic.List[Diagnostics.Process]]$Spinners)
+    param([Collections.IList]$Spinners)
 
+    $exitTimeoutMs = 5000
+    $errors = [Collections.Generic.List[string]]::new()
     foreach ($process in $Spinners) {
-        $process.Refresh()
-        $alive = !$process.HasExited
-        [pscustomobject]@{ Id = $process.Id; Affinity = ('0x{0:X}' -f [long]$(if ($alive) { $process.ProcessorAffinity } else { 0 })); AliveAtEnd = $alive; CpuSeconds = [Math]::Round($process.TotalProcessorTime.TotalSeconds, 3) }
-        if ($alive) { $process.Kill(); [void]$process.WaitForExit(5000) }
+        try {
+            $process.Refresh()
+            $alive = !$process.HasExited
+            $affinity = if ($alive) { $process.ProcessorAffinity } else { 0 }
+            $priority = if ($alive) { [string]$process.PriorityClass } else { '' }
+            [pscustomobject]@{ Id = $process.Id; Affinity = ('0x{0:X}' -f [long]$affinity); Priority = $priority; AliveAtEnd = $alive; CpuSeconds = [Math]::Round($process.TotalProcessorTime.TotalSeconds, 3) }
+        } catch { $errors.Add("Worker accounting failed: $_") }
+        try {
+            if (!$process.HasExited) {
+                $process.Kill()
+                if (!$process.WaitForExit($exitTimeoutMs)) { throw "Worker $($process.Id) did not exit within $exitTimeoutMs ms." }
+            }
+        } catch { $errors.Add("Worker cleanup failed: $_") }
+        finally { $process.Dispose() }
     }
+    if ($errors.Count) { throw ($errors -join ' ') }
 }
 
+$computer = Get-CimInstance -ClassName Win32_ComputerSystem
+if ($computer.Manufacturer -notlike 'VMware*' -or $computer.Model -notlike 'VMware*') { throw 'Run this condition only inside the designated VMware guest.' }
 if (Test-Path -LiteralPath $RunRoot) { throw "Choose an unused run directory: $RunRoot" }
 foreach ($path in $ProbeRunner, $DriverPackage) { if (!(Test-Path -LiteralPath $path)) { throw "Missing required path: $path" } }
 [void][IO.Directory]::CreateDirectory($RunRoot)
@@ -160,7 +172,7 @@ public static class SqcTimerPeriod
 
 $observations = [ordered]@{ Before = Get-TimerResolution }
 $output = [Collections.Generic.List[string]]::new()
-$spinners = $null
+$spinners = [Collections.Generic.List[Diagnostics.Process]]::new()
 $spinnerReport = @()
 $started = [Diagnostics.Stopwatch]::StartNew()
 if ($Condition -eq 'TimerPeriod') {
@@ -168,7 +180,7 @@ if ($Condition -eq 'TimerPeriod') {
     if ($began -ne 0) { throw "timeBeginPeriod($requestedPeriodMs) returned $began." }
 }
 try {
-    if ($Condition -eq 'BusyVcpu') { $spinners = Start-BusyVcpu ([Environment]::ProcessorCount) }
+    if ($Condition -eq 'BusyVcpu') { Start-BusyVcpu ([Environment]::ProcessorCount) $spinners }
     $observations.DuringStart = Get-TimerResolution
     Write-Output "Condition: $Condition. Logical processors: $([Environment]::ProcessorCount). Timer resolution before/during: $($observations.Before.Current) / $($observations.DuringStart.Current) x 100 ns"
     $output.AddRange([string[]](Invoke-ProbeCheck 'Pcm' @()))
@@ -177,21 +189,23 @@ try {
     $observations.DuringEnd = Get-TimerResolution
 } finally {
     if ($Condition -eq 'TimerPeriod') { [void][SqcTimerPeriod]::timeEndPeriod($requestedPeriodMs) }
-    if ($spinners) { $spinnerReport = @(Stop-BusyVcpu $spinners) }
+    if ($spinners.Count) { $spinnerReport = @(Stop-BusyVcpu $spinners) }
     $observations.AfterRelease = Get-TimerResolution
 }
 $elapsedSeconds = $started.Elapsed.TotalSeconds
 
-# The condition must have held for the whole run, otherwise the hypothesis was not exercised.
+# These are coarse run-level checks. Worker activity and timer resolution within individual audio windows are not sampled here.
 $invalidReason = $null
-if ($Condition -eq 'TimerPeriod') {
+if (@($observations.Values | Where-Object { $_.Status -ne '0x00000000' -or $_.Current -lt $_.Finest -or $_.Current -gt $_.Coarsest }).Count) {
+    $invalidReason = 'a timer resolution sample was invalid.'
+} elseif ($Condition -eq 'TimerPeriod') {
     $worst = [Math]::Max([Math]::Max($observations.DuringStart.Current, $observations.BetweenChecks.Current), $observations.DuringEnd.Current)
     if ($worst -gt $requestedResolution100ns) { $invalidReason = 'the 1 ms request was not reflected by NtQueryTimerResolution.' }
 } else {
     # Each spinner should have consumed CPU for a substantial share of the run; half the wall time allows for preemption by the probe.
     $minimumCpuShare = 0.5
-    $weak = @($spinnerReport | Where-Object { !$_.AliveAtEnd -or $_.CpuSeconds -lt $elapsedSeconds * $minimumCpuShare })
-    if ($spinnerReport.Count -ne [Math]::Min([Environment]::ProcessorCount, 64) -or $weak.Count) { $invalidReason = "a spinner exited early or ran less than $($minimumCpuShare * 100)% of the time." }
+    $weak = @($spinnerReport | Where-Object { !$_.AliveAtEnd -or $_.Priority -ne 'Idle' -or $_.CpuSeconds -lt $elapsedSeconds * $minimumCpuShare })
+    if ($spinnerReport.Count -ne [Math]::Min([Environment]::ProcessorCount, 64) -or $weak.Count) { $invalidReason = "a spinner exited early, had unexpected priority, or ran less than $($minimumCpuShare * 100)% of the time." }
 }
 
 $cases = @(ConvertFrom-ProbeSummary $output.ToArray())

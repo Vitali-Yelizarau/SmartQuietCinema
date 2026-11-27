@@ -29,6 +29,7 @@ internal static class Program
             if (args is ["self-test"]) return SelfTest.Run();
             if (args is ["list"] or ["list", "--diagnostics"]) return ListRenderEndpoints(args.Length == 2);
             if (args is ["defaults"]) return ReadDefaultEndpoints();
+            if (args is ["route-check", var sourceId, var destinationId]) return CheckRoute(sourceId, destinationId);
             if (args.Length is 2 or 3 or 5 && args[0] is "probe" or "control" or "probe-ordered" or "control-ordered" or "probe-native" or "control-native" or "probe-sequence" or "control-sequence" && !string.IsNullOrWhiteSpace(args[1]))
             {
                 int rate = DefaultSourceRateHz;
@@ -38,7 +39,7 @@ internal static class Program
                     return await ProbeAsync(args[1], rate, args[0].StartsWith("control", StringComparison.Ordinal), args.Length == 5 ? Path.GetFullPath(args[4]) : null,
                         args[0].EndsWith("-ordered", StringComparison.Ordinal), sequence || args[0].EndsWith("-native", StringComparison.Ordinal), sequence);
             }
-            Console.Error.WriteLine("Usage: VirtualAudioProbe list [--diagnostics] | defaults | self-test | {probe|control}[-ordered|-native|-sequence] <endpoint-id> [44100|48000 [--trace <new-csv>]] (-sequence requires --trace)");
+            Console.Error.WriteLine("Usage: VirtualAudioProbe list [--diagnostics] | defaults | self-test | route-check <virtual-render-id> <HDA-render-id> | {probe|control}[-ordered|-native|-sequence] <endpoint-id> [44100|48000 [--trace <new-csv>]] (-sequence requires --trace)");
             return 2;
         }
         catch (Exception exception) when (exception is COMException or InvalidOperationException or NotSupportedException or ArgumentException or IOException or UnauthorizedAccessException)
@@ -46,6 +47,41 @@ internal static class Program
             Console.Error.WriteLine($"Probe failed (0x{exception.HResult:X8}): {exception.Message}");
             return 1;
         }
+    }
+
+    /// <summary>Validates an explicit virtual-to-HDA render pair and queries its mix formats without initializing a stream or changing routing.</summary>
+    private static int CheckRoute(string sourceId, string destinationId)
+    {
+        RoutePreflight.ValidateEndpointPair(sourceId, destinationId);
+        using var enumerator = new MMDeviceEnumerator();
+        using var source = enumerator.GetDevice(sourceId);
+        using var destination = enumerator.GetDevice(destinationId);
+        RoutePreflight.ValidateEndpointPair(source.ID, destination.ID);
+        if (source.DataFlow != DataFlow.Render || source.State != DeviceState.Active || destination.DataFlow != DataFlow.Render || destination.State != DeviceState.Active)
+            throw new InvalidOperationException("Both route endpoints must be active render devices.");
+        if (!EndpointIdentity.IsExpected(source.ID, out string diagnostic)) throw new InvalidOperationException($"Virtual source identity could not be verified. {diagnostic}");
+        if (!EndpointIdentity.IsHdaPlayback(destination.ID, out diagnostic)) throw new InvalidOperationException($"HDA destination identity could not be verified. {diagnostic}");
+
+        using var sourceClient = source.CreateAudioClient();
+        using var destinationClient = destination.CreateAudioClient();
+        WaveFormat sourceFormat = sourceClient.MixFormat;
+        WaveFormat destinationFormat = destinationClient.MixFormat;
+        Console.WriteLine($"Virtual source: {source.ID} | {sourceFormat}");
+        Console.WriteLine($"HDA destination: {destination.ID} | {destinationFormat}");
+        if (!SupportsRouteFormat(sourceFormat) || !SupportsRouteFormat(destinationFormat))
+            throw new NotSupportedException("The initial route requires 48 kHz stereo IEEE float32 with front left/right channel order on both endpoints.");
+
+        Console.WriteLine("PASS: compatible endpoint pair and shared mix formats. No streams were opened.");
+        return 0;
+    }
+
+    /// <summary>Reads plain and extensible WASAPI formats without treating packed PCM or an unknown channel mask as float stereo.</summary>
+    private static bool SupportsRouteFormat(WaveFormat format)
+    {
+        var extensible = format as WaveFormatExtensible;
+        bool isFloat = extensible is null ? format.Encoding == WaveFormatEncoding.IeeeFloat : extensible.SubFormat == AudioMediaSubtypes.MEDIASUBTYPE_IEEE_FLOAT;
+        uint mask = extensible is null ? RoutePreflight.FrontLeftRightMask : unchecked((uint)extensible.ChannelMask);
+        return RoutePreflight.SupportsMixFormat(format.SampleRate, format.Channels, format.BitsPerSample, extensible?.ValidBitsPerSample ?? format.BitsPerSample, format.BlockAlign, isFloat, mask);
     }
 
     /// <summary>Reads all playback roles for laboratory before/after snapshots without opening any audio client.</summary>

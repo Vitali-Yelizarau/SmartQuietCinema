@@ -66,3 +66,13 @@ Use the [offline VM validation runbook](HYPER-V-VALIDATION.md) to build a fresh 
 The offline bundle starts from a fresh v7 SysVAD staging tree. It includes the INF, SYS and CAT, the self-contained probe and PCM sources, guest verification, and optional self-contained MAUI and Audio Test Bench. The ZIP records SHA-256 for its payload files. Keep the matching driver PDB and build logs on the host. DevGen and SignTool come from the separately authorized guest kit. The unsigned output is for offline review. Use [VMware guest verification mode](HYPER-V-VALIDATION.md#sign-on-the-host-and-verify-trust-in-vmware) to sign on the host without changing its trust stores. The VMware lab verified driver start, hardware-based endpoint identification and live stereo marker delivery at both source rates with playback roles preserved. Both runs failed continuity acceptance. Use the [separate PCM diagnostics update](HYPER-V-VALIDATION.md#continue-the-existing-vmware-run-with-the-probe-update) to collect packet traces and a control comparison. PnP with open streams and Driver Verifier remain **Not yet validated**. See the [lifecycle analysis](STATIC-ANALYSIS.md#adapter-ownership-and-terminal-pnp) for the validated source and mock behavior.
 
 If the driver is missing, the probe exits with code 1 before stream creation. A missing ID or invalid rate returns 2. The self-test, list, and defaults commands open no audio streams.
+
+### Explicit routing preflight
+
+Use a current user-mode Probe build in the designated guest. `route-check` verifies an active hardware-identified SmartQuietCinema render source and a distinct active HDA render destination. Unknown hardware, a repeated endpoint ID or incompatible shared mix format fails the check. The first bridge is scoped to 48 kHz stereo IEEE float32 with left/right order and requires no format conversion. This check queries the shared mix formats without initializing audio streams or changing default roles. It does not establish capture/render clock stability, device-loss recovery, or successful end-to-end PCM playback.
+
+```powershell
+& $probe route-check '{0.0.0.00000000}.{71dc18fb-d21f-44d6-9b37-d8b333de502c}' '{0.0.0.00000000}.{87c87844-2978-4fbe-ba24-62d5ff2dbc96}'
+```
+
+The example IDs are from the reviewed v7 evidence. Obtain current IDs with the probe's `list` command when binding or installing a device changes. Real guest preflight and a subsequent bounded capture–DSP–render session are not yet validated. See the [v7 review and follow-up](HYPER-V-VALIDATION.md#independent-v7-source-review-and-next-routing-milestone).

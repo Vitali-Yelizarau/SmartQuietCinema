@@ -129,8 +129,7 @@ public sealed class WaveRtStreamClockModelTests
 
     /// <summary>
     /// The upstream counter never decreases while running and <c>GetPacketCount</c> never reports a smaller value than before,
-    /// on any tested schedule. The observed (2^32 - 1) x 480-frame jumps therefore cannot be produced directly by this counter
-    /// stepping back during RUN; they require a reset (PAUSE/STOP) or a consumer that extrapolated one packet ahead.
+    /// on these short schedules, before rollover. The test checks the model only and leaves the source of the captured jumps open.
     /// </summary>
     [Theory]
     [InlineData(0)]
@@ -162,6 +161,98 @@ public sealed class WaveRtStreamClockModelTests
         Assert.Equal(uint.MaxValue, unsignedDelta);
         Assert.Equal(((1UL << 32) - 1) * FramesPerPacket, unsignedDelta * (ulong)FramesPerPacket);
         Assert.Equal(2061584301120UL, (unsignedDelta - 1UL) * FramesPerPacket);
+    }
+
+    /// <summary>Checks exact packet counts against the absolute position at a fractional callback, a multi-boundary delay, and the next packet edge.</summary>
+    [Fact]
+    public void V7CountsFractionalAndMultipleBoundariesOnAnExactGrid()
+    {
+        const ulong TwentyFiveMilliseconds = 250_000;
+        const ulong ThirtyMilliseconds = 300_000;
+        var clock = Replay(true, [RunTime + DefaultClockTick]);
+        Assert.Equal(1, clock.PacketCounter);
+        Assert.Equal(56_250UL, clock.DpcTimeCarryForward);
+
+        Assert.True(clock.TimerCallback(RunTime + DefaultClockTick + TwentyFiveMilliseconds));
+        Assert.Equal(4, clock.PacketCounter);
+        Assert.Equal(6_250UL, clock.DpcTimeCarryForward);
+        Assert.Equal(2, clock.NotificationEvents);
+        Assert.Equal(7_680UL, clock.LinearPosition);
+
+        Assert.True(clock.TimerCallback(RunTime + DefaultClockTick + TwentyFiveMilliseconds + ThirtyMilliseconds));
+        Assert.Equal(7, clock.PacketCounter);
+        Assert.Equal(13_440UL, clock.LinearPosition);
+    }
+
+    /// <summary>Characterizes the audited fractional-packet defect using actual buffer geometry as the independent completed-packet oracle.</summary>
+    [Fact]
+    public void V7MillisecondGridCanReportPacketsBeforeTheirBytesTransfer()
+    {
+        // This valid two-packet buffer holds 1,024 stereo PCM16 frames, so each packet holds 512 frames.
+        const uint FractionalBufferBytes = 4096;
+        const ulong ThirtyMilliseconds = 300_000;
+        var clock = new WaveRtStreamClockModel(BytesPerSecond, FractionalBufferBytes, NotificationsPerBuffer, RunTime, true);
+
+        clock.TimerCallback(RunTime + ThirtyMilliseconds);
+
+        // After 30 ms, 1,440 frames have elapsed and only two complete 512-frame packets fit.
+        Assert.Equal(5_760UL, clock.LinearPosition);
+        Assert.Equal(2UL, clock.LinearPosition / (FractionalBufferBytes / NotificationsPerBuffer));
+        Assert.Equal(3u, clock.GetPacketCount(RunTime + ThirtyMilliseconds));
+        Assert.Equal(WritePacketStatus.DataLate, clock.SetWritePacket(3));
+    }
+
+    /// <summary>Characterizes the inherited 32-bit byte-product overflow after a long delayed position update, while the v7 packet count still advances.</summary>
+    [Fact]
+    public void V7LongSingleUpdateCanAdvancePacketCountPastOverflowedPosition()
+    {
+        const ulong StallSeconds = 25;
+        var clock = Replay(true, [RunTime + StallSeconds * OneSecond]);
+
+        Assert.Equal(2_500, clock.PacketCounter);
+        Assert.Equal(1, clock.NotificationEvents);
+        Assert.Equal(505_032UL, clock.LinearPosition);
+        Assert.NotEqual(StallSeconds * BytesPerSecond, clock.LinearPosition);
+    }
+
+    /// <summary>Exercises the completed-packet projection and write status across the unsigned 32-bit boundary, independently of DMA position.</summary>
+    [Fact]
+    public void V7ReportedCountWrapsAndPreservesAdjacentWriteStatus()
+    {
+        // Use a synthetic large clock step only to reach the counter boundary. It does not validate the simulated DMA position.
+        const ulong PacketDuration = 100_000;
+        ulong beforeWrap = RunTime + uint.MaxValue * PacketDuration;
+        var clock = Replay(true, [beforeWrap]);
+        Assert.Equal(uint.MaxValue, clock.GetPacketCount(beforeWrap));
+        Assert.Equal(WritePacketStatus.Success, clock.SetWritePacket(0));
+
+        ulong afterWrap = beforeWrap + PacketDuration;
+        clock.TimerCallback(afterWrap);
+        Assert.Equal((long)uint.MaxValue + 1, clock.PacketCounter);
+        Assert.Equal(0u, clock.GetPacketCount(afterWrap));
+        Assert.Equal(WritePacketStatus.DataLate, clock.SetWritePacket(0));
+        Assert.Equal(WritePacketStatus.Success, clock.SetWritePacket(1));
+        Assert.Equal(WritePacketStatus.DataOverrun, clock.SetWritePacket(2));
+    }
+
+    /// <summary>Checks that fractional time accumulates across a long irregular run and that whole buffer cycles do not reset linear position.</summary>
+    [Fact]
+    public void V7ModelMaintainsAnExactGridOverAnHourOfIrregularUpdates()
+    {
+        const int SecondsPerHour = 60 * 60;
+        const ulong Offset = 656_251;
+        var clock = new WaveRtStreamClockModel(BytesPerSecond, BufferBytes, NotificationsPerBuffer, RunTime, true);
+        for (ulong second = 0; second < SecondsPerHour; second++)
+        {
+            ulong start = RunTime + second * OneSecond;
+            clock.TimerCallback(start + Offset);
+            clock.TimerCallback(start + OneSecond);
+        }
+
+        Assert.Equal(SecondsPerHour * 100, clock.PacketCounter);
+        Assert.Equal(SecondsPerHour * (ulong)BytesPerSecond, clock.LinearPosition);
+        Assert.Equal(0UL, clock.LinearPosition % BufferBytes);
+        Assert.Equal(0UL, clock.DpcTimeCarryForward);
     }
 
     /// <summary>Builds the schedules shared by the theories: 1 ms, default clock tick, and an irregular deterministic mix.</summary>

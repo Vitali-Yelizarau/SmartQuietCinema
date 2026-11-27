@@ -9,6 +9,7 @@ internal static class EndpointIdentity
     private const string EndpointInstancePrefix = @"SWD\MMDEVAPI\";
     private const string EndpointHardwareId = @"MMDEVAPI\AudioEndpoints";
     private const string AdapterHardwareId = @"ROOT\SmartQuietCinemaVirtualAudio";
+    private const string HdaHardwareIdPrefix = @"HDAUDIO\FUNC_01&";
     private const uint ConfigRetSuccess = 0;
     private const uint ConfigRetNoSuchDevNode = 0x0D;
     private const uint ConfigRetBufferSmall = 0x1A;
@@ -38,7 +39,19 @@ internal static class EndpointIdentity
 
     /// <summary>Checks the same identity rules against native operations or deterministic Configuration Manager test responses.</summary>
     internal static bool IsExpected(string endpointId, LocateDevNode locate, ReadParent getParent, ReadProperty getProperty, out string diagnostic)
+        => MatchesAdapter(endpointId, locate, getParent, getProperty, false, out diagnostic);
+
+    /// <summary>Requires positive HDA codec identity for the first routing milestone, so unresolved ancestry cannot qualify as playback hardware.</summary>
+    internal static bool IsHdaPlayback(string endpointId, out string diagnostic) => IsHdaPlayback(endpointId, LocateDevice, GetParent, GetDeviceProperty, out diagnostic);
+
+    /// <summary>Checks the playback hardware rule using either the Windows device tree or deterministic native responses.</summary>
+    internal static bool IsHdaPlayback(string endpointId, LocateDevNode locate, ReadParent getParent, ReadProperty getProperty, out string diagnostic)
+        => MatchesAdapter(endpointId, locate, getParent, getProperty, true, out diagnostic);
+
+    /// <summary>Walks only verified PnP ancestry and accepts the adapter hardware appropriate to the requested role.</summary>
+    private static bool MatchesAdapter(string endpointId, LocateDevNode locate, ReadParent getParent, ReadProperty getProperty, bool hdaPlayback, out string diagnostic)
     {
+        string expectedId = hdaPlayback ? HdaHardwareIdPrefix : AdapterHardwareId;
         if (string.IsNullOrWhiteSpace(endpointId) || endpointId.Length >= MaximumInstanceIdLength - EndpointInstancePrefix.Length ||
             endpointId.Contains('\\') || endpointId.Contains('/') || endpointId.Any(char.IsControl))
         {
@@ -67,13 +80,18 @@ internal static class EndpointIdentity
             status = getParent(out uint parent, node, ReservedFlags);
             if (status != ConfigRetSuccess)
             {
-                string context = status == ConfigRetNoSuchDevNode ? $"No ancestor has hardware ID {AdapterHardwareId}. " : "";
+                string context = status == ConfigRetNoSuchDevNode ? $"No ancestor has hardware ID {expectedId}. " : "";
                 diagnostic = $"{context}CM_Get_Parent(DEVINST 0x{node:X8}) returned CONFIGRET 0x{status:X8}.";
                 return false;
             }
 
             if (!TryReadHardwareIds(parent, getProperty, out string[] hardwareIds, out diagnostic)) return false;
-            if (hardwareIds.Contains(AdapterHardwareId, StringComparer.OrdinalIgnoreCase)) return true;
+            if (hardwareIds.Contains(AdapterHardwareId, StringComparer.OrdinalIgnoreCase))
+            {
+                if (hdaPlayback) diagnostic = "The experimental adapter cannot be the playback destination.";
+                return !hdaPlayback;
+            }
+            if (hdaPlayback && hardwareIds.Any(id => id.StartsWith(HdaHardwareIdPrefix, StringComparison.OrdinalIgnoreCase) && id.Length > HdaHardwareIdPrefix.Length)) return true;
             node = parent;
         }
 
