@@ -63,5 +63,7 @@ The host machine is the owner's daily work and gaming computer.
 
 ## Interaction Rules
 
+- Write instructions for the owner, whether handed over in files (for example step lists to execute in the lab VM) or given as step sequences in chat, in the language of the owner's current message. This does not apply to project documentation or source comments, which remain in English as required by `AGENTS.md`. Keep commands, paths, hashes, and identifiers unchanged when translating.
+- Document every method you add from now on, including private helpers, with `///` XML documentation in English. Explain every unusual or complex calculation: prefer extracting it into a documented method or named constant with `<remarks>` describing the formula, units, and assumptions; otherwise use an English `//` comment directly above it. Do not retroactively document existing code unless the owner asks.
 - Any PowerShell command the owner must type manually must fit on one physical line. Package multi-step procedures as Windows PowerShell 5.1 scripts.
 - Never push to a remote. Create commits only as `AGENTS.md` allows.

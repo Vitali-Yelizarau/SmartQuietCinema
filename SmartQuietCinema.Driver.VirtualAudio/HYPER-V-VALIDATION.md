@@ -8,6 +8,7 @@
 | Prepared for the guest | Package signing and trust checks, checkpoint and dump collection, and the five guest tests below. |
 | Confirmed in the Windows 11 x64 VMware guest | The test-signed driver installed as `oem8.inf`. `SmartQuietCinemaVirtualAudio` was Running and the PnP devnode was OK with problem code 0. The corrected user-mode probe identified the experimental endpoint with exit 0. Loopback captured both simultaneous stereo markers at both source rates. All three default playback roles were unchanged. |
 | Latest VMware PCM evidence | The four-condition experiment completed all sixteen trials. Off, Audio, CPU and Combined recorded 111, 3, 1 and 2 discontinuities respectively. The first Off trial accounted for 101. Carryover and driver attribution remain unresolved. Real PnP teardown and Driver Verifier remain pending. |
+| Latest v7 condition evidence | With the v7 driver, WPR off and one Idle-priority spinner pinned to each of the four guest vCPUs, all eight experimental and eight control sequence cases passed with zero discontinuities. Without the spinners the same driver recorded 469 flags in four 48 kHz cases, and 487 while a 1 ms `timeBeginPeriod` request was in effect. See [guest condition experiments](#v7-guest-condition-experiments). |
 | Known limitations | The driver exposes an experimental render-only endpoint. The probe measures recognizable stereo content and transport integrity. Bit-exact output is outside that probe's checks. |
 | Installation blockers | A package accepted by the guest, verified signatures and hashes, a recoverable isolated guest, and explicit authorization for that guest's installation. An unsigned package is for offline review. |
 
@@ -310,6 +311,21 @@ $name = (Get-Content -LiteralPath (Read-Host 'Full active-session.txt path') -Ra
 ```
 
 Transfer the new `C:\Test\PcmWprProfiles-*.zip` and its `.sha256` sidecar back through the existing share. `result.json`, `trials.csv`, `conditions.csv`, the raw Probe data and the profile exports preserve the observed failure cases. A completed experiment with failed PCM acceptance returns a failure exit code after packaging its evidence. Interpret incomplete comparisons separately from completed comparisons that reproduce the transport defect. If the former 32-bit signature recurs, correlate it with driver count, presentation position and write status before proposing a driver change.
+
+#### v7 guest condition experiments
+
+These runs used the v7 driver (`SysVad-TimerBoundaries.patch`, commit `0b4f1f2`, transfer ZIP SHA-256 `95E0AF56CB770279053261EB7E666CB5E4C99FC78975F9EE2713CACBC9D4DE18`, published as `oem9.inf`), the existing PCM-Native probe (ZIP SHA-256 `4CAD1D0887B4B2895B7ECF86E8C4F62E3F66F5C71836F9356A84C1F70E99FFE4`), WPR off, and `Invoke-VMwareProbeUpdate.ps1 -Sequence -Repeat 4` at both source rates. Each run tested one hypothesis with criteria fixed in advance on the four 48 kHz experimental cases: at most 3 flags confirms, at least 234 refutes. `Invoke-VMwareGuestConditionTrial.ps1` applies the condition, runs the experimental and control checks, removes the condition in every exit path and prints the verdict.
+
+| Condition | 48 kHz flags (r1–r4) | 48 kHz position mismatches | Control | Verdict |
+| --- | --- | --- | --- | --- |
+| None (v6, earlier runbook data) | 105, 105 (two cases) | 105, 104 | Passed | Reference |
+| None (v7) | 116, 118, 124, 111 | 45, 48, 46, 43 | One case with three forward gaps | v7 alone refuted as a fix |
+| 1 ms `timeBeginPeriod`, reported resolution 10,000 × 100 ns | 126, 122, 118, 121 | 48, 42, 46, 44 | Not run (script defect, since fixed) | Coarse global timer resolution refuted |
+| Idle-priority spinner per vCPU, reported resolution 156,250 × 100 ns | 0, 0, 0, 0 | 0 | All eight passed | Idle vCPU wake-up latency confirmed |
+
+The v7 count/position change halved position mismatches and reduced excess captured PCM, but left the flag count unchanged. Sequence content anomalies were zero in every run. The (2^32 − 1) × 480-frame jumps recurred without spinners and were absent with them. Under spinners each experimental case captured 120,480–120,960 frames, close to the 2.5 s nominal overlap, and every 44.1 kHz case also passed. The four spinners consumed 75.7–83.2 CPU seconds each.
+
+The confirmed observation is that the transport defect disappears in this VMware guest when no vCPU halts, without changing timer resolution. The driver's WaveRT position and notifications come from a software clock and a nominal 1 ms timer, so their accuracy depends on timely timer callbacks. The result does not show how the driver behaves on physical hardware, does not establish which component converts late callbacks into engine discontinuities, and does not validate the v7 patch independently of the spinner condition. Treat the spinner as a laboratory condition, not a remedy. Evidence: `PcmNativeEvidence-20261127-004704-4d75d0a8584f4a658628da0ce9a6a10a.zip` (timer period, SHA-256 `D1A2906DCE663A83F832C393C57C2A22899959DCBED735CFCCB9E340DB469E95`) and `PcmNativeEvidence-20261127-005717-0ea1c2ab02ce4f25a8d0f2a7ca17afb9.zip` (spinners, SHA-256 `0B119FF390D6CD289798E4D576E10FC6ED0F0E82E4EAD0CEEB716C1569D0580D`).
 
 #### Four-condition results and focused follow-up
 
