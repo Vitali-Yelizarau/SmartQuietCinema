@@ -14,4 +14,9 @@
     <ProjectReference Include="..\SmartQuietCinema.Core\SmartQuietCinema.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The diagnostic probe reuses the internal hardware identity checks for laboratory route validation. -->
+    <InternalsVisibleTo Include="SmartQuietCinema.Tools.VirtualAudioProbe" />
+  </ItemGroup>
+
 </Project>

@@ -1,7 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 
-namespace SmartQuietCinema.Tools.VirtualAudioProbe;
+namespace SmartQuietCinema.Platform.Windows.Devices;
 
 /// <summary>Resolves an active MMDevice render endpoint to its experimental PnP adapter before any audio client is opened.</summary>
 internal static class EndpointIdentity

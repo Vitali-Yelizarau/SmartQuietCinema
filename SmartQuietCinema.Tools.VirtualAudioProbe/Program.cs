@@ -3,6 +3,9 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 using NAudio.Wave;
+using SmartQuietCinema.Core.Routing;
+using SmartQuietCinema.Platform.Windows.Devices;
+using SmartQuietCinema.Platform.Windows.Routing;
 
 namespace SmartQuietCinema.Tools.VirtualAudioProbe;
 
@@ -30,6 +33,7 @@ internal static class Program
             if (args is ["list"] or ["list", "--diagnostics"]) return ListRenderEndpoints(args.Length == 2);
             if (args is ["defaults"]) return ReadDefaultEndpoints();
             if (args is ["route-check", var sourceId, var destinationId]) return CheckRoute(sourceId, destinationId);
+            if (args is ["route-run", ..]) return await RouteRun.RunAsync(args);
             if (args.Length is 2 or 3 or 5 && args[0] is "probe" or "control" or "probe-ordered" or "control-ordered" or "probe-native" or "control-native" or "probe-sequence" or "control-sequence" && !string.IsNullOrWhiteSpace(args[1]))
             {
                 int rate = DefaultSourceRateHz;
@@ -39,7 +43,7 @@ internal static class Program
                     return await ProbeAsync(args[1], rate, args[0].StartsWith("control", StringComparison.Ordinal), args.Length == 5 ? Path.GetFullPath(args[4]) : null,
                         args[0].EndsWith("-ordered", StringComparison.Ordinal), sequence || args[0].EndsWith("-native", StringComparison.Ordinal), sequence);
             }
-            Console.Error.WriteLine("Usage: VirtualAudioProbe list [--diagnostics] | defaults | self-test | route-check <virtual-render-id> <HDA-render-id> | {probe|control}[-ordered|-native|-sequence] <endpoint-id> [44100|48000 [--trace <new-csv>]] (-sequence requires --trace)");
+            Console.Error.WriteLine("Usage: VirtualAudioProbe list [--diagnostics] | defaults | self-test | route-check <virtual-render-id> <HDA-render-id> | route-run <virtual-render-id> <HDA-render-id> <seconds> [--stimulus] [--verify-output] | {probe|control}[-ordered|-native|-sequence] <endpoint-id> [44100|48000 [--trace <new-csv>]] (-sequence requires --trace)");
             return 2;
         }
         catch (Exception exception) when (exception is COMException or InvalidOperationException or NotSupportedException or ArgumentException or IOException or UnauthorizedAccessException)
@@ -76,26 +80,29 @@ internal static class Program
     }
 
     /// <summary>Reads plain and extensible WASAPI formats without treating packed PCM or an unknown channel mask as float stereo.</summary>
-    private static bool SupportsRouteFormat(WaveFormat format)
-    {
-        var extensible = format as WaveFormatExtensible;
-        bool isFloat = extensible is null ? format.Encoding == WaveFormatEncoding.IeeeFloat : extensible.SubFormat == AudioMediaSubtypes.MEDIASUBTYPE_IEEE_FLOAT;
-        uint mask = extensible is null ? RoutePreflight.FrontLeftRightMask : unchecked((uint)extensible.ChannelMask);
-        return RoutePreflight.SupportsMixFormat(format.SampleRate, format.Channels, format.BitsPerSample, extensible?.ValidBitsPerSample ?? format.BitsPerSample, format.BlockAlign, isFloat, mask);
-    }
+    private static bool SupportsRouteFormat(WaveFormat format) => AudioRouteRequirements.IsSupportedFormat(WasapiStreamFormat.ToRouteFormat(format));
 
     /// <summary>Reads all playback roles for laboratory before/after snapshots without opening any audio client.</summary>
     /// <returns>A successful read-only snapshot status.</returns>
     private static int ReadDefaultEndpoints()
     {
+        Console.Write(SnapshotDefaultEndpoints());
+        return 0;
+    }
+
+    /// <summary>Formats every default render role as one line per role, for printing or for before/after comparison.</summary>
+    /// <returns>The role and endpoint ID lines.</returns>
+    internal static string SnapshotDefaultEndpoints()
+    {
+        var snapshot = new System.Text.StringBuilder();
         using var enumerator = new MMDeviceEnumerator();
         foreach (Role role in Enum.GetValues<Role>())
         {
             enumerator.TryGetDefaultAudioEndpoint(DataFlow.Render, role, out MMDevice? endpoint);
             using (endpoint)
-                Console.WriteLine($"{role}\t{endpoint?.ID ?? "<none>"}");
+                snapshot.AppendLine($"{role}\t{endpoint?.ID ?? "<none>"}");
         }
-        return 0;
+        return snapshot.ToString();
     }
 
     /// <summary>Lists active render endpoints, labels hardware identity matches, and optionally reports rejection details.</summary>

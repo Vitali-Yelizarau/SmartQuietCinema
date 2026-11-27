@@ -1,0 +1,112 @@
+using NAudio.CoreAudioApi;
+using SmartQuietCinema.Core.DSP;
+using SmartQuietCinema.Core.Routing;
+using SmartQuietCinema.Platform.Windows.Devices;
+
+namespace SmartQuietCinema.Platform.Windows.Routing
+{
+    /// <summary>Selects which playback endpoints an explicitly configured route may use.</summary>
+    public enum WindowsRoutePlaybackPolicy
+    {
+        /// <summary>Any active render endpoint except a SmartQuietCinema virtual endpoint.</summary>
+        AnyPhysicalEndpoint,
+
+        /// <summary>Laboratory only: additionally require a positively identified High Definition Audio codec in the endpoint's PnP ancestry.</summary>
+        RequireHdaCodec,
+    }
+
+    /// <summary>
+    /// Opens and validates the two endpoints of a routing session and creates the session with the existing DSP chain.
+    /// </summary>
+    /// <remarks>
+    /// Validation happens before any stream is started and never changes default roles, volumes, or routing:
+    /// <list type="number">
+    /// <item>The opaque IDs must be distinct (<see cref="AudioRouteRequirements.ValidateEndpointPair"/>).</item>
+    /// <item>Both IDs must resolve to active render endpoints.</item>
+    /// <item>The capture endpoint must have the SmartQuietCinema virtual adapter hardware ID in its PnP ancestry. Unresolved ancestry fails closed.</item>
+    /// <item>The playback endpoint must not resolve to that adapter. The virtual endpoint's adapter is its immediate PnP parent,
+    /// so a walk that stops later at an ancestor without readable hardware IDs cannot hide it.</item>
+    /// <item>Both shared mix formats must equal <see cref="AudioStreamFormat.RouteFormat"/>; nothing is converted.</item>
+    /// </list>
+    /// Devices are identified by hardware ancestry and opaque IDs, never by friendly names, and no endpoint ID is hardcoded.
+    /// </remarks>
+    public static class WindowsAudioRouteFactory
+    {
+        /// <summary>Validates an explicit endpoint pair and creates a route session that has not been started.</summary>
+        /// <param name="captureEndpointId">The opaque MMDevice ID of the SmartQuietCinema virtual render endpoint.</param>
+        /// <param name="playbackEndpointId">The opaque MMDevice ID of the separately selected playback endpoint.</param>
+        /// <param name="playbackPolicy">Which playback endpoints are allowed.</param>
+        /// <param name="options">FIFO sizes, or null for the defaults at the route sample rate.</param>
+        /// <returns>A session that owns both opened streams; the caller must dispose it.</returns>
+        /// <exception cref="ArgumentException">Thrown when the IDs are empty or identical.</exception>
+        /// <exception cref="InvalidOperationException">Thrown when an endpoint is inactive, not a render endpoint, or has the wrong identity.</exception>
+        /// <exception cref="NotSupportedException">Thrown when a shared mix format is not the route format.</exception>
+        public static AudioRouteSession CreateSession(string captureEndpointId, string playbackEndpointId, WindowsRoutePlaybackPolicy playbackPolicy = WindowsRoutePlaybackPolicy.AnyPhysicalEndpoint, AudioRouteBufferOptions? options = null)
+        {
+            AudioRouteRequirements.ValidateEndpointPair(captureEndpointId, playbackEndpointId);
+            MMDevice? captureDevice = null, playbackDevice = null;
+            WasapiRouteCapture? capture = null;
+            WasapiRoutePlayback? playback = null;
+            try
+            {
+                using (var enumerator = new MMDeviceEnumerator())
+                {
+                    captureDevice = enumerator.GetDevice(captureEndpointId);
+                    playbackDevice = enumerator.GetDevice(playbackEndpointId);
+                }
+                // Compare the canonical IDs Windows returned as well as the requested strings.
+                AudioRouteRequirements.ValidateEndpointPair(captureDevice.ID, playbackDevice.ID);
+                EnsureActiveRender(captureDevice, "capture");
+                EnsureActiveRender(playbackDevice, "playback");
+                if (!EndpointIdentity.IsExpected(captureDevice.ID, out string diagnostic)) throw new InvalidOperationException($"The capture endpoint is not a verified SmartQuietCinema virtual endpoint. {diagnostic}");
+                if (EndpointIdentity.IsExpected(playbackDevice.ID, out _)) throw new InvalidOperationException("The SmartQuietCinema virtual endpoint cannot be the playback endpoint.");
+                if (playbackPolicy == WindowsRoutePlaybackPolicy.RequireHdaCodec && !EndpointIdentity.IsHdaPlayback(playbackDevice.ID, out diagnostic))
+                    throw new InvalidOperationException($"The playback endpoint is not a verified HDA codec endpoint. {diagnostic}");
+
+                AudioStreamFormat captureMix = ReadMixFormat(captureDevice);
+                AudioStreamFormat playbackMix = ReadMixFormat(playbackDevice);
+                AudioRouteRequirements.EnsureSupportedFormats(captureMix, playbackMix);
+
+                capture = new WasapiRouteCapture(captureDevice);
+                captureDevice = null;
+                playback = new WasapiRoutePlayback(playbackDevice, playbackMix);
+                playbackDevice = null;
+                // The loopback stream format must still equal the mix format read above.
+                AudioRouteRequirements.EnsureSupportedFormats(capture.Format, playback.Format);
+
+                options ??= AudioRouteBufferOptions.ForSampleRate(AudioStreamFormat.RouteFormat.SampleRate);
+                var processor = new SmartQuietCinemaDspChain(checked(options.ProcessingChunkFrames * AudioStreamFormat.RouteFormat.Channels));
+                var session = new AudioRouteSession(capture, playback, processor, options);
+                capture = null;
+                playback = null;
+                return session;
+            }
+            finally
+            {
+                // Release whatever was opened before a validation failure; ownership moved to the session on success.
+                capture?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                playback?.DisposeAsync().AsTask().GetAwaiter().GetResult();
+                captureDevice?.Dispose();
+                playbackDevice?.Dispose();
+            }
+        }
+
+        /// <summary>Requires an active render endpoint, because loopback capture and playback both use render endpoints.</summary>
+        /// <param name="device">The resolved endpoint.</param>
+        /// <param name="role">The route role, for the exception message.</param>
+        /// <exception cref="InvalidOperationException">Thrown for capture devices or inactive endpoints.</exception>
+        private static void EnsureActiveRender(MMDevice device, string role)
+        {
+            if (device.DataFlow != DataFlow.Render || device.State != DeviceState.Active) throw new InvalidOperationException($"The {role} endpoint must be an active render endpoint.");
+        }
+
+        /// <summary>Reads the shared mix format through a temporary audio client without initializing a stream.</summary>
+        /// <param name="device">The endpoint.</param>
+        /// <returns>The mix format as a routing format.</returns>
+        private static AudioStreamFormat ReadMixFormat(MMDevice device)
+        {
+            using var client = device.CreateAudioClient();
+            return WasapiStreamFormat.ToRouteFormat(client.MixFormat);
+        }
+    }
+}

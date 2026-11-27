@@ -1,0 +1,135 @@
+using System.Runtime.InteropServices;
+using NAudio.CoreAudioApi;
+using NAudio.Wave;
+using SmartQuietCinema.Core.Interfaces;
+using SmartQuietCinema.Core.Routing;
+
+namespace SmartQuietCinema.Platform.Windows.Routing
+{
+    /// <summary>
+    /// Shared-mode, event-driven WASAPI loopback capture of one render endpoint for a routing session.
+    /// </summary>
+    /// <remarks>
+    /// The instance owns the <see cref="MMDevice"/> and the NAudio recorder. Packets are forwarded on the NAudio capture thread
+    /// directly over the WASAPI buffer, without copying or allocation. A recorder failure, including device invalidation, is
+    /// forwarded once to the failure handler unless a stop was already requested. Stopping closes a <see cref="CallbackGate"/>
+    /// first, so no packet is forwarded after <see cref="StopAsync"/> completes.
+    /// </remarks>
+    public sealed class WasapiRouteCapture : IAudioRouteCapture
+    {
+        // WASAPI shared buffer length requested from the engine. Delivery is event driven per engine period (10 ms on the lab
+        // endpoints), so this bounds how much audio can wait inside WASAPI if the capture thread is delayed; it is not added latency.
+        private const int CaptureBufferMilliseconds = 100;
+
+        private readonly MMDevice _device;
+        private readonly WasapiRecorder _recorder;
+        private readonly CallbackGate _gate = new();
+        private readonly Lock _stopLock = new();
+        private AudioCaptureCallback? _onSamples;
+        private Action<Exception>? _onFailure;
+        private Task? _stopTask;
+        private int _started;
+        private int _stopRequested;
+        private int _disposed;
+
+        /// <summary>Builds, but does not start, a loopback recorder for an already verified render endpoint.</summary>
+        /// <param name="device">The render endpoint to capture; ownership transfers to this instance.</param>
+        internal WasapiRouteCapture(MMDevice device)
+        {
+            _device = device ?? throw new ArgumentNullException(nameof(device));
+            _recorder = new WasapiRecorderBuilder().WithDevice(device).WithLoopbackCapture().WithSharedMode().WithEventSync().WithBufferLength(CaptureBufferMilliseconds).Build();
+            Format = WasapiStreamFormat.ToRouteFormat(_recorder.WaveFormat);
+        }
+
+        /// <inheritdoc />
+        public AudioStreamFormat Format { get; }
+
+        /// <inheritdoc />
+        public void Start(AudioCaptureCallback onSamples, Action<Exception> onFailure)
+        {
+            ArgumentNullException.ThrowIfNull(onSamples);
+            ArgumentNullException.ThrowIfNull(onFailure);
+            ObjectDisposedException.ThrowIf(Volatile.Read(ref _disposed) == 1, this);
+            if (Interlocked.Exchange(ref _started, 1) == 1) throw new InvalidOperationException("The capture stream has already been started.");
+
+            _onSamples = onSamples;
+            _onFailure = onFailure;
+            _recorder.DataAvailable += OnDataAvailable;
+            _recorder.RecordingStopped += OnRecordingStopped;
+            _gate.Open();
+            try
+            {
+                _recorder.StartRecording();
+            }
+            catch
+            {
+                Interlocked.Exchange(ref _stopRequested, 1);
+                _recorder.DataAvailable -= OnDataAvailable;
+                _recorder.RecordingStopped -= OnRecordingStopped;
+                _gate.CloseAsync().GetAwaiter().GetResult();
+                throw;
+            }
+        }
+
+        /// <inheritdoc />
+        public Task StopAsync()
+        {
+            if (Volatile.Read(ref _started) == 0) return Task.CompletedTask;
+            Interlocked.Exchange(ref _stopRequested, 1);
+            lock (_stopLock) return _stopTask ??= StopCoreAsync();
+        }
+
+        /// <summary>Stops forwarding and capture, then releases the recorder and the device.</summary>
+        /// <returns>A task that completes when native resources are released.</returns>
+        public async ValueTask DisposeAsync()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) == 1) return;
+            try
+            {
+                await StopAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                await _recorder.DisposeAsync().ConfigureAwait(false);
+                _device.Dispose();
+            }
+        }
+
+        /// <summary>Closes the forwarding gate and asks the recorder to stop if it is still capturing.</summary>
+        /// <returns>A task that completes when no packet is being forwarded.</returns>
+        private async Task StopCoreAsync()
+        {
+            await _gate.CloseAsync().ConfigureAwait(false);
+            if (_recorder.CaptureState is CaptureState.Capturing or CaptureState.Starting) _recorder.StopRecording();
+        }
+
+        /// <summary>Forwards one WASAPI packet as float samples with its discontinuity and silence flags.</summary>
+        /// <param name="buffer">The packet bytes, valid only during this call.</param>
+        /// <param name="flags">WASAPI buffer flags.</param>
+        /// <param name="devicePosition">Device position in frames; unused by routing.</param>
+        /// <param name="qpcPosition">Capture time in 100 ns units; unused by routing.</param>
+        private void OnDataAvailable(ReadOnlySpan<byte> buffer, AudioClientBufferFlags flags, long devicePosition, long qpcPosition)
+        {
+            if (!_gate.TryEnter()) return;
+            try
+            {
+                var routeFlags = AudioCaptureFlags.None;
+                if ((flags & AudioClientBufferFlags.DataDiscontinuity) != 0) routeFlags |= AudioCaptureFlags.Discontinuity;
+                if ((flags & AudioClientBufferFlags.Silent) != 0) routeFlags |= AudioCaptureFlags.Silent;
+                _onSamples!(MemoryMarshal.Cast<byte, float>(buffer), routeFlags);
+            }
+            finally
+            {
+                _gate.Exit();
+            }
+        }
+
+        /// <summary>Reports a capture failure that was not caused by a requested stop.</summary>
+        /// <param name="sender">The recorder.</param>
+        /// <param name="args">The stop reason.</param>
+        private void OnRecordingStopped(object? sender, StoppedEventArgs args)
+        {
+            if (args.Exception is not null && Volatile.Read(ref _stopRequested) == 0) _onFailure?.Invoke(args.Exception);
+        }
+    }
+}

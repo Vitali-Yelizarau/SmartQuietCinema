@@ -75,4 +75,4 @@ Use a current user-mode Probe build in the designated guest. `route-check` verif
 & $probe route-check '{0.0.0.00000000}.{71dc18fb-d21f-44d6-9b37-d8b333de502c}' '{0.0.0.00000000}.{87c87844-2978-4fbe-ba24-62d5ff2dbc96}'
 ```
 
-The example IDs are from the reviewed v7 evidence. Obtain current IDs with the probe's `list` command when binding or installing a device changes. Real guest preflight and a subsequent bounded capture–DSP–render session are not yet validated. See the [v7 review and follow-up](HYPER-V-VALIDATION.md#independent-v7-source-review-and-next-routing-milestone).
+The example IDs are from the reviewed v7 evidence. Obtain current IDs with the probe's `list` command when binding or installing a device changes. Real guest preflight is not yet validated. The bounded capture–DSP–render session is implemented as `route-run` but has not been run in the guest; see [the route session entry point](HYPER-V-VALIDATION.md#user-mode-route-session-laboratory-entry-point). See the [v7 review and follow-up](HYPER-V-VALIDATION.md#independent-v7-source-review-and-next-routing-milestone).

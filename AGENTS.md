@@ -171,7 +171,7 @@ private static double CalculateCoefficient(double milliseconds, int sampleRate)
 
 ## Current Project Stage
 
-- The latest verified `SmartQuietCinema.Tests` run passed all 177 tests.
+- The latest verified `SmartQuietCinema.Tests` run passed all 238 tests.
 - `LookaheadTransientController` implements transient hold, adaptive recovery, and lookahead-assisted quiet gain. The Windows capture path and Offline Audio Test Bench use the original frames to guide quiet gain.
-- The processed signal is used for diagnostics, A/B recording, and offline comparisons. Playback of processed system audio is not implemented yet.
+- The processed signal is used for diagnostics, A/B recording, and offline comparisons. A user-mode routing session (virtual endpoint loopback, existing DSP, bounded FIFO, separate WASAPI playback endpoint) is implemented in Core and Platform.Windows and covered by deterministic tests; it has not yet run on real endpoints, has no clock-drift compensation, and is not integrated into MAUI.
 - In the Windows 11 x64 VMware lab the experimental virtual audio driver started, the updated probe identified its render endpoint, and WASAPI loopback detected both stereo marker streams at both source rates. Continuity acceptance failed at both rates. All playback default roles were preserved.

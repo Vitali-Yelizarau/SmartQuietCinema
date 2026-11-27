@@ -1,5 +1,5 @@
 using System.Text;
-using SmartQuietCinema.Tools.VirtualAudioProbe;
+using SmartQuietCinema.Platform.Windows.Devices;
 
 namespace SmartQuietCinema.Tests;
 

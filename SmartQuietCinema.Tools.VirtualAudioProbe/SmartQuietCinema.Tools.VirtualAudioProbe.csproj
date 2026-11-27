@@ -9,4 +9,7 @@
   <ItemGroup>
     <PackageReference Include="NAudio.Wasapi" Version="3.3.0" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SmartQuietCinema.Platform.Windows\SmartQuietCinema.Platform.Windows.csproj" />
+  </ItemGroup>
 </Project>

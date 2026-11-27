@@ -44,6 +44,7 @@ dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.Vir
 
 - The PowerShell scenario tests are plain Windows PowerShell 5.1 scripts, not Pester; run each one individually.
 - The probe's `self-test`, `list`, `defaults`, and `route-check` commands do not initialize audio streams. Keep experimental endpoint checks and live driver tests in the designated guest.
+- The probe's `route-run` command opens real capture and playback streams through the production routing session. Run it only in the designated guest.
 - The driver builds only from a WDK developer shell after staging SysVAD:
   `MSBuild.exe .\SmartQuietCinema.Driver.VirtualAudio\SmartQuietCinema.VirtualAudio.vcxproj /t:Build /p:Configuration=Debug /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0`
 
