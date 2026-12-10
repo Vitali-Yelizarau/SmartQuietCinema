@@ -412,6 +412,7 @@ Conclusions:
 
 Hypotheses (not established):
 
+- H1, that a 1,440-frame prefill smaller than the 40 ms render buffer causes repeated underflows, was **not reproduced** by the deterministic model in `SharedModeRouteModelTests`. That model follows the NAudio 3.3.0 shared event render loop. The initial full-buffer fill is served during priming, regular 10 ms scheduling with ±2 ms jitter never underflows, and late render wakes request up to three periods without underflow. In the modeled schedules only prefill minus one period (960 frames, 20 ms) remains after each read. Three capture delays of 30 ms whose packets arrive later as a burst did not underflow, and three delays of 45 ms underflowed once. The limit depends on phase, jitter and current occupancy, so these cases do not establish a general capture-delay threshold. Lost packets lower occupancy until re-priming. A refined hypothesis is that capture delivery was late by more than the available margin, repeatedly during the first two seconds and twice later. It fits the gap sizes and the absence of detected content loss. No capture timing was recorded in the route, and the model does not establish the cause in the VMware guest.
 - H2, that the extra concurrent streams of the route cause the capture discontinuity flags, remains open.
 
 Unavailable metrics: virtual-endpoint capture packet positions, QPC and arrival times inside the route; render request sizes, padding and callback times; the actual engine buffer size; FIFO occupancy per operation; end-to-end latency; audible presentation.
