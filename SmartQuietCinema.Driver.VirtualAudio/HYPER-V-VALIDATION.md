@@ -368,6 +368,10 @@ The two rendered aperiodic voices alternate quiet and loud levels. The HDA check
 
 The runner writes a new `C:\Test\SqcRouteEvidence-*.zip` and a `.sha256` sidecar. The ZIP contains `condition-summary.json`, verification and cleanup records, native baseline traces, per-worker CPU samples, route statistics, the HDA WAV and correlation/level evidence when available. Failed runs retain their evidence. Keep `VMwareBusyWorkers.ps1` beside `Invoke-VMwareGuestConditionTrial.ps1` when deploying a new copy of the earlier test from this revision.
 
+#### Bundle test path limit
+
+Windows cannot launch an executable whose full path has 260 or more characters, even with long file paths enabled. The Windows PowerShell 5.1 call operator then starts the program without its arguments, so the extracted Probe printed its usage text and the bundle validator reported a failed self-test. With the signed v7 archive, `HyperVTestBundle.Tests.ps1` passes all 14 checks when the parent of `-BundleDirectory` has 131 characters or fewer. With 132 it now stops with the path length and the limit. `Test-HyperVTestBundle.ps1` contains the same check for future bundles; the validator inside the existing v7 archive is unchanged.
+
 #### Four-condition results and focused follow-up
 
 `PcmWprProfiles-20261124-232733-f61656762ef64f0584a5d861fb53841b.zip` has SHA-256 `B9C420FDEE84059E264001057E161D5CFD7958E6E50F643A6AB3E96CB0C86FC9`. Independent decoding of the 561 files confirmed all 16 completed trials, nine acceptance failures, all default roles preserved, and twelve successful named starts and stops. All 117 position mismatches were −480 frames and flagged discontinuities. WAV correlation confirmed sequential PCM on both channels for 116. The final unresolved mismatch in `1-1-1-Off` had correlations of 0.712 and 1.000. One equal QPC value occurred in that trial, in addition to its regressions. All 8,200 size queries, 4,100 native acquisitions and 4,100 releases returned `S_OK`. All trials passed the separate content and capture checks.

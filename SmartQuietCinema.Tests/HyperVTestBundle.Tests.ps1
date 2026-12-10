@@ -58,6 +58,14 @@ function New-ReferenceWave {
     } finally { $writer.Dispose() }
 }
 
+# The archived validator may predate the launch limit check, so the test applies the current repository check itself.
+$repo = Split-Path $PSScriptRoot -Parent
+$currentValidator = Join-Path $repo 'SmartQuietCinema.Driver.VirtualAudio\Test-HyperVTestBundle.ps1'
+$ast = [Management.Automation.Language.Parser]::ParseFile($currentValidator, [ref]$null, [ref]$null)
+$launchCheck = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Assert-LaunchablePath' }, $false)
+if (!$launchCheck) { throw 'The repository launch limit check was not found.' }
+. ([scriptblock]::Create($launchCheck.Extent.Text))
+
 $work = $null
 try {
     if ($PendingGuestVerification -and (!$VMware -or !$ExpectedSignerThumbprint)) {
@@ -78,6 +86,7 @@ try {
     Expand-Archive -LiteralPath $zip -DestinationPath $extract
     $manifest = Get-Content -LiteralPath (Join-Path $extract 'manifest.json') -Raw | ConvertFrom-Json
     $lab = if ($VMware) { 'VMware Workstation Pro' } else { 'Hyper-V Generation 2' }
+    Assert-LaunchablePath (Join-Path $extract $manifest.stageA.probe.Replace('/', '\'))
     if (!$manifest.target.EndsWith($lab, [StringComparison]::Ordinal)) { throw "Expected the manifest target to identify $lab." }
     if ($PendingGuestVerification) {
         if ($manifest.stageA.signature -ne 'SignedPendingGuestVerification' -or $manifest.stageA.installability -ne 'NotInstallableUntilGuestVerification' -or
@@ -187,7 +196,6 @@ try {
     } finally { [IO.File]::WriteAllBytes($manifestPath, $manifestBytes) }
     Write-Output 'PASS Relative path validation'
 
-    $repo = Split-Path $PSScriptRoot -Parent
     $hostPaths = @($repo, $env:USERPROFILE) | ForEach-Object { [regex]::Escape($_) + '|' + [regex]::Escape($_.Replace('\', '/')) }
     foreach ($file in Get-ChildItem -LiteralPath $extract -File -Recurse | Where-Object { $_.Name -like 'SmartQuietCinema*' -or $_.Extension -in '.ps1', '.md', '.json' }) {
         $bytes = [IO.File]::ReadAllBytes($file.FullName)

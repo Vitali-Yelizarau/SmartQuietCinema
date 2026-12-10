@@ -13,8 +13,8 @@ $parseErrors = $null
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($validator, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors) { throw 'Guest validator did not parse.' }
 $functions = @($ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
-    $node.Name -in 'Assert-DriverLabManifest', 'Assert-GuestDriverSignatures', 'Assert-GuestTransferArchive' }, $false))
-if ($functions.Count -ne 3) { throw 'The expected production readiness gates were not found.' }
+    $node.Name -in 'Assert-DriverLabManifest', 'Assert-GuestDriverSignatures', 'Assert-GuestTransferArchive', 'Assert-LaunchablePath' }, $false))
+if ($functions.Count -ne 4) { throw 'The expected production readiness gates were not found.' }
 foreach ($definition in $functions) { . ([scriptblock]::Create($definition.Extent.Text)) }
 
 $thumb = 'A' * 40
@@ -84,6 +84,10 @@ try {
     [IO.File]::AppendAllText($manifestPath, [Environment]::NewLine)
     Assert-Failure { Assert-GuestTransferArchive $archivePath $digest $manifestPath } 'extracted manifest does not match'
     $passed += 4
+
+    Assert-LaunchablePath ('C:\' + 'p' * 252 + '.exe')
+    Assert-Failure { Assert-LaunchablePath ('C:\' + 'p' * 253 + '.exe') } 'Extract the bundle into a shorter directory'
+    $passed += 2
 
     $valid = New-TestManifest
     Assert-DriverLabManifest $valid $thumb

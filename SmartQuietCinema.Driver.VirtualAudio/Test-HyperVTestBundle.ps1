@@ -167,6 +167,20 @@ function Assert-GuestDriverSignatures {
     }
 }
 
+function Assert-LaunchablePath {
+    <#
+    .SYNOPSIS
+    Rejects an executable path that Windows cannot launch. At 260 characters or more the Windows PowerShell 5.1 call operator starts
+    the program without its arguments, which would be misreported as a failed program check, even when long file paths are enabled.
+    #>
+    param([string]$Path)
+
+    $maximumPathCharacters = 259
+    if ($Path.Length -gt $maximumPathCharacters) {
+        throw "The executable path has $($Path.Length) characters; Windows can launch at most $maximumPathCharacters. Extract the bundle into a shorter directory: $Path"
+    }
+}
+
 try {
     if ($PayloadOnly -and ($RequireDriverLab -or $EvidenceDirectory)) { throw '-PayloadOnly cannot be combined with guest diagnostics or installation prerequisites.' }
     $root = Split-Path $PSScriptRoot -Parent
@@ -206,6 +220,7 @@ try {
         if (!$files.ContainsKey("$probePrefix$name")) { throw "Missing probe dependency: $name" }
     }
     $probe = Join-Path $root ($manifest.stageA.probe.Replace('/', '\'))
+    Assert-LaunchablePath $probe
     & $probe self-test
     if ($LASTEXITCODE -ne 0) { throw 'VirtualAudioProbe self-test failed.' }
     & $probe invalid-command
