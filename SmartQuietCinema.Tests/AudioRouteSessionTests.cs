@@ -390,6 +390,34 @@ public sealed class AudioRouteSessionTests
     }
 
     /// <summary>
+    /// With telemetry enabled, concurrent capture and playback threads record into one recorder. After stop, the export is complete,
+    /// timestamps are ordered, and the recorded FIFO writes and reads add up exactly to the session counters. Prevents lost or
+    /// corrupted records from concurrent audio workers.
+    /// </summary>
+    [Fact]
+    public async Task ConcurrentWorkersRecordConsistentTelemetry()
+    {
+        var telemetry = new AudioRouteTelemetry();
+        var capture = new ThreadedCapture();
+        var playback = new ThreadedPlayback();
+        await using var session = new AudioRouteSession(capture, playback, new DoublingProcessor(), new AudioRouteBufferOptions(256, 32, 16), telemetry);
+        await session.StartAsync();
+        var deadline = DateTime.UtcNow.AddSeconds(10);
+        while (session.GetStatistics().RenderedFrames < 200 && DateTime.UtcNow < deadline) await Task.Delay(10);
+        await session.StopAsync().WaitAsync(TimeSpan.FromSeconds(10));
+
+        AudioRouteStatistics stats = session.GetStatistics();
+        AudioRouteTelemetrySnapshot snapshot = telemetry.Export();
+        Assert.True(snapshot.IsComplete);
+        Assert.True(snapshot.Records.Zip(snapshot.Records.Skip(1)).All(pair => pair.First.Ticks <= pair.Second.Ticks));
+        Assert.Equal(stats.EnqueuedFrames, snapshot.Records.Where(r => r.Event == AudioRouteTelemetryEvent.FifoWrite).Sum(r => (long)r.Value));
+        Assert.Equal(stats.RenderedFrames, snapshot.Records.Where(r => r.Event == AudioRouteTelemetryEvent.FifoRead).Sum(r => (long)r.Value));
+        Assert.Equal(stats.UnderflowEvents, snapshot.Records.Count(r => r.Event == AudioRouteTelemetryEvent.Underflow));
+        Assert.Equal(stats.PrimingSilenceFrames, snapshot.Records.Where(r => r.Event == AudioRouteTelemetryEvent.PrimingSilence).Sum(r => (long)r.Frames));
+        Assert.Contains(snapshot.Records, r => r.Event == AudioRouteTelemetryEvent.SessionState && r.Value == (int)AudioRouteState.Stopped);
+    }
+
+    /// <summary>
     /// A capture thread and a faster playback thread run concurrently against the session while the test stops it. Stop must
     /// finish promptly (no deadlock with active callbacks), and the audio delivered before stop must be ordered and complete,
     /// with underflow silence as the only interruption.

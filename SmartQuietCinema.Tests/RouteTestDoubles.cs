@@ -44,11 +44,14 @@ internal sealed class ManualCapture(AudioStreamFormat? format = null) : IAudioRo
         return Task.CompletedTask;
     }
 
-    /// <summary>Records disposal.</summary>
-    public ValueTask DisposeAsync()
+    /// <summary>Optional disposal step that a test can block to hold the session's lifecycle operation open.</summary>
+    public Func<Task>? DisposeHook { get; init; }
+
+    /// <summary>Records disposal after the optional hook completes.</summary>
+    public async ValueTask DisposeAsync()
     {
+        if (DisposeHook is not null) await DisposeHook();
         Disposed = true;
-        return ValueTask.CompletedTask;
     }
 }
 

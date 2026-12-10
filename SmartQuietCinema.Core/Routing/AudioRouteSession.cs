@@ -48,6 +48,9 @@ namespace SmartQuietCinema.Core.Routing
         private readonly SemaphoreSlim _lifecycle = new(1, 1);
         private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
+        private readonly AudioRouteTelemetry? _telemetry;
+        // Set when an endpoint stop threw: its callbacks may not have ended, so a consistent telemetry snapshot cannot be guaranteed.
+        private int _endpointStopFailed;
         private InterleavedFrameFifo? _fifo;
         private float[] _processingBuffer = [];
         private int _channels;
@@ -80,8 +83,10 @@ namespace SmartQuietCinema.Core.Routing
         /// <param name="playback">The playback stream; ownership transfers to the session.</param>
         /// <param name="processor">A fresh processor instance for this session, for example <c>SmartQuietCinemaDspChain</c>.</param>
         /// <param name="options">FIFO sizes, or null for the defaults at the capture sample rate.</param>
-        public AudioRouteSession(IAudioRouteCapture capture, IAudioRoutePlayback playback, IAudioProcessor processor, AudioRouteBufferOptions? options = null)
+        /// <param name="telemetry">Opt-in diagnostic recorder, or null to record nothing. Telemetry never changes routing behavior.</param>
+        public AudioRouteSession(IAudioRouteCapture capture, IAudioRoutePlayback playback, IAudioProcessor processor, AudioRouteBufferOptions? options = null, AudioRouteTelemetry? telemetry = null)
         {
+            _telemetry = telemetry;
             _capture = capture ?? throw new ArgumentNullException(nameof(capture));
             _playback = playback ?? throw new ArgumentNullException(nameof(playback));
             _processor = processor ?? throw new ArgumentNullException(nameof(processor));
@@ -105,6 +110,42 @@ namespace SmartQuietCinema.Core.Routing
         public AudioRouteBufferOptions Options => _options;
 
         /// <summary>
+        /// Exports the telemetry once no writer can still record: before start, or after a normal stop, a canceled start, a start
+        /// failure, or an endpoint failure has stopped both streams.
+        /// </summary>
+        /// <returns>The snapshot, or null when telemetry is disabled.</returns>
+        /// <exception cref="InvalidOperationException">
+        /// Thrown while a start, stop, or disposal is in progress, while the session is starting, running, or stopping, after an endpoint
+        /// stop failed, or when called from a callback: in all these cases callbacks or lifecycle transitions may still record.
+        /// </exception>
+        /// <remarks>
+        /// The state check and the copy run while holding the lifecycle semaphore that start, stop and disposal hold for their whole
+        /// duration, so no transition can begin between the check and the copy. The semaphore is only tried, never awaited: when a
+        /// lifecycle operation holds it, quiescence cannot be established and the export is refused instead of blocking. Terminal states
+        /// are set only after both endpoint stops returned, and each endpoint stop closes its callback gate and waits for callbacks already
+        /// inside it. Audio callbacks never take the semaphore.
+        /// </remarks>
+        public AudioRouteTelemetrySnapshot? ExportTelemetry()
+        {
+            if (_telemetry is null) return null;
+            ThrowIfInCallback();
+            if (!_lifecycle.Wait(0)) throw new InvalidOperationException("Telemetry cannot be exported while a start, stop, or disposal is in progress.");
+            try
+            {
+                AudioRouteState state = State;
+                if (state is not (AudioRouteState.Created or AudioRouteState.Stopped or AudioRouteState.Faulted or AudioRouteState.Disposed))
+                    throw new InvalidOperationException($"Telemetry can be exported only after the session stopped; its state is {state}.");
+                if (Volatile.Read(ref _endpointStopFailed) != 0)
+                    throw new InvalidOperationException("A consistent telemetry snapshot cannot be obtained: an endpoint stop failed, so its callbacks may still be recording.");
+                return _telemetry.Export();
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>
         /// Validates both stream formats, creates this session's FIFO, and starts playback (which submits silence while priming)
         /// followed by capture. On any failure, already started streams are stopped before the exception propagates.
         /// </summary>
@@ -116,6 +157,7 @@ namespace SmartQuietCinema.Core.Routing
         {
             ThrowIfInCallback();
             await _lifecycle.WaitAsync(cancellationToken).ConfigureAwait(false);
+            Action? signal = null;
             try
             {
                 if (State != AudioRouteState.Created) throw new InvalidOperationException($"A routing session can be started once; its state is {State}.");
@@ -146,24 +188,27 @@ namespace SmartQuietCinema.Core.Routing
                     var errors = new List<Exception>();
                     if (captureStarted) await StopEndpointAsync(_capture.StopAsync, errors).ConfigureAwait(false);
                     if (playbackStarted) await StopEndpointAsync(_playback.StopAsync, errors).ConfigureAwait(false);
+                    if (errors.Count > 0) Volatile.Write(ref _endpointStopFailed, 1);
                     if (exception is OperationCanceledException && errors.Count == 0)
                     {
                         SetState(AudioRouteState.Stopped);
-                        _completion.TrySetCanceled(cancellationToken);
+                        signal = () => _completion.TrySetCanceled(cancellationToken);
                     }
                     else
                     {
                         Exception failure = errors.Count == 0 ? exception : new AggregateException(errors.Prepend(exception));
                         Interlocked.CompareExchange(ref _fault, failure, null);
                         SetState(AudioRouteState.Faulted);
-                        _completion.TrySetException(failure);
+                        signal = () => _completion.TrySetException(failure);
                     }
                     throw;
                 }
             }
             finally
             {
+                // Completion is signaled after the lifecycle semaphore is released, so an observer can export telemetry at once.
                 _lifecycle.Release();
+                signal?.Invoke();
             }
         }
 
@@ -245,6 +290,7 @@ namespace SmartQuietCinema.Core.Routing
                 Interlocked.Add(ref _capturedFrames, samples.Length / _channels);
 
                 InterleavedFrameFifo fifo = _fifo!;
+                AudioRouteTelemetry? telemetry = _telemetry;
                 for (int offset = 0; offset < samples.Length; offset += _processingBuffer.Length)
                 {
                     Span<float> block = _processingBuffer.AsSpan(0, Math.Min(_processingBuffer.Length, samples.Length - offset));
@@ -253,14 +299,20 @@ namespace SmartQuietCinema.Core.Routing
                     else samples.Slice(offset, block.Length).CopyTo(block);
 
                     int frames = block.Length / _channels;
+                    telemetry?.Record(AudioRouteTelemetryEvent.ProcessStart, frames);
                     _processor.Process(block, _channels, _sampleRate);
+                    telemetry?.Record(AudioRouteTelemetryEvent.ProcessEnd, frames);
                     Interlocked.Add(ref _processedFrames, frames);
 
                     // Drops happen after processing, so the DSP state follows the uninterrupted capture timeline.
+                    // Occupancy is read for telemetry only when it is enabled, so the disabled path does no extra work.
+                    int writeBefore = telemetry is null ? -1 : fifo.OccupancyFrames;
                     int accepted = fifo.Write(block);
+                    telemetry?.Record(AudioRouteTelemetryEvent.FifoWrite, frames, accepted, writeBefore, fifo.OccupancyFrames);
                     Interlocked.Add(ref _enqueuedFrames, accepted);
                     if (accepted < frames)
                     {
+                        telemetry?.Record(AudioRouteTelemetryEvent.Overflow, frames - accepted);
                         Interlocked.Add(ref _overflowDroppedFrames, frames - accepted);
                         if (!_inOverflow) Interlocked.Increment(ref _overflowEvents);
                         _inOverflow = true;
@@ -301,22 +353,29 @@ namespace SmartQuietCinema.Core.Routing
                 int usable = destination.Length - destination.Length % _channels;
                 destination[usable..].Clear();
                 int frames = usable / _channels;
+                AudioRouteTelemetry? telemetry = _telemetry;
                 if (!_primed)
                 {
-                    if (fifo.OccupancyFrames < _options.PrefillFrames)
+                    int occupancy = fifo.OccupancyFrames;
+                    if (occupancy < _options.PrefillFrames)
                     {
                         destination.Clear();
+                        telemetry?.Record(AudioRouteTelemetryEvent.PrimingSilence, frames, occupancyBefore: occupancy);
                         Interlocked.Add(ref _primingSilenceFrames, frames);
                         return;
                     }
                     _primed = true;
+                    telemetry?.Record(AudioRouteTelemetryEvent.Primed, occupancyBefore: occupancy);
                 }
 
+                int readBefore = telemetry is null ? -1 : fifo.OccupancyFrames;
                 int read = fifo.Read(destination[..usable]);
+                telemetry?.Record(AudioRouteTelemetryEvent.FifoRead, frames, read, readBefore, fifo.OccupancyFrames);
                 Interlocked.Add(ref _renderedFrames, read);
                 if (read < frames)
                 {
                     destination[(read * _channels)..usable].Clear();
+                    telemetry?.Record(AudioRouteTelemetryEvent.Underflow, frames - read, occupancyBefore: readBefore);
                     Interlocked.Add(ref _underflowSilenceFrames, frames - read);
                     Interlocked.Increment(ref _underflowEvents);
                     // Rebuild the prefill level instead of alternating between single packets and silence.
@@ -364,12 +423,13 @@ namespace SmartQuietCinema.Core.Routing
         private async Task StopCoreAsync()
         {
             await _lifecycle.WaitAsync().ConfigureAwait(false);
+            Action? signal = null;
             try
             {
                 if (State == AudioRouteState.Created)
                 {
                     SetState(AudioRouteState.Stopped);
-                    _completion.TrySetResult();
+                    signal = () => _completion.TrySetResult();
                     return;
                 }
                 if (State != AudioRouteState.Running) return;
@@ -379,23 +439,27 @@ namespace SmartQuietCinema.Core.Routing
                 var errors = new List<Exception>();
                 await StopEndpointAsync(_capture.StopAsync, errors).ConfigureAwait(false);
                 await StopEndpointAsync(_playback.StopAsync, errors).ConfigureAwait(false);
+                if (errors.Count > 0) Volatile.Write(ref _endpointStopFailed, 1);
 
                 Exception? fault = Fault;
                 if (fault is null && errors.Count == 0)
                 {
                     SetState(AudioRouteState.Stopped);
-                    _completion.TrySetResult();
+                    signal = () => _completion.TrySetResult();
                     return;
                 }
 
                 SetState(AudioRouteState.Faulted);
-                _completion.TrySetException(fault is null ? errors : errors.Prepend(fault));
+                var failures = fault is null ? errors : errors.Prepend(fault).ToList();
+                signal = () => _completion.TrySetException(failures);
                 if (errors.Count == 1) throw errors[0];
                 if (errors.Count > 1) throw new AggregateException(errors);
             }
             finally
             {
+                // Completion is signaled after the lifecycle semaphore is released, so an observer can export telemetry at once.
                 _lifecycle.Release();
+                signal?.Invoke();
             }
         }
 
@@ -431,9 +495,17 @@ namespace SmartQuietCinema.Core.Routing
             }
         }
 
-        /// <summary>Publishes a new lifecycle state to other threads.</summary>
+        /// <summary>Records a new lifecycle state when telemetry is enabled and then publishes it to other threads.</summary>
         /// <param name="state">The new state.</param>
-        private void SetState(AudioRouteState state) => Volatile.Write(ref _state, (int)state);
+        /// <remarks>
+        /// The record is written before the state is published. Recording never throws (a recording failure is counted in the snapshot),
+        /// so diagnostics cannot prevent a transition, endpoint shutdown, or completion signaling.
+        /// </remarks>
+        private void SetState(AudioRouteState state)
+        {
+            _telemetry?.Record(AudioRouteTelemetryEvent.SessionState, value: (int)state);
+            Volatile.Write(ref _state, (int)state);
+        }
 
         /// <summary>Stops initialization if a worker reported failure synchronously during its start.</summary>
         private void ThrowIfEndpointFailed()

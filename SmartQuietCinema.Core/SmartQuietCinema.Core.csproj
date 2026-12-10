@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Unit tests exercise internal telemetry publication steps that cannot be interleaved through the public API. -->
+    <InternalsVisibleTo Include="SmartQuietCinema.Tests" />
+  </ItemGroup>
+
 </Project>
