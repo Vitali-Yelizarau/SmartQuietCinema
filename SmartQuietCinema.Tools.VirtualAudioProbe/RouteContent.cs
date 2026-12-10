@@ -49,7 +49,7 @@ internal static class RouteContent
     }
 
     /// <summary>Alternates quiet and loud source levels so a constant-gain bypass cannot satisfy the DSP envelope check.</summary>
-    private static float StimulusSample(long frame, int rate, int channel)
+    internal static float StimulusSample(long frame, int rate, int channel)
         => SequenceAlignment.Sample(frame, rate, channel) * (frame / (LevelDurationSeconds * rate) % 2 == 0 ? QuietScale : LoudScale);
 
     /// <summary>Aligns both channels and checks their steady-window signal and dynamics while allowing constant gain and DC differences.</summary>
@@ -94,7 +94,7 @@ internal static class RouteContent
     }
 
     /// <summary>Measures centered level relative to the processed reference and the same dry source frames to distinguish a constant-gain bypass.</summary>
-    private static (double Processed, double Dry) MeasureLevels(ReadOnlySpan<float> block, int channel, float[] reference, int offset, int latencyFrames, int rate)
+    internal static (double Processed, double Dry) MeasureLevels(ReadOnlySpan<float> block, int channel, float[] reference, int offset, int latencyFrames, int rate)
     {
         int frames = block.Length / Channels;
         // The reference begins with the pipeline's explicit lookahead silence. Find the corresponding dry input frame.

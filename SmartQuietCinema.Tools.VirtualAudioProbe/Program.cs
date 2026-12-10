@@ -34,6 +34,7 @@ internal static class Program
             if (args is ["defaults"]) return ReadDefaultEndpoints();
             if (args is ["route-check", var sourceId, var destinationId]) return CheckRoute(sourceId, destinationId);
             if (args is ["route-run", ..]) return await RouteRun.RunAsync(args);
+            if (args is ["route-analyze", var wavePath, var csvPath]) return RouteContentAnalysis.Run(Path.GetFullPath(wavePath), Path.GetFullPath(csvPath));
             if (args.Length is 2 or 3 or 5 && args[0] is "probe" or "control" or "probe-ordered" or "control-ordered" or "probe-native" or "control-native" or "probe-sequence" or "control-sequence" && !string.IsNullOrWhiteSpace(args[1]))
             {
                 int rate = DefaultSourceRateHz;
@@ -43,10 +44,10 @@ internal static class Program
                     return await ProbeAsync(args[1], rate, args[0].StartsWith("control", StringComparison.Ordinal), args.Length == 5 ? Path.GetFullPath(args[4]) : null,
                         args[0].EndsWith("-ordered", StringComparison.Ordinal), sequence || args[0].EndsWith("-native", StringComparison.Ordinal), sequence);
             }
-            Console.Error.WriteLine("Usage: VirtualAudioProbe list [--diagnostics] | defaults | self-test | route-check <virtual-render-id> <HDA-render-id> | route-run <virtual-render-id> <HDA-render-id> <seconds> [--stimulus [--verify-output [--evidence <existing-directory>]]] | {probe|control}[-ordered|-native|-sequence] <endpoint-id> [44100|48000 [--trace <new-csv>]] (-sequence requires --trace)");
+            Console.Error.WriteLine("Usage: VirtualAudioProbe list [--diagnostics] | defaults | self-test | route-check <virtual-render-id> <HDA-render-id> | route-run <virtual-render-id> <HDA-render-id> <seconds> [--stimulus [--verify-output [--evidence <existing-directory>]]] | route-analyze <hda.wav> <new-csv> | {probe|control}[-ordered|-native|-sequence] <endpoint-id> [44100|48000 [--trace <new-csv>]] (-sequence requires --trace)");
             return 2;
         }
-        catch (Exception exception) when (exception is COMException or InvalidOperationException or NotSupportedException or ArgumentException or IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (exception is COMException or InvalidOperationException or NotSupportedException or ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)
         {
             Console.Error.WriteLine($"Probe failed (0x{exception.HResult:X8}): {exception.Message}");
             return 1;

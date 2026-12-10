@@ -4,11 +4,12 @@
 
 | Status | Evidence or requirement |
 | --- | --- |
-| Confirmed on the build host | Debug x64 build, INF validation, and unsigned catalog generation for the actual package. SysVAD v6 is prepared from the pinned revision. User-mode mocks cover adapter ownership and shutdown. |
+| Confirmed on the build host | Debug x64 build, INF validation, and unsigned catalog generation for the actual package. SysVAD v7 (`Prepared-v7.txt`) is prepared from the pinned revision. User-mode mocks cover adapter ownership and shutdown. |
 | Prepared for the guest | Package signing and trust checks, checkpoint and dump collection, and the five guest tests below. |
 | Confirmed in the Windows 11 x64 VMware guest | The test-signed driver installed as `oem8.inf`. `SmartQuietCinemaVirtualAudio` was Running and the PnP devnode was OK with problem code 0. The corrected user-mode probe identified the experimental endpoint with exit 0. Loopback captured both simultaneous stereo markers at both source rates. All three default playback roles were unchanged. |
 | Latest VMware PCM evidence | The four-condition experiment completed all sixteen trials. Off, Audio, CPU and Combined recorded 111, 3, 1 and 2 discontinuities respectively. The first Off trial accounted for 101. Carryover and driver attribution remain unresolved. Real PnP teardown and Driver Verifier remain pending. |
 | Latest v7 condition evidence | The BusyVcpu archive contains eight experimental and eight control passes with zero discontinuities. The TimerPeriod archive contains 487 discontinuities in four 48 kHz cases. Installed image identity and the condition measurements are absent from the archives. See [guest condition experiments](#v7-guest-condition-experiments). |
+| Latest route validation | December 9, 2026, commit `85edb99`, BusyVcpu active: **FAIL**. Transport counts and HDA frame counts were within tolerance, but the steady window had 6 underflow events, 4,320 re-prime silence frames and 3 capture discontinuities, and the strict content check matched 1 of 82 windows. Offline analysis attributes the content failure to inserted silence. See [route validation result](#route-validation-result-december-9-2026). |
 | Known limitations | The driver exposes an experimental render-only endpoint. The probe measures recognizable stereo content and transport integrity. Bit-exact output is outside that probe's checks. |
 | Installation blockers | A package accepted by the guest, verified signatures and hashes, a recoverable isolated guest, and explicit authorization for that guest's installation. An unsigned package is for offline review. |
 
@@ -350,7 +351,7 @@ Retain v7 as the current experimental baseline. A separately approved correction
 
 #### User-mode route session laboratory entry point
 
-The user-mode route described in the [repository README](../README.md#user-mode-audio-routing-session) is implemented and covered by deterministic tests without devices. It has **not yet been run in the guest**. It does not change the driver. The open WaveRT findings listed above remain open: whole-millisecond notification interval truncation, 32-bit narrowing and multiplication in `UpdatePosition`, fractional carries surviving STOP, EOS packet-counter freezing, and the unresolved (2^32 − 1) × 480-frame discontinuities. A clean route run would not resolve them. `BusyVcpu` results do not show the driver is correct or that these defects occur only in VMware.
+The user-mode route described in the [repository README](../README.md#user-mode-audio-routing-session) is implemented and covered by deterministic tests without devices. Its first and so far only guest run, on December 9, 2026, **failed acceptance**; see [the result](#route-validation-result-december-9-2026). The route does not change the driver. The open WaveRT findings listed above remain open: whole-millisecond notification interval truncation, 32-bit narrowing and multiplication in `UpdatePosition`, fractional carries surviving STOP, EOS packet-counter freezing, and the unresolved (2^32 − 1) × 480-frame discontinuities. A clean route run would not resolve them. `BusyVcpu` results do not show the driver is correct or that these defects occur only in VMware.
 
 The route update contains a self-contained Windows x64 Probe and `Invoke-VMwareRouteValidation.ps1`. Use the host handoff SHA-256, copy the ZIP through `\\vmware-host\Shared Folders\Shared`, verify it before extracting into a new directory under `C:\Test`, and retain the ZIP. Use the existing v7 ZIP and extraction under `C:\Test\SmartQuietCinema-VMware-v7` and the read-only VMware kit shares already used for DevGen and SignTool. Close unrelated playback on the selected devices. From an elevated Windows PowerShell 5.1 console in the four-vCPU VMware guest, execute the extracted runner once. Supply the local ZIP and the independently recorded digest.
 
@@ -368,9 +369,70 @@ The two rendered aperiodic voices alternate quiet and loud levels. The HDA check
 
 The runner writes a new `C:\Test\SqcRouteEvidence-*.zip` and a `.sha256` sidecar. The ZIP contains `condition-summary.json`, verification and cleanup records, native baseline traces, per-worker CPU samples, route statistics, the HDA WAV and correlation/level evidence when available. Failed runs retain their evidence. Keep `VMwareBusyWorkers.ps1` beside `Invoke-VMwareGuestConditionTrial.ps1` when deploying a new copy of the earlier test from this revision.
 
+#### Route validation result (December 9, 2026)
+
+This run is the documented baseline for the user-mode route. It is not evidence of driver correctness or production readiness.
+
+| Item | Value |
+| --- | --- |
+| Repository and package | Commit `85edb99`; `SmartQuietCinema-VMware-PCM-Native-win-x64.zip`, SHA-256 `40AE06070357EB3AB5C6AC163ADA6887530ADAF447810DC4784D89C0F175F399`, verified on the host and in the guest |
+| Driver | `oem9.inf`, `ROOT\DEVGEN\{D5697EC0-5FAE-CB4C-AD7A-0D47A6EB58DA}`, Running, problem code 0, DriverStore SYS SHA-256 `A8AC5A867410266437899B03329F51D6F62257E9D0419B9C05EA544BE2EC2CFB` before and after |
+| Condition | **BusyVcpu active in both the baseline and the route**: four Idle-priority workers, affinities 0x1/0x2/0x4/0x8, in-window activity verified, 23.95–25.58 CPU seconds each, all reaped. WPR Off before, between and after. Default roles unchanged. |
+| Endpoints | Source `{0.0.0.00000000}.{71dc18fb-d21f-44d6-9b37-d8b333de502c}`, HDA `{0.0.0.00000000}.{87c87844-2978-4fbe-ba24-62d5ff2dbc96}`, both 48 kHz stereo float32 |
+| Evidence | `SqcRouteEvidence-20261209-195430-5522bb2cae2145f0a7cb6918ce0feb01.zip`, SHA-256 `844BD1DFBC82D4CAEF367A0795F32E6D59F75502AADBBC0E894CD21D0F19BC00`; host copy under `F:\VM\Shared\sqc-route-dsp-v1-85edb99\evidence` |
+
+| Criterion | Observed | Result |
+| --- | --- | --- |
+| Package gate, driver identity, WPR Off, single source and HDA target | All confirmed | Pass |
+| Native baseline content, storage and transport | Pass; 0 discontinuities | Pass |
+| Baseline QPC regressions and repeats | 0 / 0 | Pass |
+| Baseline frames within 5% | 120,000 of 120,132 expected | Pass |
+| Route completed without session fault | Stopped, no fault | Pass |
+| Captured, rendered, HDA frames within 5% of 20.1477 s (967,090 frames) | 967,680 / 967,200 / 974,400 | Pass |
+| Underflow events | 6 | **Fail** |
+| Re-prime silence | 4,320 frames | **Fail** |
+| Overflow drops | 0 | Pass |
+| Capture discontinuity flags | 3 | **Fail** |
+| Capture timestamp-error flags | 0 | Pass |
+| HDA loopback positions and QPC | 0 packet errors | Pass |
+| Strict content correlation, ≥ 95% of windows | 1 of 82 windows | **Fail** |
+| Level within 3 dB in ≥ 95% of matched windows | Not evaluable without matched windows | **Fail** |
+| Default roles unchanged, owned processes reaped | Yes | Pass |
+
+Verified observations:
+
+- Over the whole session there were 8 underflow events (3,840 silence frames) and 4 capture discontinuities; 2 underflow events and 1 discontinuity occurred before the steady window. The cumulative counts had reached 6 underflow events one second after settling, then 7 by 2 s and 8 by 14 s; discontinuities reached 2, 3 and 4 by 2, 8 and 14 s. Occupancy snapshots were 0–1,440 frames, mostly 480–960, and never exceeded the 1,440-frame prefill.
+- `hda.wav` has six silent runs of exactly 1,440 frames between 0.551 and 1.961 s, one of 480 frames at 2.741 s and one of 960 frames at 14.471 s, after the initial priming silence.
+- `route-analyze` (offline, see below) aligned 412 of 424 windows of 20 ms every 50 ms. It found eight changes of the processed-reference shift. Each is negative and equals the silence inserted between the two windows, a total of −10,080 frames. No positive shift (missing source audio) and no shift change without silence (repeated audio) was found at the ±3-frame alignment tolerance. In all nine segments between shifts the processed-reference level error has a median of 0.00 dB with 100% of windows within ±3 dB. The dry-reference error interquartile range reaches 17–27 dB in segments spanning quiet/loud transitions. Minimum correlation is 0.991 in the windows that do not overlap silence.
+
+Conclusions:
+
+- The strict content check failed because the inserted silence shifted the output beyond its ±20 ms tracking margin, not because processing was absent or wrong. In the sampled windows outside the gaps, the HDA mix matches the production DSP reference (median level error 0.00 dB).
+- In the sampled windows, the underflows delayed audio rather than losing it, and the four discontinuity flags did not remove detectable stimulus content. Sampling limits apply (see the offline analysis section).
+
+Hypotheses (not established):
+
+- H2, that the extra concurrent streams of the route cause the capture discontinuity flags, remains open.
+
+Unavailable metrics: virtual-endpoint capture packet positions, QPC and arrival times inside the route; render request sizes, padding and callback times; the actual engine buffer size; FIFO occupancy per operation; end-to-end latency; audible presentation.
+
 #### Bundle test path limit
 
 Windows cannot launch an executable whose full path has 260 or more characters, even with long file paths enabled. The Windows PowerShell 5.1 call operator then starts the program without its arguments, so the extracted Probe printed its usage text and the bundle validator reported a failed self-test. With the signed v7 archive, `HyperVTestBundle.Tests.ps1` passes all 14 checks when the parent of `-BundleDirectory` has 131 characters or fewer. With 132 it now stops with the path length and the limit. `Test-HyperVTestBundle.ps1` contains the same check for future bundles; the validator inside the existing v7 archive is unchanged.
+
+#### Offline route content analysis
+
+`route-analyze <hda.wav> <new-csv>` reads a 48 kHz stereo float WAV recorded by `route-run --verify-output`. It rejects malformed files: inconsistent RIFF sizes, truncated chunks, missing padding, unsupported formats or subtypes, partial frames and non-finite samples. It rebuilds the processed reference with `RouteContent.BuildReference` (production DSP, fresh state, same stimulus) and the dry stimulus. It then aligns 20 ms windows every 50 ms against both references with a ±250 ms search and a full-reference fallback. It opens no audio device and is safe on the host. It is a diagnostic only and does not alter the strict acceptance in `RouteContent.Verify`.
+
+The content result has three values:
+
+- `DefectDetected`: audio is missing, repeated, replaced by silence or low-level noise, or not recognized. Shifts are compared with a stable anchor, so several losses below the 3-frame tolerance are reported once they add up to more. Silence is expected only where the aligned reference is silent too (before the stimulus and during the 576-frame DSP lookahead) or where the output fell behind by exactly its length. This also applies at the start and end of the recording. For trailing silence the recording cannot show whether audio was lost or the stream had ended. Audio next to silence must match the reference; overlapping a silent run does not explain a window.
+- `Inconclusive`: fewer than four windows matched, a window matches several positions, or audio between silent runs is too short to compare.
+- `NoDefectDetectedInSampledWindows`: neither of the above. This is sampled evidence, not full PCM integrity verification. The windows cover 40% of the recording. A loss and an equal repetition between two windows cancel and stay undetected, as does a total change of at most 3 frames. Correlation uses every eighth sample.
+
+The processing result is evaluated for each channel. `Consistent` requires at least eight windows, 95% of the level errors within ±3 dB of their median, and a reference DSP gain that varies by at least 6 dB (interquartile range) over the same windows. Without that variation, processed and dry audio differ only by a nearly constant gain, and the result is `InsufficientEvidence`. A bypass of one channel gives `Inconsistent`.
+
+The corrected analyzer was run again on `hda.wav` from the unchanged December 9 archive (WAV SHA-256 `66BADFAD6804BF081AAC9964767F34DD25D1B0554810D552B689CC09AA347295`). It reported 412 matched, 10 silent and 2 verified boundary windows out of 424, the same eight shift changes totaling −10,080 frames, no defect detected in the sampled windows, and consistent processing in both channels (410 windows each, reference gain range 17.9 dB). The reports are `hda-analysis-v3.txt` and `hda-analysis-v3.csv` beside the archive.
 
 #### Four-condition results and focused follow-up
 

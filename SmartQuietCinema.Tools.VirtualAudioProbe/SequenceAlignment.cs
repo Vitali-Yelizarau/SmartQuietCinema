@@ -8,7 +8,7 @@ internal static class SequenceAlignment
     private const float Amplitude = 0.07f;
     private const int CoarseStep = 4;
     private const int SampleStride = 8;
-    private const int MinimumWindowFrames = 320;
+    internal const int MinimumWindowFrames = 320;
     private const double MinimumCorrelation = 0.86;
     private const double MinimumRms = 0.0005;
     internal const int OffsetToleranceFrames = 3;
