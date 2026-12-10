@@ -10,7 +10,7 @@ $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($source, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors) { throw ($parseErrors | Out-String) }
 foreach ($definition in $ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
-    if ($definition.Name -in 'Get-StreamWindow', 'Assert-WorkerWindow', 'Assert-WprOff', 'Invoke-RouteChild') { . ([scriptblock]::Create($definition.Extent.Text)) }
+    if ($definition.Name -in 'Get-StreamWindow', 'Assert-WorkerWindow', 'Assert-WprOff', 'Invoke-RouteChild', 'Get-RouteArguments', 'Get-TelemetryStatus', 'Resolve-TelemetryStatus') { . ([scriptblock]::Create($definition.Extent.Text)) }
 }
 
 $passed = 0
@@ -38,6 +38,37 @@ Assert-Outcome {
 }
 Assert-Outcome { Get-StreamWindow @("RouteTiming: frequency_hz=$frequency, steady_start_ticks=0, steady_end_ticks=0") } 'did not start and complete'
 Assert-Outcome { Get-StreamWindow @('malformed timing') } 'produce one streaming window'
+
+# Telemetry only appends its flag; the acceptance options and their order stay identical in both modes.
+Assert-Outcome {
+    $plain = Get-RouteArguments 'src' 'hda' 'C:\out' $false
+    $traced = Get-RouteArguments 'src' 'hda' 'C:\out' $true
+    if (($plain -join ' ') -cne 'route-run src hda 20 --stimulus --verify-output --evidence C:\out') { throw 'The non-telemetry route command changed.' }
+    if (($traced -join ' ') -cne 'route-run src hda 20 --stimulus --verify-output --telemetry --evidence C:\out') { throw 'The telemetry route command is wrong.' }
+}
+Assert-Outcome {
+    $complete = Get-TelemetryStatus @('Startup priming silence=1440; steady: captured=1, rendered=1, underflow events=0, re-prime silence=0, overflow drops=0', 'RouteTelemetry: records=1200, capacity=131072, dropped=0, complete=True, underflows=2, unpublished=0, complete_timelines=2, failed=0')
+    $truncated = Get-TelemetryStatus @('RouteTelemetry: records=131072, capacity=131072, dropped=55, complete=False, underflows=9, unpublished=0, complete_timelines=0, failed=0')
+    $missing = Get-TelemetryStatus @('no telemetry line') 'The route child exited with code 3.'
+    $refused = Get-TelemetryStatus @('RouteTelemetry: not exported; a consistent snapshot cannot be obtained. endpoint stop failed')
+    if ($complete.Status -ne 'complete' -or $complete.SessionUnderflows -ne 2 -or $complete.SteadyUnderflows -ne 0 -or $complete.CompleteTimelines -ne 2 -or $complete.Failed -ne 0 -or
+        $truncated.Status -ne 'truncated' -or $truncated.Dropped -ne 55 -or $null -ne $truncated.SteadyUnderflows -or
+        $missing.Status -ne 'missing' -or !$missing.Reason.Contains('code 3') -or $refused.Status -ne 'not-exported' -or !$refused.Reason.Contains('consistent snapshot')) { throw 'Telemetry status parsing failed.' }
+}
+
+# A route child that timed out keeps an explicit status from its partial stdout; a route that was never launched is reported as not-run.
+Assert-Outcome {
+    $partial = Join-Path ([IO.Path]::GetTempPath()) ('sqc-route-partial-' + [guid]::NewGuid().ToString('N') + '.txt')
+    try {
+        [IO.File]::WriteAllLines($partial, [string[]]@('Route: capture a -> playback b', 't=1s: state=Running'))
+        $timedOut = Resolve-TelemetryStatus $partial $true
+        $absent = Resolve-TelemetryStatus (Join-Path ([IO.Path]::GetTempPath()) 'sqc-no-such-route.stdout.txt') $true
+        $notRun = Resolve-TelemetryStatus $partial $false
+        if ($timedOut.Status -ne 'missing' -or !$timedOut.Reason.Contains('timed out') -or $absent.Status -ne 'missing' -or $notRun.Status -ne 'not-run' -or !$notRun.Reason) { throw 'Timeout telemetry status is not explicit.' }
+        [IO.File]::AppendAllText($partial, "RouteTelemetry: export failed (0x80070050): IOException: exists`r`n")
+        if ((Resolve-TelemetryStatus $partial $true).Status -ne 'not-exported') { throw 'Partial export failure status was lost.' }
+    } finally { if (Test-Path -LiteralPath $partial) { [IO.File]::Delete($partial) } }
+}
 
 $start = 10 * $frequency
 $end = 12 * $frequency

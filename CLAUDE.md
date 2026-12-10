@@ -46,6 +46,7 @@ dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.Vir
 - The probe's `self-test`, `list`, `defaults`, and `route-check` commands do not initialize audio streams. Keep experimental endpoint checks and live driver tests in the designated guest.
 - The probe's `route-run` command opens real capture and playback streams through the production routing session. Run it only in the designated guest.
 - The probe's `route-analyze <hda.wav> <new-csv>` command analyzes recorded route evidence offline and opens no audio device.
+- Route telemetry is opt-in (`AudioRouteTelemetry`, `route-run --telemetry`). Keep audio-thread recording allocation-free, lock-free and formatting-free, and export only after the streams stop.
 - The driver builds only from a WDK developer shell after staging SysVAD:
   `MSBuild.exe .\SmartQuietCinema.Driver.VirtualAudio\SmartQuietCinema.VirtualAudio.vcxproj /t:Build /p:Configuration=Debug /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0`
 

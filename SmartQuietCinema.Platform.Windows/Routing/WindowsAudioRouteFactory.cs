@@ -36,11 +36,12 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <param name="playbackEndpointId">The opaque MMDevice ID of the separately selected playback endpoint.</param>
         /// <param name="playbackPolicy">Which playback endpoints are allowed.</param>
         /// <param name="options">FIFO sizes, or null for the defaults at the route sample rate.</param>
+        /// <param name="telemetry">Opt-in diagnostic recorder shared by both streams and the session, or null (default) to record nothing.</param>
         /// <returns>A session that owns both opened streams; the caller must dispose it.</returns>
         /// <exception cref="ArgumentException">Thrown when the IDs are empty or identical.</exception>
         /// <exception cref="InvalidOperationException">Thrown when an endpoint is inactive, not a render endpoint, or has the wrong identity.</exception>
         /// <exception cref="NotSupportedException">Thrown when a shared mix format is not the route format.</exception>
-        public static AudioRouteSession CreateSession(string captureEndpointId, string playbackEndpointId, WindowsRoutePlaybackPolicy playbackPolicy = WindowsRoutePlaybackPolicy.AnyPhysicalEndpoint, AudioRouteBufferOptions? options = null)
+        public static AudioRouteSession CreateSession(string captureEndpointId, string playbackEndpointId, WindowsRoutePlaybackPolicy playbackPolicy = WindowsRoutePlaybackPolicy.AnyPhysicalEndpoint, AudioRouteBufferOptions? options = null, AudioRouteTelemetry? telemetry = null)
         {
             AudioRouteRequirements.ValidateEndpointPair(captureEndpointId, playbackEndpointId);
             MMDevice? captureDevice = null, playbackDevice = null;
@@ -70,16 +71,16 @@ namespace SmartQuietCinema.Platform.Windows.Routing
                 AudioStreamFormat playbackMix = ReadMixFormat(playbackDevice);
                 AudioRouteRequirements.EnsureSupportedFormats(captureMix, playbackMix);
 
-                capture = new WasapiRouteCapture(captureDevice);
+                capture = new WasapiRouteCapture(captureDevice, telemetry);
                 captureDevice = null;
-                playback = new WasapiRoutePlayback(playbackDevice, playbackMix);
+                playback = new WasapiRoutePlayback(playbackDevice, playbackMix, telemetry);
                 playbackDevice = null;
                 // The loopback stream format must still equal the mix format read above.
                 AudioRouteRequirements.EnsureSupportedFormats(capture.Format, playback.Format);
 
                 options ??= AudioRouteBufferOptions.ForSampleRate(AudioStreamFormat.RouteFormat.SampleRate);
                 var processor = new SmartQuietCinemaDspChain(checked(options.ProcessingChunkFrames * AudioStreamFormat.RouteFormat.Channels));
-                var session = new AudioRouteSession(capture, playback, processor, options);
+                var session = new AudioRouteSession(capture, playback, processor, options, telemetry);
                 capture = null;
                 playback = null;
                 return session;

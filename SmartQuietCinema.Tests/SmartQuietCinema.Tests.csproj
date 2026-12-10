@@ -28,6 +28,8 @@
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\NativePacketReader.cs" Link="NativePacketReader.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\SequenceAlignment.cs" Link="SequenceAlignment.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteContentAnalysis.cs" Link="RouteContentAnalysis.cs" />
+    <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteTelemetryExport.cs" Link="RouteTelemetryExport.cs" />
+    <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteCleanup.cs" Link="RouteCleanup.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteContent.cs" Link="RouteContent.cs" />
   </ItemGroup>
 

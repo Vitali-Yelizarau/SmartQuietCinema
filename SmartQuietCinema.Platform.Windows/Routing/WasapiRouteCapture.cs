@@ -24,6 +24,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         private readonly MMDevice _device;
         private readonly WasapiRecorder _recorder;
         private readonly CallbackGate _gate = new();
+        private readonly AudioRouteTelemetry? _telemetry;
         private readonly Lock _stopLock = new();
         private AudioCaptureCallback? _onSamples;
         private Action<Exception>? _onFailure;
@@ -34,9 +35,11 @@ namespace SmartQuietCinema.Platform.Windows.Routing
 
         /// <summary>Builds, but does not start, a loopback recorder for an already verified render endpoint.</summary>
         /// <param name="device">The render endpoint to capture; ownership transfers to this instance.</param>
-        internal WasapiRouteCapture(MMDevice device)
+        /// <param name="telemetry">Opt-in recorder for packet arrival, frames, device position, QPC and flags, or null.</param>
+        internal WasapiRouteCapture(MMDevice device, AudioRouteTelemetry? telemetry = null)
         {
             _device = device ?? throw new ArgumentNullException(nameof(device));
+            _telemetry = telemetry;
             _recorder = new WasapiRecorderBuilder().WithDevice(device).WithLoopbackCapture().WithSharedMode().WithEventSync().WithBufferLength(CaptureBufferMilliseconds).Build();
             try { Format = WasapiStreamFormat.ToRouteFormat(_recorder.WaveFormat); }
             catch { _recorder.Dispose(); throw; }
@@ -120,10 +123,13 @@ namespace SmartQuietCinema.Platform.Windows.Routing
                 if ((flags & AudioClientBufferFlags.DataDiscontinuity) != 0) routeFlags |= AudioCaptureFlags.Discontinuity;
                 if ((flags & AudioClientBufferFlags.Silent) != 0) routeFlags |= AudioCaptureFlags.Silent;
                 if ((flags & AudioClientBufferFlags.TimestampError) != 0) routeFlags |= AudioCaptureFlags.TimestampError;
+                // Arrival time, frames, the original device position and the original WASAPI QPC (100 ns units) of this packet.
+                _telemetry?.Record(AudioRouteTelemetryEvent.CaptureEnter, buffer.Length / Format.BlockAlign, flags: (int)routeFlags, position: devicePosition, qpc: qpcPosition);
                 _onSamples!(MemoryMarshal.Cast<byte, float>(buffer), routeFlags);
             }
             finally
             {
+                _telemetry?.Record(AudioRouteTelemetryEvent.CaptureExit, buffer.Length / Format.BlockAlign);
                 _gate.Exit();
             }
         }

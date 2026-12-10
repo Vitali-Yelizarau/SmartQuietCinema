@@ -23,6 +23,11 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         private readonly MMDevice _device;
         private readonly WasapiPlayer _player;
         private readonly CallbackGate _gate = new();
+        private readonly AudioRouteTelemetry? _telemetry;
+        // Render-thread only: endpoint buffer capacity derived from the first forwarded request, or zero before it.
+        private int _bufferFrames;
+        // Render-thread only after start: set when the derivation of capacity and padding cannot be trusted.
+        private bool _derivationUnavailable;
         private readonly Lock _stopLock = new();
         private AudioRenderCallback? _fill;
         private Action<Exception>? _onFailure;
@@ -34,9 +39,11 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <summary>Builds, but does not start, a player for an already verified render endpoint.</summary>
         /// <param name="device">The playback endpoint; ownership transfers to this instance.</param>
         /// <param name="mixFormat">The endpoint's shared mix format, which the route must match exactly.</param>
-        internal WasapiRoutePlayback(MMDevice device, AudioStreamFormat mixFormat)
+        /// <param name="telemetry">Opt-in recorder for render requests, derived buffer capacity and padding, or null.</param>
+        internal WasapiRoutePlayback(MMDevice device, AudioStreamFormat mixFormat, AudioRouteTelemetry? telemetry = null)
         {
             _device = device ?? throw new ArgumentNullException(nameof(device));
+            _telemetry = telemetry;
             Format = mixFormat;
             _player = new WasapiPlayerBuilder().WithDevice(device).WithSharedMode().WithEventSync().WithLatency(PlaybackLatencyMilliseconds).Build();
         }
@@ -60,6 +67,12 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             try
             {
                 _player.Init(new RenderProvider(this, Format.SampleRate, Format.Channels));
+                if (_telemetry is not null)
+                {
+                    // Recorded before Play starts the render thread, which then owns the derivation state.
+                    _derivationUnavailable = _player.LowLatencyActive;
+                    _telemetry.Record(AudioRouteTelemetryEvent.RenderConfiguration, _player.LatencyMilliseconds, _player.LowLatencyActive ? 1 : 0);
+                }
                 _player.Play();
             }
             catch
@@ -111,14 +124,51 @@ namespace SmartQuietCinema.Platform.Windows.Routing
                 buffer.Clear();
                 return;
             }
+            int frames = buffer.Length / Format.Channels;
+            AudioRouteTelemetry? telemetry = _telemetry;
             try
             {
+                // Recording never throws, and it sits inside the try so the gate is released even if that guarantee changed.
+                if (telemetry is not null) RecordRenderEnter(telemetry, frames);
                 _fill!(buffer);
             }
             finally
             {
+                telemetry?.Record(AudioRouteTelemetryEvent.RenderExit, frames);
                 _gate.Exit();
             }
+        }
+
+        /// <summary>
+        /// Records one render request with the endpoint buffer capacity and padding derived from NAudio 3.3.0 behavior, or marks them
+        /// unavailable when the derivation assumptions do not hold.
+        /// </summary>
+        /// <param name="telemetry">The enabled recorder.</param>
+        /// <param name="frames">Frames requested by the player.</param>
+        /// <remarks>
+        /// <c>WasapiPlayer</c> does not expose its <c>AudioClient</c>. In NAudio tag v3.3.0, <c>Init</c> never reads the provider and wraps
+        /// nothing in standard shared mode; <c>Play</c> from Stopped starts <c>PlayThread</c>, whose first <c>FillBuffer</c> requests
+        /// <c>AudioClient.BufferSize</c> frames before <c>Client.Start()</c>; later wakes request <c>BufferSize − CurrentPadding</c> frames; and
+        /// <c>WaveProvider32</c> forwards each request in one call. The forwarding gate opens before <c>Init</c>, so the first forwarded request
+        /// is the capacity. The derivation is rejected when the low-latency path is active or a later request exceeds the first one.
+        /// The initial fill happens before the client starts, so its padding is recorded as unavailable with
+        /// <see cref="AudioRouteTelemetry.InitialFillFlag"/> instead of a derived zero.
+        /// </remarks>
+        private void RecordRenderEnter(AudioRouteTelemetry telemetry, int frames)
+        {
+            const int Unavailable = -1;
+            if (_bufferFrames == 0)
+            {
+                _bufferFrames = frames;
+                int capacityFlags = _derivationUnavailable ? AudioRouteTelemetry.DerivationUnavailableFlag : AudioRouteTelemetry.DerivedFlag;
+                telemetry.Record(AudioRouteTelemetryEvent.RenderBufferCapacity, frames, flags: capacityFlags);
+                telemetry.Record(AudioRouteTelemetryEvent.RenderEnter, frames, Unavailable, flags: AudioRouteTelemetry.InitialFillFlag | (_derivationUnavailable ? AudioRouteTelemetry.DerivationUnavailableFlag : 0));
+                return;
+            }
+            if (frames > _bufferFrames) _derivationUnavailable = true;
+
+            if (_derivationUnavailable) telemetry.Record(AudioRouteTelemetryEvent.RenderEnter, frames, Unavailable, flags: AudioRouteTelemetry.DerivationUnavailableFlag);
+            else telemetry.Record(AudioRouteTelemetryEvent.RenderEnter, frames, _bufferFrames - frames, flags: AudioRouteTelemetry.DerivedFlag, position: _bufferFrames);
         }
 
         /// <summary>Reports a playback failure that was not caused by a requested stop.</summary>

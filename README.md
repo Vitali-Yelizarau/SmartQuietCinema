@@ -76,3 +76,30 @@ Capture and playback can use independent clocks at the same nominal rate. At a r
 - **First guest run (December 9, 2026, BusyVcpu active): FAIL.** Frame counts were within tolerance and the HDA mix carried the DSP-processed stimulus, but six steady-window underflows inserted silence and three capture discontinuities were flagged. See [the route validation result](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#route-validation-result-december-9-2026). A deterministic shared-mode model (`SharedModeRouteModelTests`) documents the FIFO margin under regular scheduling: prefill minus one period remains after each read. The model does not establish the cause of the guest underflows.
 - **Not yet validated:** real device removal, long-run drift, latency, and audible quality.
 - MAUI integration and selection of the playback endpoint in the UI are not implemented.
+
+### Opt-in route telemetry
+
+`AudioRouteTelemetry` (Core) is a diagnostic recorder that is disabled unless a caller supplies it; `VirtualAudioProbe route-run --telemetry` is the only caller. It preallocates fixed 56-byte value records plus one commit flag per record (default 131,072 records: 7 MiB of records and 0.5 MiB of flags). A writer reserves a unique slot with one interlocked increment, writes the record, and publishes it with a release store of the slot's flag; it never allocates, locks, waits, logs or formats on an audio thread. Export copies only published slots (acquire read), so a partially written record is never exported. Recording never throws into routing code. Full-buffer drops, unpublished slots and failed recordings are counted, and any of them marks the snapshot incomplete. Each record has a `Stopwatch.GetTimestamp()` time (QueryPerformanceCounter counts on Windows, shared by all threads) and keeps the original WASAPI packet QPC (100 ns units). Export is sorted by timestamp. Equal timestamps keep reservation order only for determinism and imply no causal order.
+
+| Source | Events |
+| --- | --- |
+| `WasapiRouteCapture` | Callback entry and exit, packet frames, device position, WASAPI QPC, Discontinuity/Silent/TimestampError flags |
+| `AudioRouteSession` capture | DSP slice start and end, FIFO write offered/accepted with occupancy before and after, overflow |
+| `AudioRouteSession` render | FIFO read requested/delivered with occupancy before and after, priming silence, primed transition, underflow |
+| `WasapiRoutePlayback` | Callback entry and exit, requested frames, endpoint buffer capacity and padding derived from NAudio 3.3.0 behavior |
+| `AudioRouteSession` lifecycle | Every state transition |
+
+`AudioRouteSession.ExportTelemetry` returns a snapshot only before start or after a normal stop, a canceled start, a start failure or an endpoint failure has stopped both streams. It holds the lifecycle semaphore while it checks the state and copies the records, and refuses to export while a start, stop or disposal is in progress. Audio callbacks never take that semaphore. Terminal states are published after both endpoint stops returned, and each stop closes its callback gate and waits for callbacks already inside it. If an endpoint stop throws, export reports that a consistent snapshot cannot be obtained. `route-run` exports on every exit path after the route stop. It runs every cleanup step, reports cleanup, export and auxiliary stream failures separately, and rethrows the original route failure.
+
+`WasapiPlayer` does not expose its `AudioClient`. In NAudio 3.3.0, `Init` never reads the provider, the first `PlayThread` fill requests `AudioClient.BufferSize` frames before the client starts, later wakes request `BufferSize - CurrentPadding`, and `WaveProvider32` forwards each request in one call. The capacity is therefore the first request, and padding is capacity minus each later request. Both are flagged as derived. The initial fill has no observed padding. Both values are reported as unavailable when the low-latency path is active or its state was not recorded, the derived flag is missing, or a request exceeds the first one. For truncated telemetry they cover only the retained events. Capture-side WASAPI padding (backlog) is not read.
+
+`AudioRouteTelemetryAnalysis` reconstructs each underflow: request, delivered frames, occupancy before, inserted underflow and re-prime silence, time since the last capture packet and until the next, render interval, last packet position, flags and delivery delay, DSP durations, and flagged packets nearby. Render events are grouped into callbacks by their order on the render thread. Capture times are measured from the FIFO read, and a capture event with the same timestamp as the read is reported as ambiguous. The analysis lists missing essential records per timeline and never presents an incomplete timeline as complete. It reports coincident indicators (capture gap, render gap, slow processing, flagged capture, delayed delivery), not causes. The packet QPC-to-callback delay converts ticks to 100 ns exactly with 128-bit arithmetic. It covers the engine capture timestamp to user-mode callback entry and is not driver scheduling latency. Missing QPC, TimestampError, negative and implausible (> 10 s) values are classified, never clamped.
+
+Host-side measurements (development PC, `MeasuresTelemetryOverheadOnThisMachine`, three runs, delegate-call harness) gave these medians:
+
+- 74–78 ns per recorded event for one writer (single repetitions 67–85 ns);
+- 4.1–4.3 ns per disabled call site against a 3.1–3.5 ns empty-loop baseline, so about 1 ns for the null check;
+- 138–143 ns per event in wall time with four writers contending on the shared counter (single repetitions 88–162 ns);
+- 28–30 ms against 20–21 ms for the simulated 20.75 s route, 38–47% relative overhead. This figure includes allocating and zeroing the 7.5 MiB buffer per run. The simulation does almost no other work, so it overstates the share of a real route.
+
+Real-time audio performance in the VMware guest is unmeasured.

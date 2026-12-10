@@ -10,11 +10,16 @@ the baseline, route, or cleanup fails. Run manually from an elevated console in 
 Verified route update ZIP next to the extraction.
 .PARAMETER ExpectedProbeSha256
 ZIP digest from the independent host handoff.
+.PARAMETER Telemetry
+Opt-in: records route telemetry during the production route and adds route-telemetry.csv, its schema and the underflow
+timeline summary to the evidence. Acceptance criteria are identical with and without telemetry. The summary always records a
+telemetry status and reason (complete, truncated, missing, not-exported, or not-run), also after a child timeout.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ProbeArchive,
-    [Parameter(Mandatory)][ValidatePattern('\A[0-9a-fA-F]{64}\z')][string]$ExpectedProbeSha256
+    [Parameter(Mandatory)][ValidatePattern('\A[0-9a-fA-F]{64}\z')][string]$ExpectedProbeSha256,
+    [switch]$Telemetry
 )
 
 $ErrorActionPreference = 'Stop'
@@ -73,6 +78,57 @@ function Get-StreamWindow {
     $end = [long]$groups['end'].Value
     if ($start -le 0 -or $end -le $start) { throw 'Probe did not start and complete a streaming window.' }
     return @{ Start = $origin + $start; End = $origin + $end; Frequency = [long]$groups['hz'].Value }
+}
+
+function Get-RouteArguments {
+    <# .SYNOPSIS
+    Builds the production route command line; telemetry only adds its opt-in flag and never changes the acceptance options.
+    #>
+    param([string]$Source, [string]$Hda, [string]$Output, [bool]$RecordTelemetry)
+    $routeSeconds = '20'
+    $arguments = @('route-run', $Source, $Hda, $routeSeconds, '--stimulus', '--verify-output')
+    if ($RecordTelemetry) { $arguments += '--telemetry' }
+    return $arguments + @('--evidence', $Output)
+}
+
+function Get-TelemetryStatus {
+    <# .SYNOPSIS
+    Reads the Probe telemetry line and reports complete, truncated, missing or not-exported telemetry with a reason. The telemetry
+    underflow count covers the whole session (startup priming included); the steady acceptance-window count comes from the route counters.
+    #>
+    param([string[]]$Lines, [string]$Termination)
+    $steadyLine = @($Lines | Select-String -Pattern '^Startup priming silence=\d+; steady: .*underflow events=(\d+),')
+    $steady = if ($steadyLine.Count -eq 1) { [long]$steadyLine[0].Matches[0].Groups[1].Value } else { $null }
+    $status = [ordered]@{ Status = 'missing'; Reason = $null; Records = $null; Dropped = $null; Unpublished = $null; Failed = $null; SessionUnderflows = $null; CompleteTimelines = $null; SteadyUnderflows = $steady }
+    $notExported = @($Lines | Select-String -Pattern '^RouteTelemetry: (not exported|export failed)')
+    $found = @($Lines | Select-String -Pattern '^RouteTelemetry: records=(\d+), capacity=(\d+), dropped=(\d+), complete=(True|False), underflows=(\d+), unpublished=(\d+), complete_timelines=(\d+), failed=(\d+)$')
+    if ($notExported.Count) {
+        $status.Status = 'not-exported'
+        $status.Reason = $notExported[0].Line
+    } elseif ($found.Count -eq 1) {
+        $groups = $found[0].Matches[0].Groups
+        $status.Status = if ($groups[4].Value -eq 'True') { 'complete' } else { 'truncated' }
+        $status.Records = [long]$groups[1].Value
+        $status.Dropped = [long]$groups[3].Value
+        $status.SessionUnderflows = [int]$groups[5].Value
+        $status.Unpublished = [long]$groups[6].Value
+        $status.CompleteTimelines = [int]$groups[7].Value
+        $status.Failed = [long]$groups[8].Value
+    } else {
+        $status.Reason = if ($Termination) { "No telemetry line was printed. $Termination" } else { 'No telemetry line was printed.' }
+    }
+    return $status
+}
+
+function Resolve-TelemetryStatus {
+    <# .SYNOPSIS
+    Gives requested telemetry an explicit status when the route did not return normally: not launched, or timed out or terminated
+    abnormally, in which case the preserved partial stdout is parsed.
+    #>
+    param([string]$Stdout, [bool]$Launched)
+    if (!$Launched) { return [ordered]@{ Status = 'not-run'; Reason = 'The production route was not launched because an earlier step failed.'; Records = $null; Dropped = $null; Unpublished = $null; Failed = $null; SessionUnderflows = $null; CompleteTimelines = $null; SteadyUnderflows = $null } }
+    $lines = if (Test-Path -LiteralPath $Stdout) { @(Get-Content -LiteralPath $Stdout -Encoding UTF8) } else { @() }
+    return Get-TelemetryStatus $lines 'The route child timed out or terminated abnormally; its partial stdout and evidence were preserved.'
 }
 
 function Invoke-RouteChild {
@@ -177,7 +233,8 @@ $runRoot = Join-Path 'C:\Test' ('SqcRouteEvidence-' + (Get-Date -Format 'yyyyMMd
 [void][IO.Directory]::CreateDirectory($runRoot)
 $workers = [Collections.Generic.List[Diagnostics.Process]]::new()
 $failures = [Collections.Generic.List[string]]::new()
-$summary = [ordered]@{ Condition = 'BusyVcpu, WPR Off'; RunRoot = $runRoot; ProbeSha256 = $ExpectedProbeSha256; DriverArchiveSha256 = $driverArchiveSha256
+$routeLaunched = $false
+$summary = [ordered]@{ Condition = 'BusyVcpu, WPR Off'; Telemetry = $Telemetry.IsPresent; TelemetryStatus = $null; RunRoot = $runRoot; ProbeSha256 = $ExpectedProbeSha256; DriverArchiveSha256 = $driverArchiveSha256
     PackageGate = $null; DriverBefore = $null; DriverAfter = $null; WprOff = @(); DefaultsUnchanged = $false; DefaultBefore = $null; Source = $null; Hda = $null
     Baseline = $null; Route = $null; WorkerIds = @(); Cleanup = @(); CleanupVerified = $false; Verdict = 'FAIL'; Errors = @() }
 try {
@@ -229,7 +286,9 @@ try {
     Write-Host 'Running the 20-second production route with the same guest workers.'
     $output = Join-Path $runRoot 'route-output'
     [void][IO.Directory]::CreateDirectory($output)
-    $route = Invoke-RouteChild $probe @('route-run', $summary.Source, $summary.Hda, '20', '--stimulus', '--verify-output', '--evidence', $output) 'route' $workers
+    $routeLaunched = $true
+    $route = Invoke-RouteChild $probe (Get-RouteArguments $summary.Source $summary.Hda $output $Telemetry.IsPresent) 'route' $workers
+    if ($Telemetry) { $summary.TelemetryStatus = Get-TelemetryStatus $route.Lines "The route child exited with code $($route.ExitCode)." }
     $summary.Route = @{ ExitCode = $route.ExitCode; Window = $null; WorkerWindowVerified = $false }
     $summary.Route.Window = Get-StreamWindow $route.Lines
     Assert-WorkerWindow $route.Samples $summary.WorkerIds $summary.Route.Window.Start $summary.Route.Window.End $summary.Route.Window.Frequency
@@ -257,6 +316,9 @@ try {
             if (!$summary.DefaultsUnchanged) { throw 'Default playback roles could not be confirmed unchanged.' }
         } catch { $failures.Add($_.ToString()) }
     }
+    # Requested telemetry always gets a status and reason; it never affects the verdict below.
+    if ($Telemetry -and $null -eq $summary.TelemetryStatus) { $summary.TelemetryStatus = Resolve-TelemetryStatus (Join-Path $runRoot 'route.stdout.txt') $routeLaunched }
+    if ($Telemetry -and $summary.TelemetryStatus.Status -ne 'complete') { Write-Host "WARNING: route telemetry is $($summary.TelemetryStatus.Status). $($summary.TelemetryStatus.Reason)" }
     if (!$failures.Count -and $summary.Route -and $summary.Route.WorkerWindowVerified -and $summary.DefaultsUnchanged) { $summary.Verdict = 'PASS' }
     $summary.Errors = $failures.ToArray()
     $summary | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $runRoot 'condition-summary.json') -Encoding UTF8
