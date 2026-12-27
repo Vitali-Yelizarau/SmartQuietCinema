@@ -106,7 +106,8 @@ namespace SmartQuietCinema.Core.Routing
             {
                 if (session is not null) await DisposeFailedSessionAsync(session).ConfigureAwait(false);
                 bool canceled = exception is OperationCanceledException && _shutdown.IsCancellationRequested;
-                Publish(canceled ? new(AudioProcessingState.Off) : new(AudioProcessingState.Off, AudioProcessingFailure.StartFailed, exception));
+                AudioProcessingFailure failure = exception is AudioRoutePlaybackException ? AudioProcessingFailure.OutputFailed : AudioProcessingFailure.StartFailed;
+                Publish(canceled ? new(AudioProcessingState.Off) : new(AudioProcessingState.Off, failure, exception));
                 return;
             }
 

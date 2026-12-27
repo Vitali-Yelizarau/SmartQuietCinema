@@ -33,17 +33,17 @@ public sealed class AudioProcessingControllerTests
     }
 
     /// <summary>
-    /// A missing selection, an unknown device, an output that cannot play the route format, and the virtual endpoint itself are
+    /// A missing selection, an unknown device, an output that is not verified hardware, and the virtual endpoint itself are
     /// rejected before a session exists. Prevents a feedback route and late, unclear audio errors.
     /// </summary>
     [Theory]
     [InlineData(null)]
     [InlineData("removed")]
-    [InlineData("incompatible")]
+    [InlineData("unverified")]
     [InlineData(VirtualId)]
     public async Task RejectsInvalidOutput(string? outputId)
     {
-        var fixture = new Fixture { Endpoints = Snapshot(1, Output, new AudioOutputDevice("incompatible", "Surround")) };
+        var fixture = new Fixture { Endpoints = Snapshot(1, Output, new AudioOutputDevice("unverified", "Network")) };
         await fixture.Controller.StartAsync(outputId).WaitAsync(Timeout);
         Assert.Equal(new AudioProcessingStatus(AudioProcessingState.Off, AudioProcessingFailure.InvalidOutput), fixture.Controller.Status);
         Assert.Empty(fixture.Routes);
@@ -108,6 +108,30 @@ public sealed class AudioProcessingControllerTests
         Assert.True(Assert.Single(fixture.Routes).IsReleased);
 
         fixture.CaptureStartException = null;
+        await fixture.Controller.StartAsync(OutputId).WaitAsync(Timeout);
+        Assert.Equal(AudioProcessingState.Running, fixture.Controller.Status.State);
+        await fixture.Controller.DisposeAsync().AsTask().WaitAsync(Timeout);
+    }
+
+    /// <summary>
+    /// An output that refuses the stream must be reported as an output failure with the platform message and HRESULT, both streams must be
+    /// released before capture starts, and another activation must work. Prevents an unclear generic error and leaked devices when an
+    /// enumerated device cannot play.
+    /// </summary>
+    [Fact]
+    public async Task OutputInitializationFailureIsReportedSeparatelyAndReleasesStreams()
+    {
+        const int UnsupportedFormatResult = unchecked((int)0x88890008); // AUDCLNT_E_UNSUPPORTED_FORMAT
+        var error = new AudioRoutePlaybackException(new System.Runtime.InteropServices.COMException("Unsupported format.", UnsupportedFormatResult));
+        Assert.Equal(("Unsupported format.", UnsupportedFormatResult), (error.Message, error.HResult));
+
+        var fixture = new Fixture { PlaybackStartException = error };
+        await fixture.Controller.StartAsync(OutputId).WaitAsync(Timeout);
+        Assert.Equal(new AudioProcessingStatus(AudioProcessingState.Off, AudioProcessingFailure.OutputFailed, error), fixture.Controller.Status);
+        Assert.True(Assert.Single(fixture.Routes).IsReleased);
+        Assert.False(fixture.Routes[0].Capture.Started);
+
+        fixture.PlaybackStartException = null;
         await fixture.Controller.StartAsync(OutputId).WaitAsync(Timeout);
         Assert.Equal(AudioProcessingState.Running, fixture.Controller.Status.State);
         await fixture.Controller.DisposeAsync().AsTask().WaitAsync(Timeout);
@@ -244,6 +268,7 @@ public sealed class AudioProcessingControllerTests
         public IEnumerable<AudioProcessingState> States => _states;
         public Action? OnPlaybackStart { get; init; }
         public Exception? CaptureStartException { get; set; }
+        public Exception? PlaybackStartException { get; set; }
         public Func<Task>? CaptureDisposeHook { get; init; }
         public Exception? DiscoveryException { get; init; }
         public Exception? CreateException { get; init; }
@@ -255,7 +280,7 @@ public sealed class AudioProcessingControllerTests
         public AudioRouteSession Create(string captureEndpointId, string playbackEndpointId)
         {
             if (CreateException is not null) throw CreateException;
-            var route = new Route(captureEndpointId, playbackEndpointId, new ManualCapture { StartException = CaptureStartException, DisposeHook = CaptureDisposeHook }, new ManualPlayback { OnStart = OnPlaybackStart });
+            var route = new Route(captureEndpointId, playbackEndpointId, new ManualCapture { StartException = CaptureStartException, DisposeHook = CaptureDisposeHook }, new ManualPlayback { OnStart = OnPlaybackStart, StartException = PlaybackStartException });
             Routes.Add(route);
             return new AudioRouteSession(route.Capture, route.Playback, new DoublingProcessor());
         }

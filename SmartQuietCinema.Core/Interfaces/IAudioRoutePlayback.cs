@@ -19,7 +19,10 @@ namespace SmartQuietCinema.Core.Interfaces
     /// </remarks>
     public interface IAudioRoutePlayback : IAsyncDisposable
     {
-        /// <summary>Gets the format every render buffer must contain.</summary>
+        /// <summary>
+        /// Gets the format every render buffer must contain. This is the application stream format, which can differ from the mix format
+        /// of the output device when the platform converts between them.
+        /// </summary>
         AudioStreamFormat Format { get; }
 
         /// <summary>Starts requesting buffers.</summary>

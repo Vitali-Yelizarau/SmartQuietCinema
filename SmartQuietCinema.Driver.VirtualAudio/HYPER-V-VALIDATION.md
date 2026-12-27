@@ -10,6 +10,7 @@
 | Latest VMware PCM evidence | The four-condition experiment completed all sixteen trials. Off, Audio, CPU and Combined recorded 111, 3, 1 and 2 discontinuities respectively. The first Off trial accounted for 101. Carryover and driver attribution remain unresolved. Real PnP teardown and Driver Verifier remain pending. |
 | Latest v7 condition evidence | The BusyVcpu archive contains eight experimental and eight control passes with zero discontinuities. The TimerPeriod archive contains 487 discontinuities in four 48 kHz cases. Installed image identity and the condition measurements are absent from the archives. See [guest condition experiments](#v7-guest-condition-experiments). |
 | Latest route validation | December 27, 2026, commit `3fff1ff`, BusyVcpu active, 3000 ms HDA warm-up: first complete official **PASS**. It is one laboratory run under artificial CPU load, not production readiness; see [the result](#route-validation-result-december-27-2026). The December 9 run without warm-up failed. |
+| MAUI application acceptance | December 28, 2026, package `sqc-maui-v2-20261227`: accepted by the project owner through subjective listening, with and without BusyVcpu. It is not an instrumented transport result; see [the record](#maui-application-manual-acceptance-december-28-2026). |
 | Known limitations | The driver exposes an experimental render-only endpoint. The probe measures recognizable stereo content and transport integrity. Bit-exact output is outside that probe's checks. |
 | Installation blockers | A package accepted by the guest, verified signatures and hashes, a recoverable isolated guest, and explicit authorization for that guest's installation. An unsigned package is for offline review. |
 
@@ -478,6 +479,40 @@ Two other attempts on the same day used the previous package, commit `cb8d8bc`:
 - 18:02: no official verdict. The route output reports a pass without underflows, but the validator hung while writing its summary (fixed in `3fff1ff`). The largest one-second HDA rate deviation after the stimulus was 1.1%, slightly above the 1% criterion.
 
 Not established by this result: repeatability, operation without artificial CPU load, behavior on physical hardware, sessions longer than the 20-second window, clock-drift tolerance, and subjective sound quality. The open WaveRT findings also remain.
+
+#### MAUI application manual acceptance (December 28, 2026)
+
+The project owner tested the MAUI application manually and accepted it. The results are the owner's observations and subjective listening. No telemetry, recording or transport measurement was taken, so they do not measure transport continuity or DSP performance.
+
+| Item | Value |
+| --- | --- |
+| Application | Package `sqc-maui-v2-20261227-win-x64.zip`, SHA-256 `3CE1A2866515F717D7512ABC97CE80B3A40CC8A4E3ACC825366D1E3F54321033`; unpackaged, self-contained |
+| Guest | VMware, Windows 11 x64, SysVAD v7 |
+| Output | Guest HDA endpoint, 48 kHz stereo, selected in the application; it also remained the Windows default output |
+| Routing | Windows Media Player assigned manually to the virtual endpoint in the Windows per-application volume mixer |
+
+**First test, external BusyVcpu enabled.** A two-minute audiovisual clip contained normal speech, speech attenuated by 20 dB, sudden transients, background noise, alternating loudness, stereo impulses, audio/video synchronization markers and digital silence. The owner confirmed:
+
+- The application started, detected the virtual endpoint and selected the HDA output.
+- Real-time processing worked. Quiet speech that was barely audible before became noticeably louder and stayed quieter than normal speech.
+- Turning processing off interrupted playback, as expected while the player is assigned to the virtual endpoint. Turning it on restored playback. Several repeated cycles succeeded.
+- The listening result was satisfactory, and the shutdown and cleanup procedure was completed.
+
+**Second test, same package, no external BusyVcpu workers.** The owner reported working real-time processing, satisfactory subjective quality, successful repeated toggling with playback recovering each time, and no obvious audible defects. This is a successful subjective manual acceptance without artificial CPU load.
+
+The second test does not replace instrumented validation. Earlier instrumented runs without BusyVcpu recorded transport discontinuities. Those failures remain valid and are not resolved by this result.
+
+Observations with an unconfirmed cause:
+
+- A device disconnection/reconfiguration error occurred during the initial manual routing configuration. Processing then restarted successfully.
+- The virtual endpoint could not be selected as the Windows default output in the standard UI. The driver INF contains a `NeverSetDefault` property definition; whether it is applied, and with which mask, has not been confirmed.
+
+Not verified or not implemented:
+
+- Playback at 44.1 kHz and at rates above 48 kHz, and multichannel playback.
+- Instrumented transport continuity of the MAUI route without BusyVcpu.
+- End-to-end latency, which has not been measured objectively.
+- Automatic Windows audio routing is not implemented, and the intensity slider is not connected to the DSP.
 
 #### Route validation without artificial CPU load (prepared, not run)
 

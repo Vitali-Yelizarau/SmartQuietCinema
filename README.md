@@ -16,6 +16,7 @@ SmartQuietCinema virtual render endpoint
 
 | Project | Type | Responsibility |
 | --- | --- | --- |
+| Core | `AudioProcessingController` | Turns the MAUI processing toggle into one new `AudioRouteSession` per activation, reports state and failures, and releases the route on stop, failure and shutdown. |
 | Core | `AudioRouteSession` | Lifecycle, capture callback (process and enqueue), playback callback (dequeue or silence), counters. |
 | Core | `InterleavedFrameFifo` | Bounded single-producer/single-consumer ring of interleaved float frames. |
 | Core | `SmartQuietCinemaDspChain` | The existing processing order behind `IAudioProcessor`, with a preallocated original-frame copy. |
@@ -33,7 +34,9 @@ The DSP runs on the capture thread before the FIFO, as in the existing capture d
 - The IDs must differ (case-insensitive), and both must be active render endpoints.
 - The capture endpoint must have the `ROOT\SmartQuietCinemaVirtualAudio` adapter in its PnP ancestry; unresolved ancestry is rejected.
 - The playback endpoint must not resolve to that adapter. Production allows any other render endpoint. The laboratory command additionally requires an HDA codec (`WindowsRoutePlaybackPolicy.RequireHdaCodec`).
-- Both shared mix formats must be 48 kHz stereo IEEE float32 with front left/right order. Other formats are rejected, not converted.
+- The internal route format is 48 kHz stereo IEEE float32 with front left/right order. The virtual endpoint's shared mix format, the DSP, the FIFO, and the application playback stream all use it; another capture format is rejected, not converted.
+- The physical output can have another shared mix format. The application stream is still opened at 48 kHz stereo, and the Windows shared-mode audio engine converts it (`AUTOCONVERTPCM` with `SRC_DEFAULT_QUALITY`, requested by NAudio 3.3.0). The user does not change the device's sample rate. An output that refuses the stream ends the start with `AudioRoutePlaybackException`. Playback at other rates and channel counts has not been verified on real devices yet.
+- The laboratory policy `RequireHdaCodec` still requires the output mix format to equal the route format, because its measurements compare recorded output frames with route frames.
 - Default roles, volumes, mute states, and system routing are never changed.
 
 ### Buffering
@@ -75,8 +78,9 @@ Capture and playback can use independent clocks at the same nominal rate. At a r
 - **Confirmed by automated tests** (no devices): FIFO ordering, channel integrity, wraparound, bounds, concurrent producer/consumer, priming, underflow, overflow, capture flags, simulated independent clocks, start failures, cancellation, device-loss simulation, processor faults, disposal, repeated sessions without stale audio, format and endpoint rejection. Also routed output identical to the existing DSP order applied offline.
 - **First guest run (December 9, 2026, BusyVcpu active): FAIL.** Frame counts were within tolerance and the HDA mix carried the DSP-processed stimulus, but six steady-window underflows inserted silence and three capture discontinuities were flagged. See [the route validation result](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#route-validation-result-december-9-2026). A deterministic shared-mode model (`SharedModeRouteModelTests`) documents the FIFO margin under regular scheduling: prefill minus one period remains after each read. The model does not establish the cause of the guest underflows.
 - **First official PASS (December 27, 2026, BusyVcpu active, 3000 ms HDA warm-up).** No underflows, and no capture discontinuities in the steady window. This is one laboratory run under artificial CPU load; it does not establish repeatability, unloaded operation or production readiness. See [the result](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#route-validation-result-december-27-2026).
-- **Not yet validated:** real device removal, long-run drift, latency, and audible quality.
-- The MAUI application starts and stops the route through `AudioProcessingController` and lets the user select the playback endpoint. It has not been accepted in the guest at this revision.
+- **MAUI application manually accepted (December 28, 2026).** The project owner accepted real-time processing in the VMware guest by subjective listening, once with BusyVcpu and once without it. This is not an instrumented transport result: the recorded transport failures without BusyVcpu remain valid and unresolved. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#maui-application-manual-acceptance-december-28-2026).
+- **Not yet validated:** device removal under controlled conditions, long-run drift, end-to-end latency, playback at 44.1 kHz or above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
+- **Not implemented:** automatic Windows audio routing. The user directs applications to the virtual endpoint manually. The intensity slider is not connected to the DSP.
 
 ### Opt-in route telemetry
 

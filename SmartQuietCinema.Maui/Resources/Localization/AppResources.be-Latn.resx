@@ -163,7 +163,7 @@
     <value>Uzrovień kampresii</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
-    <value>Vybierycie fizičnuju pryładu vyvadu (HDA, USB abo Bluetooth) z farmatam 48 kHz, sterea.</value>
+    <value>Vybierycie fizičnuju pryładu vyvadu (HDA, USB abo Bluetooth).</value>
   </data>
   <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
     <value>Znojdziena niekalki virtualnych pryład SmartQuietCinema. Dla apracoŭki huku patrebna roŭna adna.</value>
@@ -173,6 +173,9 @@
   </data>
   <data name="ProcessingOff" xml:space="preserve">
     <value>Apracoŭka huku vyklučana</value>
+  </data>
+  <data name="ProcessingOutputError" xml:space="preserve">
+    <value>Vybranaja pryłada nie zmahła prajhrać apracavany huk. Vybierycie inšuju pryładu vyvadu. Padrabiaznaści: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Apracoŭka huku spyniena z-za pamyłki: {0}</value>

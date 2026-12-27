@@ -163,7 +163,7 @@
     <value>Узровень кампрэсіі</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
-    <value>Выберыце фізічную прыладу вываду (HDA, USB або Bluetooth) з фарматам 48 кГц, стэрэа.</value>
+    <value>Выберыце фізічную прыладу вываду (HDA, USB або Bluetooth).</value>
   </data>
   <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
     <value>Знойдзена некалькі віртуальных прылад SmartQuietCinema. Для апрацоўкі гуку патрэбна роўна адна.</value>
@@ -173,6 +173,9 @@
   </data>
   <data name="ProcessingOff" xml:space="preserve">
     <value>Апрацоўка гуку выключана</value>
+  </data>
+  <data name="ProcessingOutputError" xml:space="preserve">
+    <value>Выбраная прылада не змагла прайграць апрацаваны гук. Выберыце іншую прыладу вываду. Падрабязнасці: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Апрацоўка гуку спынена з-за памылкі: {0}</value>

@@ -163,7 +163,7 @@
     <value>Уровень компрессии</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
-    <value>Выберите физическое устройство вывода (HDA, USB или Bluetooth) с форматом 48 кГц, стерео.</value>
+    <value>Выберите физическое устройство вывода (HDA, USB или Bluetooth).</value>
   </data>
   <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
     <value>Найдено несколько виртуальных устройств SmartQuietCinema. Для обработки звука нужно ровно одно.</value>
@@ -173,6 +173,9 @@
   </data>
   <data name="ProcessingOff" xml:space="preserve">
     <value>Обработка звука выключена</value>
+  </data>
+  <data name="ProcessingOutputError" xml:space="preserve">
+    <value>Выбранное устройство не смогло воспроизвести обработанный звук. Выберите другое устройство вывода. Подробности: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Обработка звука остановлена из-за ошибки: {0}</value>

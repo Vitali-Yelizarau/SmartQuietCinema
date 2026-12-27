@@ -56,8 +56,9 @@ namespace SmartQuietCinema.Platform.Windows.Devices
         }
 
         /// <summary>
-        /// Checks the same hardware and format rules that the route factory enforces
-        /// when a session is created, so an unusable output is reported before activation.
+        /// Checks the hardware rule that the route factory enforces when a session is created
+        /// and whether the device answers audio queries. The mix format itself is not restricted,
+        /// because Windows converts the application stream to it.
         /// </summary>
         /// <param name="device">An active render endpoint.</param>
         /// <returns>
@@ -66,11 +67,11 @@ namespace SmartQuietCinema.Platform.Windows.Devices
         /// </returns>
         private static bool IsRouteTarget(MMDevice device)
         {
-            if (!EndpointIdentity.IsPhysicalPlayback(device.ID, out _)) return false;
+            bool isPhysical = EndpointIdentity.IsPhysicalPlayback(device.ID, out _);
 
             try
             {
-                return AudioRouteRequirements.IsSupportedFormat(WindowsAudioRouteFactory.ReadMixFormat(device));
+                return AudioRouteRequirements.IsPlaybackCandidate(isPhysical, isPhysical ? WindowsAudioRouteFactory.ReadMixFormat(device) : null);
             }
             catch (Exception)
             {

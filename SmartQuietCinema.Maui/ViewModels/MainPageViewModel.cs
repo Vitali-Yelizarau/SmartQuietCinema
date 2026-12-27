@@ -388,6 +388,7 @@ namespace SmartQuietCinema.Maui.ViewModels
                     AudioProcessingFailure.VirtualEndpointMissing => nameof(AppResources.ProcessingNoVirtualDevice),
                     AudioProcessingFailure.MultipleVirtualEndpoints => nameof(AppResources.ProcessingMultipleVirtualDevices),
                     AudioProcessingFailure.InvalidOutput => nameof(AppResources.ProcessingInvalidOutput),
+                    AudioProcessingFailure.OutputFailed => nameof(AppResources.ProcessingOutputError),
                     AudioProcessingFailure.StartFailed => nameof(AppResources.ProcessingStartError),
                     AudioProcessingFailure.RouteFailed => nameof(AppResources.ProcessingRouteError),
                     AudioProcessingFailure.StopFailed => nameof(AppResources.ProcessingStopError),

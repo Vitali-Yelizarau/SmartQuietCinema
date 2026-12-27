@@ -11,7 +11,11 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <summary>An active render endpoint with verified HDA, USB, or Bluetooth hardware ancestry.</summary>
         AnyPhysicalEndpoint,
 
-        /// <summary>Laboratory only: additionally require a positively identified High Definition Audio codec in the endpoint's PnP ancestry.</summary>
+        /// <summary>
+        /// Laboratory only: require a positively identified High Definition Audio codec in the endpoint's PnP ancestry and an endpoint mix
+        /// format equal to <see cref="AudioStreamFormat.RouteFormat"/>. The laboratory measurements compare recorded output frames with
+        /// the route frames, which is valid only when Windows does not convert between them.
+        /// </summary>
         RequireHdaCodec,
     }
 
@@ -25,8 +29,10 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     /// <item>Both IDs must resolve to active render endpoints.</item>
     /// <item>The capture endpoint must have the SmartQuietCinema virtual adapter hardware ID in its PnP ancestry. Unresolved ancestry fails closed.</item>
     /// <item>The playback endpoint must have positive hardware identity for the selected playback policy.</item>
-    /// <item>Both shared mix formats must equal <see cref="AudioStreamFormat.RouteFormat"/>; nothing is converted.</item>
+    /// <item>The virtual endpoint's shared mix format must equal <see cref="AudioStreamFormat.RouteFormat"/>; captured audio is not converted.</item>
     /// </list>
+    /// The application playback stream always uses <see cref="AudioStreamFormat.RouteFormat"/>. The Windows audio engine converts it to
+    /// the mix format of the physical output, so that format is checked only by the laboratory policy.
     /// Devices are identified by hardware ancestry and opaque IDs, never by friendly names, and no endpoint ID is hardcoded.
     /// </remarks>
     public static class WindowsAudioRouteFactory
@@ -40,7 +46,8 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <returns>A session that owns both opened streams; the caller must dispose it.</returns>
         /// <exception cref="ArgumentException">Thrown when the IDs are empty or identical.</exception>
         /// <exception cref="InvalidOperationException">Thrown when an endpoint is inactive, not a render endpoint, or has the wrong identity.</exception>
-        /// <exception cref="NotSupportedException">Thrown when a shared mix format is not the route format.</exception>
+        /// <exception cref="NotSupportedException">Thrown when the virtual endpoint, or the output under the laboratory policy, does not use the route format.</exception>
+        /// <exception cref="AudioRoutePlaybackException">Thrown when Windows cannot open the output.</exception>
         public static AudioRouteSession CreateSession(string captureEndpointId, string playbackEndpointId, WindowsRoutePlaybackPolicy playbackPolicy = WindowsRoutePlaybackPolicy.AnyPhysicalEndpoint, AudioRouteBufferOptions? options = null, AudioRouteTelemetry? telemetry = null)
         {
             AudioRouteRequirements.ValidateEndpointPair(captureEndpointId, playbackEndpointId);
@@ -67,15 +74,14 @@ namespace SmartQuietCinema.Platform.Windows.Routing
                 };
                 if (!playbackVerified) throw new InvalidOperationException($"The playback endpoint could not be verified. {diagnostic}");
 
-                AudioStreamFormat captureMix = ReadMixFormat(captureDevice);
-                AudioStreamFormat playbackMix = ReadMixFormat(playbackDevice);
-                AudioRouteRequirements.EnsureSupportedFormats(captureMix, playbackMix);
+                AudioRouteRequirements.EnsureSupportedFormats(ReadMixFormat(captureDevice), AudioStreamFormat.RouteFormat);
+                if (playbackPolicy == WindowsRoutePlaybackPolicy.RequireHdaCodec) AudioRouteRequirements.EnsureSupportedFormats(AudioStreamFormat.RouteFormat, ReadMixFormat(playbackDevice));
 
                 capture = new WasapiRouteCapture(captureDevice, telemetry);
                 captureDevice = null;
-                playback = new WasapiRoutePlayback(playbackDevice, playbackMix, telemetry);
+                playback = new WasapiRoutePlayback(playbackDevice, telemetry);
                 playbackDevice = null;
-                // The loopback stream format must still equal the mix format read above.
+                // The loopback stream must still have the format read above, and the application playback stream always has it.
                 AudioRouteRequirements.EnsureSupportedFormats(capture.Format, playback.Format);
 
                 options ??= AudioRouteBufferOptions.ForSampleRate(AudioStreamFormat.RouteFormat.SampleRate);

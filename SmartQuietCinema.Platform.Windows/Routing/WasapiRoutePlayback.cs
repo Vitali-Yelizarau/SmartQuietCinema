@@ -14,6 +14,12 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     /// returns the full requested length, because a short read would end NAudio playback. A player failure, including device
     /// invalidation, is forwarded once to the failure handler unless a stop was already requested. Returning a buffer to NAudio
     /// means it was submitted to WASAPI, not that the device presented it.
+    /// <para>
+    /// The application stream always has the internal route format. In standard shared mode NAudio 3.3.0 initializes the client with
+    /// that format and the <c>AUTOCONVERTPCM</c> and <c>SRC_DEFAULT_QUALITY</c> flags, so the Windows audio engine converts the sample
+    /// rate and channel count to the endpoint mix format. All frame counts here, including the endpoint buffer size, are route frames.
+    /// Low-latency and exclusive modes do not resample and must not be enabled for this stream.
+    /// </para>
     /// </remarks>
     public sealed class WasapiRoutePlayback : IAudioRoutePlayback
     {
@@ -38,20 +44,21 @@ namespace SmartQuietCinema.Platform.Windows.Routing
 
         /// <summary>Builds, but does not start, a player for an already verified render endpoint.</summary>
         /// <param name="device">The playback endpoint; ownership transfers to this instance.</param>
-        /// <param name="mixFormat">The endpoint's shared mix format, which the route must match exactly.</param>
         /// <param name="telemetry">Opt-in recorder for render requests, derived buffer capacity and padding, or null.</param>
-        internal WasapiRoutePlayback(MMDevice device, AudioStreamFormat mixFormat, AudioRouteTelemetry? telemetry = null)
+        /// <exception cref="AudioRoutePlaybackException">Thrown when Windows cannot create an audio client for the endpoint.</exception>
+        internal WasapiRoutePlayback(MMDevice device, AudioRouteTelemetry? telemetry = null)
         {
             _device = device ?? throw new ArgumentNullException(nameof(device));
             _telemetry = telemetry;
-            Format = mixFormat;
-            _player = new WasapiPlayerBuilder().WithDevice(device).WithSharedMode().WithEventSync().WithLatency(PlaybackLatencyMilliseconds).Build();
+            try { _player = new WasapiPlayerBuilder().WithDevice(device).WithSharedMode().WithEventSync().WithLatency(PlaybackLatencyMilliseconds).Build(); }
+            catch (Exception exception) { throw new AudioRoutePlaybackException(exception); }
         }
 
         /// <inheritdoc />
-        public AudioStreamFormat Format { get; }
+        public AudioStreamFormat Format => AudioStreamFormat.RouteFormat;
 
         /// <inheritdoc />
+        /// <exception cref="AudioRoutePlaybackException">Thrown when the endpoint does not accept or start the stream.</exception>
         public void Start(AudioRenderCallback fill, Action<Exception> onFailure)
         {
             ArgumentNullException.ThrowIfNull(fill);
@@ -66,7 +73,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             _gate.Open();
             try
             {
-                _player.Init(new RenderProvider(this, Format.SampleRate, Format.Channels));
+                _player.Init(new RouteRenderProvider(Fill));
                 if (_telemetry is not null)
                 {
                     // Recorded before Play starts the render thread, which then owns the derivation state.
@@ -75,12 +82,12 @@ namespace SmartQuietCinema.Platform.Windows.Routing
                 }
                 _player.Play();
             }
-            catch
+            catch (Exception exception)
             {
                 Interlocked.Exchange(ref _stopRequested, 1);
                 _player.PlaybackStopped -= OnPlaybackStopped;
                 _gate.CloseAsync().GetAwaiter().GetResult();
-                throw;
+                throw new AudioRoutePlaybackException(exception);
             }
         }
 
@@ -183,22 +190,6 @@ namespace SmartQuietCinema.Platform.Windows.Routing
                     _onFailure?.Invoke(args.Exception ?? new InvalidOperationException("WASAPI playback ended unexpectedly."));
             }
             finally { _gate.Exit(); }
-        }
-
-        /// <summary>Adapts the player's pull model to the session's render callback in IEEE float frames.</summary>
-        /// <param name="owner">The playback stream that forwards reads.</param>
-        /// <param name="sampleRate">Frames per second.</param>
-        /// <param name="channels">Interleaved channels.</param>
-        private sealed class RenderProvider(WasapiRoutePlayback owner, int sampleRate, int channels) : WaveProvider32(sampleRate, channels)
-        {
-            /// <summary>Fills the complete request; a short read would make NAudio treat the source as ended.</summary>
-            /// <param name="buffer">The requested float samples.</param>
-            /// <returns>The full requested sample count.</returns>
-            public override int Read(Span<float> buffer)
-            {
-                owner.Fill(buffer);
-                return buffer.Length;
-            }
         }
     }
 }

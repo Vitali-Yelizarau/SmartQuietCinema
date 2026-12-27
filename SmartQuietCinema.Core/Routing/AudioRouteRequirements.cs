@@ -21,14 +21,23 @@ namespace SmartQuietCinema.Core.Routing
             if (string.Equals(captureEndpointId, playbackEndpointId, StringComparison.OrdinalIgnoreCase)) throw new ArgumentException("Capture and playback endpoints must be distinct.");
         }
 
-        /// <summary>Checks whether a stream can be forwarded by the first route without any format conversion.</summary>
-        /// <param name="format">The endpoint's shared mix format.</param>
+        /// <summary>
+        /// Checks whether an output can be offered for playback. Its sample rate and channel count do not matter, because the platform
+        /// audio engine converts the application stream to the output's mix format.
+        /// </summary>
+        /// <param name="isPhysicalHardware">Whether the output was verified as physical hardware. This excludes the virtual endpoint and thereby a feedback route.</param>
+        /// <param name="mixFormat">The output's shared mix format, or null when it could not be read.</param>
+        /// <returns>Whether the output can be selected. Only starting playback proves that the device accepts the stream.</returns>
+        public static bool IsPlaybackCandidate(bool isPhysicalHardware, AudioStreamFormat? mixFormat) => isPhysicalHardware && mixFormat is { SampleRate: > 0, Channels: > 0 };
+
+        /// <summary>Checks whether a stream has the internal route format, so no conversion is needed.</summary>
+        /// <param name="format">A stream format, or an endpoint's shared mix format.</param>
         /// <returns>Whether the format equals <see cref="AudioStreamFormat.RouteFormat"/>.</returns>
         public static bool IsSupportedFormat(AudioStreamFormat format) => format == AudioStreamFormat.RouteFormat;
 
-        /// <summary>Throws when either endpoint format differs from the supported route format.</summary>
+        /// <summary>Throws when the capture stream or the application playback stream does not have the internal route format.</summary>
         /// <param name="captureFormat">The capture stream format.</param>
-        /// <param name="playbackFormat">The playback stream format.</param>
+        /// <param name="playbackFormat">The application playback stream format, not the output's mix format.</param>
         /// <exception cref="NotSupportedException">Thrown when a format would require conversion.</exception>
         public static void EnsureSupportedFormats(AudioStreamFormat captureFormat, AudioStreamFormat playbackFormat)
         {

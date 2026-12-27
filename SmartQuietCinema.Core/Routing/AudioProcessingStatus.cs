@@ -25,8 +25,11 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>Several endpoints match the virtual adapter, so the capture source is ambiguous.</summary>
         MultipleVirtualEndpoints,
 
-        /// <summary>The selected output is missing, inactive, not verified physical hardware, or does not use the route format.</summary>
+        /// <summary>The selected output is missing, inactive, or not verified physical hardware.</summary>
         InvalidOutput,
+
+        /// <summary>The selected output was valid, but the platform could not open or start playback on it.</summary>
+        OutputFailed,
 
         /// <summary>The endpoints were valid, but the session could not be created or started.</summary>
         StartFailed,

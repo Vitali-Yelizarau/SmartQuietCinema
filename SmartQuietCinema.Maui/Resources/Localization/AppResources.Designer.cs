@@ -196,7 +196,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Select a physical output device (HDA, USB or Bluetooth) that uses 48 kHz stereo.
+        ///   Looks up a localized string similar to Select a physical output device (HDA, USB or Bluetooth).
         /// </summary>
         public static string ProcessingInvalidOutput {
             get {
@@ -228,6 +228,15 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string ProcessingOff {
             get {
                 return ResourceManager.GetString("ProcessingOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected device could not play the processed audio. Select another output device. Details: {0}.
+        /// </summary>
+        public static string ProcessingOutputError {
+            get {
+                return ResourceManager.GetString("ProcessingOutputError", resourceCulture);
             }
         }
         

@@ -163,7 +163,7 @@
     <value>Nivel de compresión</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
-    <value>Seleccione un dispositivo de salida físico (HDA, USB o Bluetooth) configurado a 48 kHz estéreo.</value>
+    <value>Seleccione un dispositivo de salida físico (HDA, USB o Bluetooth).</value>
   </data>
   <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
     <value>Se encontraron varios dispositivos virtuales SmartQuietCinema. El procesamiento de audio necesita exactamente uno.</value>
@@ -173,6 +173,9 @@
   </data>
   <data name="ProcessingOff" xml:space="preserve">
     <value>El procesamiento de audio está desactivado</value>
+  </data>
+  <data name="ProcessingOutputError" xml:space="preserve">
+    <value>El dispositivo seleccionado no pudo reproducir el audio procesado. Seleccione otro dispositivo de salida. Detalles: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>El procesamiento de audio se detuvo por un error: {0}</value>

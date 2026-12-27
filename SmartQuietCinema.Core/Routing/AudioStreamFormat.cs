@@ -21,11 +21,11 @@ namespace SmartQuietCinema.Core.Routing
         private const int RouteSampleRateHz = 48000;
 
         /// <summary>
-        /// Gets the only format accepted by the first routing milestone: 48 kHz interleaved stereo IEEE float32 in left/right order.
+        /// Gets the internal route format: 48 kHz interleaved stereo IEEE float32 in left/right order.
         /// </summary>
         /// <remarks>
-        /// Both endpoints must already use this shared mix format, so the route forwards samples without resampling,
-        /// channel remapping, or sample-type conversion. Other formats are rejected instead of being converted silently.
+        /// Capture, DSP, FIFO, and the application playback stream all use this format, so the route itself converts nothing and rejects
+        /// other formats. The physical output's shared mix format is separate: the platform audio engine converts to it after the route.
         /// </remarks>
         public static AudioStreamFormat RouteFormat { get; } = new(RouteSampleRateHz, StereoChannels, Float32Bits, Float32Bits, StereoChannels * sizeof(float), true, FrontLeftRightMask);
 

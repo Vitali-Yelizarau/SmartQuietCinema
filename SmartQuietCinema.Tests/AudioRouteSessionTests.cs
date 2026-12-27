@@ -262,16 +262,23 @@ public sealed class AudioRouteSessionTests
         await other.DisposeAsync();
     }
 
-    /// <summary>Unsupported formats are rejected before any stream starts instead of being converted.</summary>
+    /// <summary>
+    /// A capture stream or an application playback stream outside the route format is rejected before any stream starts.
+    /// Prevents a relaxed output mix format from relaxing the internal 48 kHz stereo float32 format.
+    /// </summary>
     [Theory]
-    [InlineData(44100, 2, true)]
-    [InlineData(48000, 6, true)]
-    [InlineData(48000, 2, false)]
-    public async Task RejectsUnsupportedFormatsBeforeStarting(int sampleRate, int channels, bool isFloat)
+    [InlineData(44100, 2, true, true)]
+    [InlineData(48000, 6, true, true)]
+    [InlineData(48000, 2, false, true)]
+    [InlineData(44100, 2, true, false)]
+    [InlineData(96000, 2, true, false)]
+    [InlineData(48000, 6, true, false)]
+    [InlineData(48000, 2, false, false)]
+    public async Task RejectsUnsupportedFormatsBeforeStarting(int sampleRate, int channels, bool isFloat, bool onCapture)
     {
         var format = new AudioStreamFormat(sampleRate, channels, 32, 32, channels * sizeof(float), isFloat, channels == 2 ? AudioStreamFormat.FrontLeftRightMask : 0x3Fu);
-        var capture = new ManualCapture();
-        var playback = new ManualPlayback(format);
+        var capture = new ManualCapture(onCapture ? format : null);
+        var playback = new ManualPlayback(onCapture ? null : format);
         await using var session = new AudioRouteSession(capture, playback, new DoublingProcessor(), SmallOptions);
         await Assert.ThrowsAsync<NotSupportedException>(() => session.StartAsync());
         Assert.False(capture.Started || playback.Started);

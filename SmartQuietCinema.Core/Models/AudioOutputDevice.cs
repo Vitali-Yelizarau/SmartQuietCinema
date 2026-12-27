@@ -14,8 +14,8 @@ namespace SmartQuietCinema.Core.Models
     /// for display in the user interface.
     /// </param>
     /// <param name="IsRouteTarget">
-    /// Whether processed audio can be played on the device: verified physical
-    /// hardware whose shared mix format equals the route format.
+    /// Whether the device can be selected for processed audio: verified physical
+    /// hardware with any shared mix format. Starting playback can still fail.
     /// </param>
     public sealed record AudioOutputDevice(string Id, string Name, bool IsRouteTarget = false);
 }
