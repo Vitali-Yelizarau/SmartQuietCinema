@@ -3,6 +3,8 @@ using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Platform.Windows.Devices;
 using SmartQuietCinema.Maui.ViewModels;
 using SmartQuietCinema.Platform.Windows.Capture;
+using SmartQuietCinema.Core.Routing;
+using SmartQuietCinema.Platform.Windows.Routing;
 #endif
 
 using Microsoft.Extensions.Logging;
@@ -24,8 +26,12 @@ namespace SmartQuietCinema.Maui
             // Register the Windows-specific audio output device provider.
             builder.Services.AddSingleton<IAudioOutputDeviceProvider, WindowsAudioDeviceEnumerator>();
 
-            // Register the main page ViewModel.
-            builder.Services.AddTransient<MainPageViewModel>();
+            // Register the production audio route and the controller behind the processing toggle.
+            builder.Services.AddSingleton<IAudioRouteSessionFactory, WindowsAudioRouteSessionFactory>();
+            builder.Services.AddSingleton<AudioProcessingController>();
+
+            // Register the main page ViewModel. The window shutdown handler must reach the instance that owns the audio sessions.
+            builder.Services.AddSingleton<MainPageViewModel>();
 
             // Register the main application page.
             builder.Services.AddTransient<MainPage>();

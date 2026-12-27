@@ -51,6 +51,7 @@
                 ItemDisplayBinding="{Binding Name, x:DataType=models:AudioOutputDevice}"
                 SelectedItem="{Binding SelectedOutputDevice}"
                 SelectedIndexChanged="OnAudioOutputDeviceChanged"
+                IsEnabled="{Binding CanSelectOutputDevice}"
                 HorizontalOptions="Fill" />
 
             <!-- Audio capture diagnostic controls -->
@@ -100,10 +101,16 @@
 
                 <Switch
                     Grid.Column="1"
-                    IsToggled="False"
+                    IsToggled="{Binding IsProcessingEnabled}"
+                    IsEnabled="{Binding CanToggleProcessing}"
                     VerticalOptions="Center" />
 
             </Grid>
+
+            <!-- Audio processing state and errors -->
+            <Label
+                Text="{Binding ProcessingStatusText}"
+                FontSize="14" />
 
             <!-- Apply settings and language selection -->
             <Grid

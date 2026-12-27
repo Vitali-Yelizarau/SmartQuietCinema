@@ -32,9 +32,58 @@ namespace SmartQuietCinema.Maui
 
             window.MinimumHeight = minimumHeight;
             window.MaximumHeight = maximumHeight;
+
+            window.HandlerChanged += OnWindowHandlerChanged;
 #endif
 
             return window;
         }
+
+#if WINDOWS
+        /// <summary>
+        /// Longest time closing the window waits for the audio devices, so a device that does not respond cannot keep the application open.
+        /// </summary>
+        private static readonly TimeSpan AudioShutdownTimeout = TimeSpan.FromSeconds(5);
+
+        private bool _isClosing;
+
+        /// <summary>Subscribes to the native close request as soon as the native window exists.</summary>
+        /// <param name="sender">The MAUI window.</param>
+        /// <param name="e">Event arguments.</param>
+        private void OnWindowHandlerChanged(object? sender, EventArgs e)
+        {
+            if ((sender as Window)?.Handler?.PlatformView is Microsoft.UI.Xaml.Window nativeWindow)
+                nativeWindow.AppWindow.Closing += (_, args) => OnNativeWindowClosing(nativeWindow, args);
+        }
+
+        /// <summary>
+        /// Postpones closing until the audio sessions are released, then closes the window. The UI thread stays responsive meanwhile.
+        /// </summary>
+        /// <param name="nativeWindow">The window being closed.</param>
+        /// <param name="args">The close request, which is canceled while audio is being released.</param>
+        /// <remarks>
+        /// Page events cannot be awaited during shutdown, so the process could end before they finish. Closing the window from code
+        /// does not raise this event again; the flag also covers repeated close requests from the user.
+        /// </remarks>
+        private async void OnNativeWindowClosing(Microsoft.UI.Xaml.Window nativeWindow, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
+        {
+            args.Cancel = true;
+            if (_isClosing) return;
+            _isClosing = true;
+
+            try
+            {
+                var viewModel = IPlatformApplication.Current?.Services.GetService<ViewModels.MainPageViewModel>();
+                if (viewModel is not null) await viewModel.ShutdownAsync().WaitAsync(AudioShutdownTimeout);
+            }
+            catch (Exception exception)
+            {
+                // The application is closing: Windows releases the streams with the process, so an error must not keep the window open.
+                System.Diagnostics.Debug.WriteLine($"[SmartQuietCinema] Audio shutdown failed: {exception}");
+            }
+
+            nativeWindow.Close();
+        }
+#endif
     }
 }

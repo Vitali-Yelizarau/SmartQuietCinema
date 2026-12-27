@@ -162,6 +162,36 @@
   <data name="CompressionLevel" xml:space="preserve">
     <value>Nivel de compresión</value>
   </data>
+  <data name="ProcessingInvalidOutput" xml:space="preserve">
+    <value>Seleccione un dispositivo de salida físico (HDA, USB o Bluetooth) configurado a 48 kHz estéreo.</value>
+  </data>
+  <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
+    <value>Se encontraron varios dispositivos virtuales SmartQuietCinema. El procesamiento de audio necesita exactamente uno.</value>
+  </data>
+  <data name="ProcessingNoVirtualDevice" xml:space="preserve">
+    <value>No se encontró el dispositivo de audio virtual SmartQuietCinema. El procesamiento de audio no está disponible.</value>
+  </data>
+  <data name="ProcessingOff" xml:space="preserve">
+    <value>El procesamiento de audio está desactivado</value>
+  </data>
+  <data name="ProcessingRouteError" xml:space="preserve">
+    <value>El procesamiento de audio se detuvo por un error: {0}</value>
+  </data>
+  <data name="ProcessingRunning" xml:space="preserve">
+    <value>El procesamiento de audio está activado. Salida: {0}</value>
+  </data>
+  <data name="ProcessingStartError" xml:space="preserve">
+    <value>No se pudo iniciar el procesamiento de audio: {0}</value>
+  </data>
+  <data name="ProcessingStarting" xml:space="preserve">
+    <value>Iniciando el procesamiento de audio...</value>
+  </data>
+  <data name="ProcessingStopError" xml:space="preserve">
+    <value>El procesamiento de audio está desactivado, pero un dispositivo de audio no se liberó correctamente: {0}</value>
+  </data>
+  <data name="ProcessingStopping" xml:space="preserve">
+    <value>Deteniendo el procesamiento de audio...</value>
+  </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Seleccionar dispositivo de audio</value>
   </data>

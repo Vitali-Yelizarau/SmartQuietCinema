@@ -13,5 +13,9 @@ namespace SmartQuietCinema.Core.Models
     /// A human-readable device name intended
     /// for display in the user interface.
     /// </param>
-    public sealed record AudioOutputDevice(string Id, string Name);
+    /// <param name="IsRouteTarget">
+    /// Whether processed audio can be played on the device: verified physical
+    /// hardware whose shared mix format equals the route format.
+    /// </param>
+    public sealed record AudioOutputDevice(string Id, string Name, bool IsRouteTarget = false);
 }

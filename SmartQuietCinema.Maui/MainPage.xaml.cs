@@ -44,19 +44,23 @@ namespace SmartQuietCinema.Maui
         /// <summary>
         /// Loads output devices and starts refreshing capture statistics.
         /// </summary>
-        protected override void OnAppearing()
+        protected override async void OnAppearing()
         {
             base.OnAppearing();
 
             _viewModel.SubscribeToLanguageChanges();
-            _viewModel.LoadOutputDevices();
             _statisticsTimer.Start();
+            await _viewModel.LoadOutputDevicesAsync();
         }
 
         /// <summary>
         /// Stops the statistics timer and the active capture session
         /// when the page disappears.
         /// </summary>
+        /// <remarks>
+        /// Nothing awaits this handler, so application shutdown does not rely on it:
+        /// closing the window awaits <see cref="MainPageViewModel.ShutdownAsync"/>.
+        /// </remarks>
         protected override async void OnDisappearing()
         {
             _viewModel.UnsubscribeFromLanguageChanges();

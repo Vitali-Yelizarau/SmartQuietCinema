@@ -7,14 +7,15 @@ using SmartQuietCinema.Maui.Resources.Localization;
 using SmartQuietCinema.Maui.Services;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
+using SmartQuietCinema.Core.Routing;
 
 namespace SmartQuietCinema.Maui.ViewModels
 {
     /// <summary>
-    /// Provides audio output device selection, capture controls,
-    /// and diagnostic information for the main application page.
+    /// Provides audio output device selection, the audio processing toggle,
+    /// capture controls, and diagnostic information for the main application page.
     /// </summary>
-    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioCaptureSessionFactory captureFactory, LocalizationService localization) 
+    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, LocalizationService localization)
         : INotifyPropertyChanged
     {
         /// <summary>
@@ -53,6 +54,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         public LocalizationService Localization { get; } = localization ?? throw new ArgumentNullException(nameof(localization));
         private readonly IAudioOutputDeviceProvider _deviceProvider = deviceProvider ?? throw new ArgumentNullException(nameof(deviceProvider));
         private readonly IAudioCaptureSessionFactory _captureFactory = captureFactory ?? throw new ArgumentNullException(nameof(captureFactory));
+        private readonly AudioProcessingController _processingController = processingController ?? throw new ArgumentNullException(nameof(processingController));
 
 
         private bool _isLanguageMenuOpen;
@@ -108,6 +110,27 @@ namespace SmartQuietCinema.Maui.ViewModels
 
         private bool _isBusy;
         private long _capturedBytes;
+
+        /// <summary>
+        /// Processing state shown by the UI. It is set to Starting or Stopping as soon as the
+        /// toggle changes, before the controller reports it, so a second click finds it disabled.
+        /// </summary>
+        private AudioProcessingStatus _processingStatus = new(AudioProcessingState.Off);
+
+        /// <summary>
+        /// Virtual endpoint problem found by the last device refresh, or null.
+        /// </summary>
+        private AudioProcessingFailure? _virtualEndpointProblem;
+
+        /// <summary>
+        /// Name of the output used by the current processing activation.
+        /// </summary>
+        private string _processingOutputName = string.Empty;
+
+        /// <summary>
+        /// Indicates whether the ViewModel is subscribed to processing status changes.
+        /// </summary>
+        private bool _isProcessingSubscribed;
 
         /// <summary>
         /// Indicates whether the ViewModel is subscribed
@@ -194,6 +217,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             if (e.PropertyName != nameof(LocalizationService.Culture)) return;
 
             OnPropertyChanged(nameof(CaptureStatus));
+            OnPropertyChanged(nameof(ProcessingStatusText));
             OnPropertyChanged(nameof(ActiveCaptureSourceText));
             OnPropertyChanged(nameof(CapturedBytesText));
             OnPropertyChanged(nameof(SelectedLanguageCode));
@@ -207,6 +231,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         private void RefreshLocalizedDiagnostics()
         {
             OnPropertyChanged(nameof(CaptureStatus));
+            OnPropertyChanged(nameof(ProcessingStatusText));
             OnPropertyChanged(nameof(CapturedBytesText));
         }
 
@@ -274,21 +299,191 @@ namespace SmartQuietCinema.Maui.ViewModels
 
 
         /// <summary>
-        /// Refreshes the list of available audio output devices.
-        /// Must be called from the UI thread.
+        /// Refreshes the list of available audio output devices, keeps the selection when its device
+        /// is still present, and otherwise selects the preferred output for audio processing.
+        /// Must be called from the UI thread; the devices are queried on a background thread.
         /// </summary>
-        public void LoadOutputDevices()
+        /// <returns>
+        /// A task that completes when the list is current.
+        /// </returns>
+        /// <remarks>
+        /// The list stays unchanged while a capture or processing session uses the selected device.
+        /// </remarks>
+        public async Task LoadOutputDevicesAsync()
         {
-            var devices = _deviceProvider.GetActiveOutputDevices();
+            SubscribeToProcessingChanges();
 
-            OutputDevices.Clear();
+            AudioEndpointSnapshot endpoints;
 
-            foreach (var device in devices)
+            try
             {
-                OutputDevices.Add(device);
+                endpoints = await Task.Run(_deviceProvider.GetActiveEndpoints);
+            }
+            catch (Exception ex)
+            {
+                ApplyProcessingStatus(new(AudioProcessingState.Off, AudioProcessingFailure.StartFailed, ex));
+                return;
             }
 
-            SelectedOutputDevice = null;
+            if (_isBusy || _captureSession is not null || _processingStatus.State != AudioProcessingState.Off) return;
+
+            string? selectedId = SelectedOutputDevice?.Id;
+
+            if (!OutputDevices.SequenceEqual(endpoints.OutputDevices))
+            {
+                // Clearing the list also clears the picker selection.
+                OutputDevices.Clear();
+                foreach (var device in endpoints.OutputDevices) OutputDevices.Add(device);
+            }
+
+            SelectedOutputDevice = OutputDevices.FirstOrDefault(device => device.Id == selectedId) ?? endpoints.FindPreferredOutput();
+
+            _virtualEndpointProblem = endpoints.VirtualEndpointProblem;
+            OnPropertyChanged(nameof(ProcessingStatusText));
+        }
+
+
+        /// <summary>
+        /// Gets or sets whether audio processing is requested. Setting it starts or stops the production
+        /// audio route; it returns to false when the start fails or a running route ends by itself.
+        /// </summary>
+        public bool IsProcessingEnabled
+        {
+            get => _processingStatus.State is AudioProcessingState.Starting or AudioProcessingState.Running;
+            set
+            {
+                if (IsProcessingEnabled == value || !CanToggleProcessing) return;
+
+                _ = value ? StartProcessingAsync() : StopProcessingAsync();
+            }
+        }
+
+        /// <summary>
+        /// Gets whether the processing toggle accepts input: an output is selected, no transition
+        /// is in progress, and no diagnostic capture uses the audio devices.
+        /// </summary>
+        public bool CanToggleProcessing => _processingStatus.State switch
+        {
+            AudioProcessingState.Off => !_isBusy && _captureSession is null && SelectedOutputDevice is not null,
+            AudioProcessingState.Running => true,
+            _ => false,
+        };
+
+        /// <summary>
+        /// Gets whether the output device can be changed. The output of an active route is fixed.
+        /// </summary>
+        public bool CanSelectOutputDevice => _processingStatus.State == AudioProcessingState.Off;
+
+        /// <summary>
+        /// Gets the processing state or the reason processing is off, in the selected UI language.
+        /// </summary>
+        public string ProcessingStatusText
+        {
+            get
+            {
+                AudioProcessingFailure? failure = _processingStatus.Failure ?? (_processingStatus.State == AudioProcessingState.Off ? _virtualEndpointProblem : null);
+
+                string key = failure switch
+                {
+                    AudioProcessingFailure.VirtualEndpointMissing => nameof(AppResources.ProcessingNoVirtualDevice),
+                    AudioProcessingFailure.MultipleVirtualEndpoints => nameof(AppResources.ProcessingMultipleVirtualDevices),
+                    AudioProcessingFailure.InvalidOutput => nameof(AppResources.ProcessingInvalidOutput),
+                    AudioProcessingFailure.StartFailed => nameof(AppResources.ProcessingStartError),
+                    AudioProcessingFailure.RouteFailed => nameof(AppResources.ProcessingRouteError),
+                    AudioProcessingFailure.StopFailed => nameof(AppResources.ProcessingStopError),
+                    _ => _processingStatus.State switch
+                    {
+                        AudioProcessingState.Starting => nameof(AppResources.ProcessingStarting),
+                        AudioProcessingState.Running => nameof(AppResources.ProcessingRunning),
+                        AudioProcessingState.Stopping => nameof(AppResources.ProcessingStopping),
+                        _ => nameof(AppResources.ProcessingOff),
+                    },
+                };
+
+                object? argument = failure is null ? _processingOutputName : _processingStatus.Error?.Message;
+
+                return string.Format(Localization.Culture, Localization[key], argument);
+            }
+        }
+
+        /// <summary>
+        /// Starts the production audio route into the selected output device.
+        /// Must be called from the UI thread.
+        /// </summary>
+        /// <returns>
+        /// A task that completes when the route runs or its failure is displayed.
+        /// </returns>
+        private async Task StartProcessingAsync()
+        {
+            AudioOutputDevice output = SelectedOutputDevice!;
+
+            _processingOutputName = output.Name;
+            ApplyProcessingStatus(new(AudioProcessingState.Starting));
+
+            await _processingController.StartAsync(output.Id);
+
+            ApplyProcessingStatus(_processingController.Status);
+
+            // The failure can mean that the devices changed since the list was loaded.
+            if (_processingStatus.Failure is not null) await LoadOutputDevicesAsync();
+        }
+
+        /// <summary>
+        /// Stops the production audio route. Must be called from the UI thread.
+        /// </summary>
+        /// <returns>
+        /// A task that completes when the audio devices are released.
+        /// </returns>
+        private async Task StopProcessingAsync()
+        {
+            ApplyProcessingStatus(new(AudioProcessingState.Stopping));
+
+            await _processingController.StopAsync();
+
+            ApplyProcessingStatus(_processingController.Status);
+        }
+
+        /// <summary>
+        /// Releases the diagnostic capture and the audio route before the application exits.
+        /// Later activations have no effect.
+        /// </summary>
+        /// <returns>
+        /// A task that completes when no audio session remains.
+        /// </returns>
+        public async Task ShutdownAsync()
+        {
+            await Task.WhenAll(StopCaptureAsync(), _processingController.DisposeAsync().AsTask());
+        }
+
+        /// <summary>
+        /// Subscribes once to controller status changes, so a route that ends by itself turns the toggle off.
+        /// Both objects live as long as the application, so the subscription is not removed.
+        /// </summary>
+        private void SubscribeToProcessingChanges()
+        {
+            if (_isProcessingSubscribed) return;
+
+            // The controller raises the event on a background thread. The current status is read on the UI
+            // thread, so delayed notifications cannot restore an older state.
+            _processingController.StatusChanged += () => MainThread.BeginInvokeOnMainThread(() => ApplyProcessingStatus(_processingController.Status));
+            _isProcessingSubscribed = true;
+        }
+
+        /// <summary>
+        /// Stores the displayed processing status and refreshes everything that depends on it.
+        /// Must be called from the UI thread.
+        /// </summary>
+        /// <param name="status">
+        /// The status to display.
+        /// </param>
+        private void ApplyProcessingStatus(AudioProcessingStatus status)
+        {
+            _processingStatus = status;
+
+            OnPropertyChanged(nameof(IsProcessingEnabled));
+            OnPropertyChanged(nameof(CanSelectOutputDevice));
+            OnPropertyChanged(nameof(ProcessingStatusText));
+            UpdateCommandStates();
         }
 
 
@@ -414,7 +609,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <summary>
         /// Determines whether audio capture can be started.
         /// </summary>
-        private bool CanStartCapture() => !_isBusy && _captureSession is null && SelectedOutputDevice is not null;
+        private bool CanStartCapture() => !_isBusy && _captureSession is null && SelectedOutputDevice is not null && _processingStatus.State == AudioProcessingState.Off;
 
         /// <summary>
         /// Determines whether the active capture can be stopped.
@@ -422,12 +617,13 @@ namespace SmartQuietCinema.Maui.ViewModels
         private bool CanStopCapture() => !_isBusy && _captureSession is not null;
 
         /// <summary>
-        /// Refreshes the enabled state of capture commands.
+        /// Refreshes the enabled state of capture commands and the processing toggle, which exclude each other.
         /// </summary>
         private void UpdateCommandStates()
         {
             _startCaptureCommand?.ChangeCanExecute();
             _stopCaptureCommand?.ChangeCanExecute();
+            OnPropertyChanged(nameof(CanToggleProcessing));
         }
 
         /// <summary>

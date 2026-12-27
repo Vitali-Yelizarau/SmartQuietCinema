@@ -162,6 +162,36 @@
   <data name="CompressionLevel" xml:space="preserve">
     <value>Уровень компрессии</value>
   </data>
+  <data name="ProcessingInvalidOutput" xml:space="preserve">
+    <value>Выберите физическое устройство вывода (HDA, USB или Bluetooth) с форматом 48 кГц, стерео.</value>
+  </data>
+  <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
+    <value>Найдено несколько виртуальных устройств SmartQuietCinema. Для обработки звука нужно ровно одно.</value>
+  </data>
+  <data name="ProcessingNoVirtualDevice" xml:space="preserve">
+    <value>Виртуальное аудиоустройство SmartQuietCinema не найдено. Обработка звука недоступна.</value>
+  </data>
+  <data name="ProcessingOff" xml:space="preserve">
+    <value>Обработка звука выключена</value>
+  </data>
+  <data name="ProcessingRouteError" xml:space="preserve">
+    <value>Обработка звука остановлена из-за ошибки: {0}</value>
+  </data>
+  <data name="ProcessingRunning" xml:space="preserve">
+    <value>Обработка звука включена. Вывод: {0}</value>
+  </data>
+  <data name="ProcessingStartError" xml:space="preserve">
+    <value>Не удалось запустить обработку звука: {0}</value>
+  </data>
+  <data name="ProcessingStarting" xml:space="preserve">
+    <value>Запуск обработки звука...</value>
+  </data>
+  <data name="ProcessingStopError" xml:space="preserve">
+    <value>Обработка звука выключена, но аудиоустройство освобождено с ошибкой: {0}</value>
+  </data>
+  <data name="ProcessingStopping" xml:space="preserve">
+    <value>Остановка обработки звука...</value>
+  </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Выберите аудиоустройство</value>
   </data>

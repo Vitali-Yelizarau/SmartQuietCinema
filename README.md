@@ -76,7 +76,7 @@ Capture and playback can use independent clocks at the same nominal rate. At a r
 - **First guest run (December 9, 2026, BusyVcpu active): FAIL.** Frame counts were within tolerance and the HDA mix carried the DSP-processed stimulus, but six steady-window underflows inserted silence and three capture discontinuities were flagged. See [the route validation result](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#route-validation-result-december-9-2026). A deterministic shared-mode model (`SharedModeRouteModelTests`) documents the FIFO margin under regular scheduling: prefill minus one period remains after each read. The model does not establish the cause of the guest underflows.
 - **First official PASS (December 27, 2026, BusyVcpu active, 3000 ms HDA warm-up).** No underflows, and no capture discontinuities in the steady window. This is one laboratory run under artificial CPU load; it does not establish repeatability, unloaded operation or production readiness. See [the result](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#route-validation-result-december-27-2026).
 - **Not yet validated:** real device removal, long-run drift, latency, and audible quality.
-- MAUI integration and selection of the playback endpoint in the UI are not implemented.
+- The MAUI application starts and stops the route through `AudioProcessingController` and lets the user select the playback endpoint. It has not been accepted in the guest at this revision.
 
 ### Opt-in route telemetry
 

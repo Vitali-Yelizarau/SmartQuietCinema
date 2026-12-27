@@ -196,6 +196,96 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Select a physical output device (HDA, USB or Bluetooth) that uses 48 kHz stereo.
+        /// </summary>
+        public static string ProcessingInvalidOutput {
+            get {
+                return ResourceManager.GetString("ProcessingInvalidOutput", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Several SmartQuietCinema virtual devices were found. Audio processing needs exactly one.
+        /// </summary>
+        public static string ProcessingMultipleVirtualDevices {
+            get {
+                return ResourceManager.GetString("ProcessingMultipleVirtualDevices", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The SmartQuietCinema virtual audio device was not found. Audio processing is unavailable.
+        /// </summary>
+        public static string ProcessingNoVirtualDevice {
+            get {
+                return ResourceManager.GetString("ProcessingNoVirtualDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is off.
+        /// </summary>
+        public static string ProcessingOff {
+            get {
+                return ResourceManager.GetString("ProcessingOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing stopped because of an error: {0}.
+        /// </summary>
+        public static string ProcessingRouteError {
+            get {
+                return ResourceManager.GetString("ProcessingRouteError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is on. Output: {0}.
+        /// </summary>
+        public static string ProcessingRunning {
+            get {
+                return ResourceManager.GetString("ProcessingRunning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Failed to start audio processing: {0}.
+        /// </summary>
+        public static string ProcessingStartError {
+            get {
+                return ResourceManager.GetString("ProcessingStartError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Starting audio processing...
+        /// </summary>
+        public static string ProcessingStarting {
+            get {
+                return ResourceManager.GetString("ProcessingStarting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is off, but an audio device was not released correctly: {0}.
+        /// </summary>
+        public static string ProcessingStopError {
+            get {
+                return ResourceManager.GetString("ProcessingStopError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stopping audio processing...
+        /// </summary>
+        public static string ProcessingStopping {
+            get {
+                return ResourceManager.GetString("ProcessingStopping", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Select an audio device.
         /// </summary>
         public static string SelectAudioDevice {

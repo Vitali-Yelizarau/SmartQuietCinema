@@ -9,12 +9,12 @@ namespace SmartQuietCinema.Core.Interfaces
     public interface IAudioOutputDeviceProvider
     {
         /// <summary>
-        /// Retrieves all currently active audio output devices.
+        /// Retrieves all currently active render endpoints and separates the
+        /// SmartQuietCinema virtual endpoint from the selectable output devices.
         /// </summary>
         /// <returns>
-        /// A read-only list of available audio output devices.
-        /// Returns an empty list if no active devices are found.
+        /// A snapshot whose lists are empty if no active devices are found.
         /// </returns>
-        IReadOnlyList<AudioOutputDevice> GetActiveOutputDevices();
+        AudioEndpointSnapshot GetActiveEndpoints();
     }
 }

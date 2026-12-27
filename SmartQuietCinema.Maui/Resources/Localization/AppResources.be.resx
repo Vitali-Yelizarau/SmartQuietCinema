@@ -162,6 +162,36 @@
   <data name="CompressionLevel" xml:space="preserve">
     <value>Узровень кампрэсіі</value>
   </data>
+  <data name="ProcessingInvalidOutput" xml:space="preserve">
+    <value>Выберыце фізічную прыладу вываду (HDA, USB або Bluetooth) з фарматам 48 кГц, стэрэа.</value>
+  </data>
+  <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
+    <value>Знойдзена некалькі віртуальных прылад SmartQuietCinema. Для апрацоўкі гуку патрэбна роўна адна.</value>
+  </data>
+  <data name="ProcessingNoVirtualDevice" xml:space="preserve">
+    <value>Віртуальная аўдыяпрылада SmartQuietCinema не знойдзена. Апрацоўка гуку недаступная.</value>
+  </data>
+  <data name="ProcessingOff" xml:space="preserve">
+    <value>Апрацоўка гуку выключана</value>
+  </data>
+  <data name="ProcessingRouteError" xml:space="preserve">
+    <value>Апрацоўка гуку спынена з-за памылкі: {0}</value>
+  </data>
+  <data name="ProcessingRunning" xml:space="preserve">
+    <value>Апрацоўка гуку ўключана. Вывад: {0}</value>
+  </data>
+  <data name="ProcessingStartError" xml:space="preserve">
+    <value>Не атрымалася пачаць апрацоўку гуку: {0}</value>
+  </data>
+  <data name="ProcessingStarting" xml:space="preserve">
+    <value>Пачынаецца апрацоўка гуку...</value>
+  </data>
+  <data name="ProcessingStopError" xml:space="preserve">
+    <value>Апрацоўка гуку выключана, але аўдыяпрылада вызвалена з памылкай: {0}</value>
+  </data>
+  <data name="ProcessingStopping" xml:space="preserve">
+    <value>Спыненне апрацоўкі гуку...</value>
+  </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Выберыце аўдыяпрыладу</value>
   </data>

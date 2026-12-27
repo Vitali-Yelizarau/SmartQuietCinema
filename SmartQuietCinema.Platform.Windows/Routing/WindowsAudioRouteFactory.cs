@@ -113,7 +113,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <summary>Reads the shared mix format through a temporary audio client without initializing a stream.</summary>
         /// <param name="device">The endpoint.</param>
         /// <returns>The mix format as a routing format.</returns>
-        private static AudioStreamFormat ReadMixFormat(MMDevice device)
+        internal static AudioStreamFormat ReadMixFormat(MMDevice device)
         {
             using var client = device.CreateAudioClient();
             return WasapiStreamFormat.ToRouteFormat(client.MixFormat);
