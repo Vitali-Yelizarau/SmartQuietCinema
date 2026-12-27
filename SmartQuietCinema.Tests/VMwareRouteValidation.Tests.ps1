@@ -55,6 +55,32 @@ Assert-Outcome {
     if (((Get-RouteArguments 'src' 'hda' 'C:\out' $true 0) -join ' ') -cne 'route-run src hda 20 --stimulus --verify-output --telemetry --evidence C:\out') { throw 'A zero warm-up changed the route command.' }
     if (((Get-RouteArguments 'src' 'hda' 'C:\out' $true 5000) -join ' ') -cne 'route-run src hda 20 --stimulus --verify-output --telemetry --render-warmup-ms 5000 --evidence C:\out') { throw 'The warm-up route command is wrong.' }
 }
+
+# The summary must hold plain warm-up lines. Get-Content attaches provider objects to each line, and serializing them at the runner's depth never finished in the guest.
+# A shallow depth keeps this check fast even if the defect returns. The lines are the output of the successful December 27, 2026 guest run.
+Assert-Outcome {
+    $jsonDepth = 3
+    $warmupLine = 'RenderWarmup: requested_ms=3000, start_ticks=5518934874, end_ticks=5549148675, silence=157920, captured=0, rendered=0, underflows=0, capture_idle=True'
+    $startupLine = 'RouteStartup: captured=24480, rendered=23520, silence=13440, underflows=0, capture_discontinuities=1'
+    $otherLines = @('Startup priming silence=13440; steady: captured=968160, rendered=968160, underflow events=0, re-prime silence=0, overflow drops=0, capture discontinuities=0, timestamp errors=0',
+        'RouteTelemetry: records=21754, capacity=131072, dropped=0, complete=True, underflows=0, unpublished=0, complete_timelines=0, failed=0', 'PASS: route transport and HDA DSP-reference content.')
+    $assignment = @($ast.FindAll({ param($node) $node -is [Management.Automation.Language.IfStatementAst] -and $node.Extent.Text.Contains('$summary.RenderWarmup =') -and $node.Extent.Text.StartsWith('if ($RenderWarmupMs)') }, $true))
+    if ($assignment.Count -ne 1) { throw 'The warm-up summary statement was not found.' }
+    $capture = Join-Path ([IO.Path]::GetTempPath()) ('sqc-route-warmup-' + [guid]::NewGuid().ToString('N') + '.txt')
+    try {
+        # Current output, output of a Probe without warm-up lines, and a disabled warm-up.
+        foreach ($case in @{ Ms = 3000; Lines = @($warmupLine) + $startupLine + $otherLines; Expected = '["' + $warmupLine + '","' + $startupLine + '"]' },
+            @{ Ms = 3000; Lines = $otherLines; Expected = '[]' }, @{ Ms = 0; Lines = $otherLines; Expected = 'null' }) {
+            [IO.File]::WriteAllLines($capture, [string[]]$case.Lines)
+            $RenderWarmupMs = $case.Ms
+            $route = @{ Lines = @(Get-Content -LiteralPath $capture -Encoding UTF8) }
+            $summary = [ordered]@{ RenderWarmup = $null; TelemetryStatus = Get-TelemetryStatus $route.Lines }
+            . ([scriptblock]::Create($assignment[0].Extent.Text))
+            $json = $summary | ConvertTo-Json -Depth $jsonDepth -Compress
+            if (!$json.StartsWith('{"RenderWarmup":' + $case.Expected + ',"TelemetryStatus":{"Status":"complete",') -or $json.Contains('PSProvider')) { throw 'The warm-up summary is not limited to plain lines.' }
+        }
+    } finally { if (Test-Path -LiteralPath $capture) { [IO.File]::Delete($capture) } }
+}
 Assert-Outcome {
     $complete = Get-TelemetryStatus @('Startup priming silence=1440; steady: captured=1, rendered=1, underflow events=0, re-prime silence=0, overflow drops=0', 'RouteTelemetry: records=1200, capacity=131072, dropped=0, complete=True, underflows=2, unpublished=0, complete_timelines=2, failed=0')
     $truncated = Get-TelemetryStatus @('RouteTelemetry: records=131072, capacity=131072, dropped=55, complete=False, underflows=9, unpublished=0, complete_timelines=0, failed=0')

@@ -295,7 +295,8 @@ try {
     $routeLaunched = $true
     $route = Invoke-RouteChild $probe (Get-RouteArguments $summary.Source $summary.Hda $output $Telemetry.IsPresent $RenderWarmupMs) 'route' $workers
     if ($Telemetry) { $summary.TelemetryStatus = Get-TelemetryStatus $route.Lines "The route child exited with code $($route.ExitCode)." }
-    if ($RenderWarmupMs) { $summary.RenderWarmup = @($route.Lines | Where-Object { $_ -match '^(RenderWarmup|RouteStartup): ' }) }
+    # Get-Content attaches PSDrive and PSProvider to every line. The cast drops them; otherwise ConvertTo-Json expands their object graph without a practical end.
+    if ($RenderWarmupMs) { $summary.RenderWarmup = @($route.Lines | Where-Object { $_ -match '^(RenderWarmup|RouteStartup): ' } | ForEach-Object { [string]$_ }) }
     $summary.Route = @{ ExitCode = $route.ExitCode; Window = $null; WorkerWindowVerified = $false }
     $summary.Route.Window = Get-StreamWindow $route.Lines
     Assert-WorkerWindow $route.Samples $summary.WorkerIds $summary.Route.Window.Start $summary.Route.Window.End $summary.Route.Window.Frequency
