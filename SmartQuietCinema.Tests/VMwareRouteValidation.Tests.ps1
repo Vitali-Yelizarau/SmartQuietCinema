@@ -10,7 +10,7 @@ $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile($source, [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors) { throw ($parseErrors | Out-String) }
 foreach ($definition in $ast.FindAll({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] }, $false)) {
-    if ($definition.Name -in 'Get-StreamWindow', 'Assert-WorkerWindow', 'Assert-WprOff', 'Invoke-RouteChild', 'Get-RouteArguments', 'Get-TelemetryStatus', 'Resolve-TelemetryStatus') { . ([scriptblock]::Create($definition.Extent.Text)) }
+    if ($definition.Name -in 'Get-StreamWindow', 'Assert-WorkerWindow', 'Get-WorkerWindowStatus', 'Assert-WprOff', 'Invoke-RouteChild', 'Get-RouteArguments', 'Get-TelemetryStatus', 'Resolve-TelemetryStatus') { . ([scriptblock]::Create($definition.Extent.Text)) }
 }
 
 $passed = 0
@@ -153,4 +153,116 @@ if (Get-Command wpr.exe -CommandType Application -ErrorAction SilentlyContinue) 
     $wprStatus = 'Unexpected status'
     Assert-Outcome { Assert-WprOff 'unknown' } 'could not be verified'
 } else { throw 'The Windows WPR command is required for the read-only status fixtures.' }
+
+# The runner's own workflow, from its state setup to the evidence archive, runs against fixtures: no audio, driver query or worker is started.
+$workflowStart = $ast.Find({ param($node) $node -is [Management.Automation.Language.AssignmentStatementAst] -and $node.Left.Extent.Text -eq '$workers' }, $false).Extent.StartOffset
+$workflow = @($ast.EndBlock.Statements | Where-Object { $_.Extent.StartOffset -ge $workflowStart -and $_.Extent.Text -notlike 'if ($summary.Verdict -ne*' } | ForEach-Object { $_.Extent.Text }) -join [Environment]::NewLine
+$workerScript = ". (Join-Path `$PSScriptRoot 'VMwareBusyWorkers.ps1')"
+$processList = '[Collections.Generic.List[Diagnostics.Process]]'
+if (!$workflow.Contains($workerScript) -or !$workflow.Contains($processList)) { throw 'The worker script load or the worker list was not found.' }
+# The stub functions replace the worker script, and the list accepts placeholders instead of real processes.
+$workflow = [scriptblock]::Create($workflow.Replace($workerScript, '').Replace($processList, '[Collections.Generic.List[object]]'))
+$workerCount = 4
+
+function Start-BusyVcpu {
+    <# .SYNOPSIS
+    Counts the start request and adds worker placeholders instead of processes.
+    #>
+    param($ProcessorCount, $Spinners)
+    $script:workerStarts++
+    for ($i = 0; $i -lt $ProcessorCount; $i++) { [void]$Spinners.Add([pscustomobject]@{ Id = 100 + $i }) }
+}
+function Stop-BusyVcpu {
+    <# .SYNOPSIS
+    Returns one cleanup record per placeholder.
+    #>
+    param($Spinners)
+    $script:workerStops++
+    foreach ($worker in $Spinners) { [pscustomobject]@{ Id = $worker.Id } }
+}
+function Confirm-InstalledDriver {
+    <# .SYNOPSIS
+    Supplies an unchanged driver identity.
+    #>
+    param($Stage)
+    return @{ InstanceId = 'device'; ImagePath = 'driver.sys' }
+}
+function Assert-WprOff {
+    <# .SYNOPSIS
+    Accepts the recorder state, which other assertions cover.
+    #>
+    param($Stage)
+}
+function Invoke-RouteChild {
+    <# .SYNOPSIS
+    Returns the recorded Probe output for each child and worker samples only when workers were passed.
+    #>
+    param($Executable, $Arguments, $Label, $Workers)
+    $script:childLabels += $Label
+    $result = @{ ExitCode = 0; Lines = @(); Samples = @() }
+    switch -Wildcard ($Label) {
+        'defaults-*' { $result.Lines = @('Console', 'Multimedia', 'Communications') }
+        'endpoints' { $result.Lines = @("src`tVirtual`t[SmartQuietCinema experiment]", "hda`tHDA`t[other render endpoint]") }
+        'baseline' {
+            $result.ExitCode = $script:baselineExit
+            $result.Lines = @("Stopwatch: frequency_hz=$frequency, origin_ticks=$frequency, x, second_play_ticks=$frequency, stop_request_ticks=$(3 * $frequency), joined", 'QPC observations: regressions=0, repeated=0', 'Captured frames=96000, packets=200')
+        }
+        'route' {
+            $result.ExitCode = $script:routeExit
+            $result.Lines = @("RouteTiming: frequency_hz=$frequency, steady_start_ticks=$(2 * $frequency), steady_end_ticks=$(4 * $frequency)",
+                $(if ($script:routeExit) { 'FAIL: see route counters, output verification, and session state.' } else { 'PASS: route transport and HDA DSP-reference content.' }))
+        }
+    }
+    if ($Workers -and $Label -in 'baseline', 'route') {
+        $result.Samples = @(foreach ($second in 2, 4) { for ($i = 0; $i -lt $workerCount; $i++) { [pscustomobject]@{ Id = 100 + $i; Ticks = $second * $frequency; CpuSeconds = [double]$second; Priority = 'Idle'; Affinity = [long]1 -shl $i } } })
+    }
+    return $result
+}
+function Invoke-WorkflowFixture {
+    <# .SYNOPSIS
+    Runs the workflow once in a new temporary directory, requires a complete evidence archive, and returns the written summary.
+    #>
+    param([hashtable]$Condition, [int]$BaselineExit = 0, [int]$RouteExit = 0)
+    $NoBusyVcpu = [switch][bool]$Condition['NoBusyVcpu']
+    $Telemetry = [switch]$false
+    $RenderWarmupMs = 0
+    $probe = $verifier = $shell = $ProbeArchive = $driverRoot = $driverArchive = $ExpectedProbeSha256 = $driverArchiveSha256 = 'fixture'
+    $logicalProcessors = $workerCount
+    $script:baselineExit = $BaselineExit
+    $script:routeExit = $RouteExit
+    $script:workerStarts = $script:workerStops = 0
+    $script:childLabels = @()
+    $root = [IO.Directory]::CreateDirectory((Join-Path ([IO.Path]::GetTempPath()) ('sqc-route-flow-' + [guid]::NewGuid().ToString('N')))).FullName
+    try {
+        $runRoot = [IO.Directory]::CreateDirectory((Join-Path $root 'run')).FullName
+        . $workflow 6> $null
+        $hash = (Get-FileHash -LiteralPath "$runRoot.zip" -Algorithm SHA256).Hash
+        if (!(Get-Content -LiteralPath "$runRoot.zip.sha256").StartsWith($hash)) { throw 'The evidence archive checksum is wrong.' }
+        $zip = [IO.Compression.ZipFile]::OpenRead("$runRoot.zip")
+        try { if (@($zip.Entries | Where-Object Name -eq 'condition-summary.json').Count -ne 1) { throw 'The evidence archive has no summary.' } } finally { $zip.Dispose() }
+        return Get-Content -LiteralPath (Join-Path $runRoot 'condition-summary.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    } finally { [IO.Directory]::Delete($root, $true) }
+}
+
+# The default condition still starts, verifies and cleans up the workers.
+Assert-Outcome {
+    $s = Invoke-WorkflowFixture @{}
+    if ($s.Verdict -ne 'PASS' -or $s.Condition -cne 'BusyVcpu, WPR Off' -or $s.BusyVcpu -ne $true -or $workerStarts -ne 1 -or $workerStops -ne 1 -or $s.WorkerIds.Count -ne $workerCount -or
+        $s.Cleanup.Count -ne $workerCount -or $s.CleanupVerified -ne $true -or $s.Baseline.WorkerWindowVerified -ne $true -or $s.Route.WorkerWindowVerified -ne $true) { throw "Default condition changed: $($s | ConvertTo-Json -Depth 4)" }
+}
+# The no-load condition starts nothing in either window and never reports absent workers as verified.
+Assert-Outcome {
+    $s = Invoke-WorkflowFixture @{ NoBusyVcpu = $true }
+    if ($s.Verdict -ne 'PASS' -or $s.Condition -cne 'NoBusyVcpu, WPR Off' -or $s.BusyVcpu -ne $false -or $workerStarts -or $workerStops -or $s.WorkerIds.Count -or $s.Cleanup.Count -or
+        $null -ne $s.CleanupVerified -or $null -ne $s.Baseline.WorkerWindowVerified -or $null -ne $s.Route.WorkerWindowVerified -or $childLabels -notcontains 'route') { throw "No-load condition is wrong: $($s | ConvertTo-Json -Depth 4)" }
+}
+# The baseline gate and the route acceptance stay strict without load, and the evidence is still written.
+Assert-Outcome {
+    $s = Invoke-WorkflowFixture @{ NoBusyVcpu = $true } -BaselineExit 1
+    if ($s.Verdict -ne 'FAIL' -or $null -ne $s.Route -or $null -ne $s.Baseline.WorkerWindowVerified -or $childLabels -contains 'route' -or $childLabels -notcontains 'defaults-after' -or @($s.Errors).Count -ne 1 -or !$s.Errors[0].Contains('baseline failed')) { throw 'A failed no-load baseline was not reported correctly.' }
+    $s = Invoke-WorkflowFixture @{ NoBusyVcpu = $true } -RouteExit 1
+    if ($s.Verdict -ne 'FAIL' -or $s.Route.ExitCode -ne 1 -or @($s.Errors).Count -ne 1 -or !$s.Errors[0].Contains('did not pass both transport')) { throw 'A failed no-load route was not reported correctly.' }
+}
+Assert-Outcome { Get-WorkerWindowStatus $true @() @(12) @{ Start = 1; End = 2; Frequency = $frequency } } 'observed in the no-load condition'
+Assert-Outcome { Get-WorkerWindowStatus $false @() @() @{ Start = 1; End = 2; Frequency = $frequency } } 'Invalid streaming clock or worker list'
 Write-Output "$passed route validation assertions passed."

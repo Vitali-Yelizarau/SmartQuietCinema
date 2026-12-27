@@ -9,7 +9,7 @@
 | Confirmed in the Windows 11 x64 VMware guest | The test-signed driver installed as `oem8.inf`. `SmartQuietCinemaVirtualAudio` was Running and the PnP devnode was OK with problem code 0. The corrected user-mode probe identified the experimental endpoint with exit 0. Loopback captured both simultaneous stereo markers at both source rates. All three default playback roles were unchanged. |
 | Latest VMware PCM evidence | The four-condition experiment completed all sixteen trials. Off, Audio, CPU and Combined recorded 111, 3, 1 and 2 discontinuities respectively. The first Off trial accounted for 101. Carryover and driver attribution remain unresolved. Real PnP teardown and Driver Verifier remain pending. |
 | Latest v7 condition evidence | The BusyVcpu archive contains eight experimental and eight control passes with zero discontinuities. The TimerPeriod archive contains 487 discontinuities in four 48 kHz cases. Installed image identity and the condition measurements are absent from the archives. See [guest condition experiments](#v7-guest-condition-experiments). |
-| Latest route validation | December 9, 2026, commit `85edb99`, BusyVcpu active: **FAIL**. Transport counts and HDA frame counts were within tolerance, but the steady window had 6 underflow events, 4,320 re-prime silence frames and 3 capture discontinuities, and the strict content check matched 1 of 82 windows. Offline analysis attributes the content failure to inserted silence. See [route validation result](#route-validation-result-december-9-2026). |
+| Latest route validation | December 27, 2026, commit `3fff1ff`, BusyVcpu active, 3000 ms HDA warm-up: first complete official **PASS**. It is one laboratory run under artificial CPU load, not production readiness; see [the result](#route-validation-result-december-27-2026). The December 9 run without warm-up failed. |
 | Known limitations | The driver exposes an experimental render-only endpoint. The probe measures recognizable stereo content and transport integrity. Bit-exact output is outside that probe's checks. |
 | Installation blockers | A package accepted by the guest, verified signatures and hashes, a recoverable isolated guest, and explicit authorization for that guest's installation. An unsigned package is for offline review. |
 
@@ -351,7 +351,7 @@ Retain v7 as the current experimental baseline. A separately approved correction
 
 #### User-mode route session laboratory entry point
 
-The user-mode route described in the [repository README](../README.md#user-mode-audio-routing-session) is implemented and covered by deterministic tests without devices. Its first and so far only guest run, on December 9, 2026, **failed acceptance**; see [the result](#route-validation-result-december-9-2026). The route does not change the driver. The open WaveRT findings listed above remain open: whole-millisecond notification interval truncation, 32-bit narrowing and multiplication in `UpdatePosition`, fractional carries surviving STOP, EOS packet-counter freezing, and the unresolved (2^32 − 1) × 480-frame discontinuities. A clean route run would not resolve them. `BusyVcpu` results do not show the driver is correct or that these defects occur only in VMware.
+The user-mode route described in the [repository README](../README.md#user-mode-audio-routing-session) is implemented and covered by deterministic tests without devices. Its first guest run, on December 9, 2026, **failed acceptance**; see [the result](#route-validation-result-december-9-2026). The first complete official pass followed on December 27, 2026 with BusyVcpu and a 3000 ms HDA warm-up; see [that result](#route-validation-result-december-27-2026). The route does not change the driver. The open WaveRT findings listed above remain open: whole-millisecond notification interval truncation, 32-bit narrowing and multiplication in `UpdatePosition`, fractional carries surviving STOP, EOS packet-counter freezing, and the unresolved (2^32 − 1) × 480-frame discontinuities. A clean route run would not resolve them. `BusyVcpu` results do not show the driver is correct or that these defects occur only in VMware.
 
 The route update contains a self-contained Windows x64 Probe and `Invoke-VMwareRouteValidation.ps1`. Use the host handoff SHA-256, copy the ZIP through `\\vmware-host\Shared Folders\Shared`, verify it before extracting into a new directory under `C:\Test`, and retain the ZIP. Use the existing v7 ZIP and extraction under `C:\Test\SmartQuietCinema-VMware-v7` and the read-only VMware kit shares already used for DevGen and SignTool. Close unrelated playback on the selected devices. From an elevated Windows PowerShell 5.1 console in the four-vCPU VMware guest, execute the extracted runner once. Supply the local ZIP and the independently recorded digest.
 
@@ -437,11 +437,11 @@ The processing result is evaluated for each channel. `Consistent` requires at le
 
 The corrected analyzer was run again on `hda.wav` from the unchanged December 9 archive (WAV SHA-256 `66BADFAD6804BF081AAC9964767F34DD25D1B0554810D552B689CC09AA347295`). It reported 412 matched, 10 silent and 2 verified boundary windows out of 424, the same eight shift changes totaling −10,080 frames, no defect detected in the sampled windows, and consistent processing in both channels (410 windows each, reference gain range 17.9 dB). The reports are `hda-analysis-v3.txt` and `hda-analysis-v3.csv` beside the archive.
 
-#### Telemetry-enabled route validation (prepared, not run)
+#### Telemetry-enabled route validation
 
 `Invoke-VMwareRouteValidation.ps1 -Telemetry` passes `--telemetry` to `route-run`. All baseline, worker, driver, WPR, default-role and route acceptance criteria are unchanged, and the non-telemetry command line is unchanged. The route evidence directory then also contains `route-telemetry.csv`, `route-telemetry-schema.txt` and `route-telemetry-summary.txt`. `condition-summary.json` records `Telemetry` and `TelemetryStatus`: complete, truncated, missing, not-exported, or not-run, with the reason. A child timeout or crash also gets a status, taken from the preserved partial output. `SessionUnderflows` counts the whole session including startup; `SteadyUnderflows` counts only the acceptance window. Every status other than complete produces a warning and never changes the verdict. Telemetry files are created without overwriting; if one cannot be written, only the files from that attempt are removed and the failure is reported. Telemetry is exported on every `route-run` exit path after the route stop, including startup failures. A new Probe package is required; none has been built for this revision.
 
-#### HDA render warm-up experiment (prepared, not run)
+#### HDA render warm-up experiment
 
 Hypothesis: the VMware HDA endpoint consumes audio faster than nominal for the first seconds after its stream starts, and this alone drains the FIFO at route startup. In both route archives (December 9 and 10, 2026) the HDA loopback position advances at up to 54-55 kHz during the first 1.5 s of the stream and returns to 48 kHz after about 3.5 s, while capture stays at 100 packets of 480 frames per second. In the December 10 run the acceleration begins before the stimulus.
 
@@ -452,6 +452,43 @@ Hypothesis: the VMware HDA endpoint consumes audio faster than nominal for the f
 - Confirmed: with `capture_idle=True`, the HDA rate is elevated during the warm-up, stays within 1% of nominal over each second after the stimulus starts, and the startup underflows (seven in the first 2.3 s without warm-up) disappear.
 - Refuted: the elevated rate returns after the stimulus starts, or the underflow cluster remains although the rate is nominal.
 - Not decided by this experiment: capture discontinuities and isolated capture gaps such as the one at 8.3 s. Either can still fail the strict acceptance, so an overall FAIL does not refute the hypothesis.
+
+#### Route validation result (December 27, 2026)
+
+This is the first complete official PASS of the user-mode route. It was obtained **with artificial BusyVcpu load and a 3000 ms HDA warm-up**.
+
+| Item | Value |
+| --- | --- |
+| Repository and package | Commit `3fff1ff`; ZIP SHA-256 `767386B79D1F73139D969EF133DF90D4556EDA4B70E8A9846EF2908F25D200CE`; .NET Runtime 10.0.15 |
+| Driver | SysVAD v7, SYS SHA-256 `A8AC5A867410266437899B03329F51D6F62257E9D0419B9C05EA544BE2EC2CFB` before and after |
+| Condition | `-Telemetry -RenderWarmupMs 3000`; four BusyVcpu workers verified in the baseline and route windows and reaped; WPR Off at all three stages |
+| Evidence | `SqcRouteEvidence-20261227-183936-222fbb6fd52f47939606fada4c9c346c.zip`, SHA-256 `EA25BA4CBC39FC01F3CD0BDB64736857C3CD2F5F8C1E6A7BF0ABEC69E1D8F65C`; host copy under `F:\VM\Shared\sqc-route-warm-v2-3fff1ff\evidence` |
+| Verdict | PASS; baseline and route exit codes 0; no errors |
+| Steady window (20.19 s) | Captured 969,600, rendered 969,120, HDA 969,120 frames; 0 underflows, re-prime silence, overflow drops, capture discontinuities and timestamp errors |
+| Whole session | 0 underflows; 1 capture discontinuity during startup, outside the acceptance window |
+| Content | 81 of 81 windows matched |
+| Telemetry | Complete, 21,769 records, none dropped |
+| Default roles | Unchanged |
+
+The HDA rate reached 54.4 kHz during the warm-up and stayed within 0.56% of 48 kHz over each second after the stimulus started. With `capture_idle=True` and no startup underflows, this run meets the confirmation criteria of the warm-up hypothesis.
+
+Two other attempts on the same day used the previous package, commit `cb8d8bc`:
+
+- 17:57: FAIL. The native baseline had one capture discontinuity, so the route was not launched.
+- 18:02: no official verdict. The route output reports a pass without underflows, but the validator hung while writing its summary (fixed in `3fff1ff`). The largest one-second HDA rate deviation after the stimulus was 1.1%, slightly above the 1% criterion.
+
+Not established by this result: repeatability, operation without artificial CPU load, behavior on physical hardware, sessions longer than the 20-second window, clock-drift tolerance, and subjective sound quality. The open WaveRT findings also remain.
+
+#### Route validation without artificial CPU load (prepared, not run)
+
+`Invoke-VMwareRouteValidation.ps1 -NoBusyVcpu` starts no load workers for either the baseline or the route. The default keeps the workers. `condition-summary.json` records `Condition` as `NoBusyVcpu, WPR Off` and `BusyVcpu` as `false`. `WorkerWindowVerified` and `CleanupVerified` are `null`, not `true`, because there is nothing to verify. The baseline gate and all audio acceptance criteria are unchanged, and the evidence archive is written even if the baseline fails.
+
+Hypothesis: with the 3000 ms HDA warm-up, the baseline and the route pass without BusyVcpu. All other conditions match the December 27 run.
+
+- Confirmed for this run: the official verdict is PASS. The next step is then repetition without load before BusyVcpu is dropped from functional tests.
+- Refuted at the baseline: the native baseline reports transport errors and the route is not launched. BusyVcpu then remains a required laboratory condition, and the run says nothing about the route without load. Earlier v7 trials without load make this outcome likely: they reported 111-124 discontinuity flags per 48 kHz case.
+- Refuted at the route: the baseline passes and the route fails. The telemetry then shows whether capture or playback was responsible.
+- Not decided: a package, driver, WPR or endpoint check stops the run before the baseline.
 
 #### Four-condition results and focused follow-up
 

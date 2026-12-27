@@ -17,13 +17,17 @@ telemetry status and reason (complete, truncated, missing, not-exported, or not-
 .PARAMETER RenderWarmupMs
 Opt-in diagnostic: the route renders silence to HDA for this time before its unchanged startup sequence. Zero (default) keeps the
 original command line. Stimulus, acceptance window and criteria are identical; warm-up counters are recorded separately.
+.PARAMETER NoBusyVcpu
+Opt-in condition: runs the baseline and the route without the artificial CPU load workers. Audio acceptance criteria and the baseline
+gate are identical. The summary names the condition and leaves the worker results empty instead of reporting them as verified.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ProbeArchive,
     [Parameter(Mandatory)][ValidatePattern('\A[0-9a-fA-F]{64}\z')][string]$ExpectedProbeSha256,
     [switch]$Telemetry,
-    [ValidateRange(0, 30000)][int]$RenderWarmupMs = 0
+    [ValidateRange(0, 30000)][int]$RenderWarmupMs = 0,
+    [switch]$NoBusyVcpu
 )
 
 $ErrorActionPreference = 'Stop'
@@ -62,6 +66,20 @@ function Assert-WorkerWindow {
         $cpu = $group[-1].CpuSeconds - $group[0].CpuSeconds
         if ($span -lt ($End - $Start) * $minimumWindowCoverage -or $cpu -lt ($span / $Frequency) * $minimumCpuShare) { throw "Worker $id did not sustain the laboratory condition during the stream." }
     }
+}
+
+function Get-WorkerWindowStatus {
+    <# .SYNOPSIS
+    Returns true after the worker window passed its strict check, or null without artificial load, where there is nothing to verify.
+    Rejects workers or worker samples that exist although the no-load condition was selected.
+    #>
+    param([bool]$NoLoad, [object[]]$Samples, [int[]]$WorkerIds, [hashtable]$Window)
+    if ($NoLoad) {
+        if ($WorkerIds.Count -or $Samples.Count) { throw 'Artificial load workers were observed in the no-load condition.' }
+        return $null
+    }
+    Assert-WorkerWindow $Samples $WorkerIds $Window.Start $Window.End $Window.Frequency
+    return $true
 }
 
 function Get-StreamWindow {
@@ -239,9 +257,11 @@ $runRoot = Join-Path 'C:\Test' ('SqcRouteEvidence-' + (Get-Date -Format 'yyyyMMd
 $workers = [Collections.Generic.List[Diagnostics.Process]]::new()
 $failures = [Collections.Generic.List[string]]::new()
 $routeLaunched = $false
-$summary = [ordered]@{ Condition = 'BusyVcpu, WPR Off'; Telemetry = $Telemetry.IsPresent; TelemetryStatus = $null; RenderWarmupMs = $RenderWarmupMs; RenderWarmup = $null; RunRoot = $runRoot; ProbeSha256 = $ExpectedProbeSha256; DriverArchiveSha256 = $driverArchiveSha256
+# Worker results start as false and must be proven; without artificial load they stay null because there is nothing to verify.
+$workersUnverified = if ($NoBusyVcpu) { $null } else { $false }
+$summary = [ordered]@{ Condition = $(if ($NoBusyVcpu) { 'NoBusyVcpu, WPR Off' } else { 'BusyVcpu, WPR Off' }); BusyVcpu = !$NoBusyVcpu; Telemetry = $Telemetry.IsPresent; TelemetryStatus = $null; RenderWarmupMs = $RenderWarmupMs; RenderWarmup = $null; RunRoot = $runRoot; ProbeSha256 = $ExpectedProbeSha256; DriverArchiveSha256 = $driverArchiveSha256
     PackageGate = $null; DriverBefore = $null; DriverAfter = $null; WprOff = @(); DefaultsUnchanged = $false; DefaultBefore = $null; Source = $null; Hda = $null
-    Baseline = $null; Route = $null; WorkerIds = @(); Cleanup = @(); CleanupVerified = $false; Verdict = 'FAIL'; Errors = @() }
+    Baseline = $null; Route = $null; WorkerIds = @(); Cleanup = @(); CleanupVerified = $workersUnverified; Verdict = 'FAIL'; Errors = @() }
 try {
     $gate = Invoke-RouteChild $shell @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $verifier, '-Check', 'Endpoint', '-ProbeArchive', $ProbeArchive,
         '-ExpectedProbeSha256', $ExpectedProbeSha256, '-DriverPackage', (Join-Path $driverRoot 'Extracted'), '-DriverArchive', $driverArchive,
@@ -268,11 +288,11 @@ try {
     })
     if ($routeTargets.Count -ne 1) { throw 'Exactly one eligible HDA route target is required. See route-check logs.' }
     $summary.Hda = $routeTargets[0]
-    Start-BusyVcpu $logicalProcessors $workers
+    if (!$NoBusyVcpu) { Start-BusyVcpu $logicalProcessors $workers }
     $summary.WorkerIds = @($workers | ForEach-Object Id)
-    Write-Host 'Running one native 48 kHz baseline with guest-only BusyVcpu.'
+    Write-Host "Running one native 48 kHz baseline. Condition: $($summary.Condition)."
     $baseline = Invoke-RouteChild $probe @('probe-sequence', $summary.Source, '48000', '--trace', (Join-Path $runRoot 'baseline.csv')) 'baseline' $workers
-    $summary.Baseline = @{ ExitCode = $baseline.ExitCode; Window = $null; WorkerWindowVerified = $false }
+    $summary.Baseline = @{ ExitCode = $baseline.ExitCode; Window = $null; WorkerWindowVerified = $workersUnverified }
     if ($baseline.ExitCode -ne 0 -or !($baseline.Lines -match '^QPC observations: regressions=0, repeated=0$')) { throw 'Native 48 kHz baseline failed. The DSP route was not launched.' }
     $summary.Baseline.Window = Get-StreamWindow $baseline.Lines -Baseline
     $frameLine = @($baseline.Lines | Select-String -Pattern '^Captured frames=(\d+),')
@@ -283,12 +303,11 @@ try {
     if ($frameLine.Count -ne 1 -or [Math]::Abs([long]$frameLine[0].Matches[0].Groups[1].Value - $expectedFrames) -gt $expectedFrames * $frameTolerance) {
         throw 'Native baseline PCM duration did not match the streaming window. The DSP route was not launched.'
     }
-    Assert-WorkerWindow $baseline.Samples $summary.WorkerIds $summary.Baseline.Window.Start $summary.Baseline.Window.End $summary.Baseline.Window.Frequency
-    $summary.Baseline.WorkerWindowVerified = $true
+    $summary.Baseline.WorkerWindowVerified = Get-WorkerWindowStatus $NoBusyVcpu.IsPresent $baseline.Samples $summary.WorkerIds $summary.Baseline.Window
     Assert-WprOff 'between'
     $summary.WprOff += 'between'
 
-    Write-Host 'Running the 20-second production route with the same guest workers.'
+    Write-Host "Running the 20-second production route. Condition: $($summary.Condition)."
     if ($RenderWarmupMs) { Write-Host "Diagnostic HDA warm-up with silence: $RenderWarmupMs ms before the stimulus." }
     $output = Join-Path $runRoot 'route-output'
     [void][IO.Directory]::CreateDirectory($output)
@@ -297,20 +316,19 @@ try {
     if ($Telemetry) { $summary.TelemetryStatus = Get-TelemetryStatus $route.Lines "The route child exited with code $($route.ExitCode)." }
     # Get-Content attaches PSDrive and PSProvider to every line. The cast drops them; otherwise ConvertTo-Json expands their object graph without a practical end.
     if ($RenderWarmupMs) { $summary.RenderWarmup = @($route.Lines | Where-Object { $_ -match '^(RenderWarmup|RouteStartup): ' } | ForEach-Object { [string]$_ }) }
-    $summary.Route = @{ ExitCode = $route.ExitCode; Window = $null; WorkerWindowVerified = $false }
+    $summary.Route = @{ ExitCode = $route.ExitCode; Window = $null; WorkerWindowVerified = $workersUnverified }
     $summary.Route.Window = Get-StreamWindow $route.Lines
-    Assert-WorkerWindow $route.Samples $summary.WorkerIds $summary.Route.Window.Start $summary.Route.Window.End $summary.Route.Window.Frequency
-    $summary.Route.WorkerWindowVerified = $true
+    $summary.Route.WorkerWindowVerified = Get-WorkerWindowStatus $NoBusyVcpu.IsPresent $route.Samples $summary.WorkerIds $summary.Route.Window
     if ($route.ExitCode -ne 0 -or !($route.Lines -ceq 'PASS: route transport and HDA DSP-reference content.')) { throw 'The route did not pass both transport and processed-content acceptance.' }
 } catch {
     $failures.Add($_.ToString())
 } finally {
     try {
         if ($workers.Count) { $summary.Cleanup = @(Stop-BusyVcpu $workers) }
-        $summary.CleanupVerified = $summary.Cleanup.Count -eq $workers.Count
+        if (!$NoBusyVcpu) { $summary.CleanupVerified = $summary.Cleanup.Count -eq $workers.Count }
     }
     catch { $failures.Add($_.ToString()) }
-    if (!$summary.CleanupVerified) { $failures.Add('Worker cleanup was not verified.') }
+    if (!$NoBusyVcpu -and !$summary.CleanupVerified) { $failures.Add('Worker cleanup was not verified.') }
     if ($summary.PackageGate -eq 0 -and $null -ne $summary.PackageGate) {
         try {
             $summary.DriverAfter = Confirm-InstalledDriver 'after'
@@ -327,7 +345,7 @@ try {
     # Requested telemetry always gets a status and reason; it never affects the verdict below.
     if ($Telemetry -and $null -eq $summary.TelemetryStatus) { $summary.TelemetryStatus = Resolve-TelemetryStatus (Join-Path $runRoot 'route.stdout.txt') $routeLaunched }
     if ($Telemetry -and $summary.TelemetryStatus.Status -ne 'complete') { Write-Host "WARNING: route telemetry is $($summary.TelemetryStatus.Status). $($summary.TelemetryStatus.Reason)" }
-    if (!$failures.Count -and $summary.Route -and $summary.Route.WorkerWindowVerified -and $summary.DefaultsUnchanged) { $summary.Verdict = 'PASS' }
+    if (!$failures.Count -and $summary.Route -and ($NoBusyVcpu -or $summary.Route.WorkerWindowVerified) -and $summary.DefaultsUnchanged) { $summary.Verdict = 'PASS' }
     $summary.Errors = $failures.ToArray()
     $summary | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath (Join-Path $runRoot 'condition-summary.json') -Encoding UTF8
     Add-Type -AssemblyName System.IO.Compression.FileSystem
