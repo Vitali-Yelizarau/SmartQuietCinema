@@ -14,12 +14,16 @@ ZIP digest from the independent host handoff.
 Opt-in: records route telemetry during the production route and adds route-telemetry.csv, its schema and the underflow
 timeline summary to the evidence. Acceptance criteria are identical with and without telemetry. The summary always records a
 telemetry status and reason (complete, truncated, missing, not-exported, or not-run), also after a child timeout.
+.PARAMETER RenderWarmupMs
+Opt-in diagnostic: the route renders silence to HDA for this time before its unchanged startup sequence. Zero (default) keeps the
+original command line. Stimulus, acceptance window and criteria are identical; warm-up counters are recorded separately.
 #>
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$ProbeArchive,
     [Parameter(Mandatory)][ValidatePattern('\A[0-9a-fA-F]{64}\z')][string]$ExpectedProbeSha256,
-    [switch]$Telemetry
+    [switch]$Telemetry,
+    [ValidateRange(0, 30000)][int]$RenderWarmupMs = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -82,12 +86,13 @@ function Get-StreamWindow {
 
 function Get-RouteArguments {
     <# .SYNOPSIS
-    Builds the production route command line; telemetry only adds its opt-in flag and never changes the acceptance options.
+    Builds the production route command line; telemetry and a nonzero render warm-up only add their opt-in options and never change the acceptance options.
     #>
-    param([string]$Source, [string]$Hda, [string]$Output, [bool]$RecordTelemetry)
+    param([string]$Source, [string]$Hda, [string]$Output, [bool]$RecordTelemetry, [int]$WarmupMs = 0)
     $routeSeconds = '20'
     $arguments = @('route-run', $Source, $Hda, $routeSeconds, '--stimulus', '--verify-output')
     if ($RecordTelemetry) { $arguments += '--telemetry' }
+    if ($WarmupMs -gt 0) { $arguments += @('--render-warmup-ms', [string]$WarmupMs) }
     return $arguments + @('--evidence', $Output)
 }
 
@@ -234,7 +239,7 @@ $runRoot = Join-Path 'C:\Test' ('SqcRouteEvidence-' + (Get-Date -Format 'yyyyMMd
 $workers = [Collections.Generic.List[Diagnostics.Process]]::new()
 $failures = [Collections.Generic.List[string]]::new()
 $routeLaunched = $false
-$summary = [ordered]@{ Condition = 'BusyVcpu, WPR Off'; Telemetry = $Telemetry.IsPresent; TelemetryStatus = $null; RunRoot = $runRoot; ProbeSha256 = $ExpectedProbeSha256; DriverArchiveSha256 = $driverArchiveSha256
+$summary = [ordered]@{ Condition = 'BusyVcpu, WPR Off'; Telemetry = $Telemetry.IsPresent; TelemetryStatus = $null; RenderWarmupMs = $RenderWarmupMs; RenderWarmup = $null; RunRoot = $runRoot; ProbeSha256 = $ExpectedProbeSha256; DriverArchiveSha256 = $driverArchiveSha256
     PackageGate = $null; DriverBefore = $null; DriverAfter = $null; WprOff = @(); DefaultsUnchanged = $false; DefaultBefore = $null; Source = $null; Hda = $null
     Baseline = $null; Route = $null; WorkerIds = @(); Cleanup = @(); CleanupVerified = $false; Verdict = 'FAIL'; Errors = @() }
 try {
@@ -284,11 +289,13 @@ try {
     $summary.WprOff += 'between'
 
     Write-Host 'Running the 20-second production route with the same guest workers.'
+    if ($RenderWarmupMs) { Write-Host "Diagnostic HDA warm-up with silence: $RenderWarmupMs ms before the stimulus." }
     $output = Join-Path $runRoot 'route-output'
     [void][IO.Directory]::CreateDirectory($output)
     $routeLaunched = $true
-    $route = Invoke-RouteChild $probe (Get-RouteArguments $summary.Source $summary.Hda $output $Telemetry.IsPresent) 'route' $workers
+    $route = Invoke-RouteChild $probe (Get-RouteArguments $summary.Source $summary.Hda $output $Telemetry.IsPresent $RenderWarmupMs) 'route' $workers
     if ($Telemetry) { $summary.TelemetryStatus = Get-TelemetryStatus $route.Lines "The route child exited with code $($route.ExitCode)." }
+    if ($RenderWarmupMs) { $summary.RenderWarmup = @($route.Lines | Where-Object { $_ -match '^(RenderWarmup|RouteStartup): ' }) }
     $summary.Route = @{ ExitCode = $route.ExitCode; Window = $null; WorkerWindowVerified = $false }
     $summary.Route.Window = Get-StreamWindow $route.Lines
     Assert-WorkerWindow $route.Samples $summary.WorkerIds $summary.Route.Window.Start $summary.Route.Window.End $summary.Route.Window.Frequency

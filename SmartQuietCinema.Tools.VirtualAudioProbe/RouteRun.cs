@@ -15,14 +15,10 @@ namespace SmartQuietCinema.Tools.VirtualAudioProbe;
 /// The run never changes default roles, volumes, or routing; it compares the default render roles before and after.
 /// With <c>--stimulus</c> it renders an interleaved aperiodic signal into the virtual endpoint. With <c>--verify-output</c>
 /// it captures HDA loopback and compares both channels with processed reference content in the steady window.
+/// With <c>--render-warmup-ms</c> the playback stream renders silence for that time before the unchanged startup sequence.
 /// </remarks>
 internal static class RouteRun
 {
-    private const int MinimumSeconds = 1;
-    private const int MaximumSeconds = 60;
-    // Time for priming and stream startup after the stimulus starts; counters from this interval are excluded from acceptance.
-    private const int SettleMilliseconds = 500;
-    private const int LeadInMilliseconds = 250;
     private const int ReportIntervalMilliseconds = 1000;
     private const int StimulusLatencyMilliseconds = 200;
     private const int VerificationBufferMilliseconds = 100;
@@ -35,34 +31,20 @@ internal static class RouteRun
     /// <returns>Zero when acceptance passed, one when it failed, or two for incorrect usage.</returns>
     internal static async Task<int> RunAsync(string[] args)
     {
-        int evidenceIndex = Array.IndexOf(args, "--evidence");
-        bool hasEvidence = evidenceIndex >= 4 && evidenceIndex == args.Length - 2;
-        var flags = args.Skip(4).Take((hasEvidence ? evidenceIndex : args.Length) - 4).ToArray();
-        bool stimulus = flags.Contains("--stimulus"), verifyOutput = flags.Contains("--verify-output"), telemetry = flags.Contains("--telemetry");
-        if (args.Length < 4 || !int.TryParse(args[3], out int seconds) || seconds is < MinimumSeconds or > MaximumSeconds ||
-            flags.Any(option => option is not ("--stimulus" or "--verify-output" or "--telemetry")) || (verifyOutput && !stimulus) ||
-            (hasEvidence && (!verifyOutput || !Directory.Exists(args[evidenceIndex + 1]))) || (telemetry && !hasEvidence))
-        {
-            Console.Error.WriteLine($"Usage: VirtualAudioProbe route-run <virtual-render-id> <HDA-render-id> <{MinimumSeconds}-{MaximumSeconds} seconds> [--stimulus [--verify-output [--telemetry] [--evidence <existing-directory>]]] (--telemetry requires --evidence)");
-            return 2;
-        }
-        return await RunAsync(args[1], args[2], seconds, stimulus, verifyOutput, hasEvidence ? Path.GetFullPath(args[evidenceIndex + 1]) : null, telemetry);
+        if (RouteRunOptions.Parse(args) is RouteRunOptions options) return await RunAsync(options);
+        Console.Error.WriteLine(RouteRunOptions.Usage);
+        return 2;
     }
 
     /// <summary>
     /// Creates the session with laboratory HDA enforcement, runs it for the requested time, and evaluates the steady-state window.
     /// </summary>
-    /// <param name="captureId">The verified SmartQuietCinema virtual render endpoint ID.</param>
-    /// <param name="playbackId">The HDA render endpoint ID.</param>
-    /// <param name="seconds">Steady-state duration after settling.</param>
-    /// <param name="stimulus">Whether to render the aperiodic voices into the virtual endpoint.</param>
-    /// <param name="verifyOutput">Whether to capture the HDA endpoint loopback during the run.</param>
-    /// <param name="evidenceDirectory">An existing directory for new output evidence, or null to report to the console only.</param>
-    /// <param name="recordTelemetry">Whether to record opt-in route telemetry and export it to the evidence directory after the streams stop.</param>
+    /// <param name="options">The validated endpoints, duration, and diagnostic options.</param>
     /// <returns>The acceptance exit code; telemetry never changes it.</returns>
     /// <exception cref="Exception">Rethrows the original route failure with its stack trace after all cleanup steps; cleanup failures are reported separately.</exception>
-    private static async Task<int> RunAsync(string captureId, string playbackId, int seconds, bool stimulus, bool verifyOutput, string? evidenceDirectory, bool recordTelemetry)
+    private static async Task<int> RunAsync(RouteRunOptions options)
     {
+        (string captureId, string playbackId, int seconds, bool stimulus, bool verifyOutput, bool recordTelemetry, int warmupMilliseconds, string? evidenceDirectory) = options;
         string defaultsBefore = Program.SnapshotDefaultEndpoints();
         var telemetry = recordTelemetry ? new AudioRouteTelemetry() : null;
         AudioRouteSession session;
@@ -79,7 +61,7 @@ internal static class RouteRun
         Console.WriteLine($"Format: {AudioStreamFormat.RouteFormat}; FIFO capacity={session.Options.CapacityFrames} frames, prefill={session.Options.PrefillFrames} frames, processing chunk={session.Options.ProcessingChunkFrames} frames");
 
         long origin = Stopwatch.GetTimestamp(), stimulusStart = 0, steadyStart = 0, steadyEnd = 0;
-        AudioRouteStatistics start = default, end = default;
+        AudioRouteStatistics warmup = default, start = default, end = default;
         CaptureBuffer? output = null;
         bool completed = false;
         // The first auxiliary failure ends the run; every failure reported before the requested stop is kept for the report.
@@ -111,24 +93,22 @@ internal static class RouteRun
             {
                 var format = verifier.WaveFormat;
                 AudioRouteRequirements.EnsureSupportedFormats(AudioStreamFormat.RouteFormat, WasapiStreamFormat.ToRouteFormat(format));
-                output = new CaptureBuffer(format, seconds + VerificationMarginSeconds, origin);
+                // The loopback also records the warm-up, so its storage grows by the warm-up length.
+                int warmupSeconds = (int)Math.Ceiling(TimeSpan.FromMilliseconds(warmupMilliseconds).TotalSeconds);
+                output = new CaptureBuffer(format, seconds + VerificationMarginSeconds + warmupSeconds, origin);
                 verifier.DataAvailable += output.Append;
                 verifier.RecordingStopped += (_, args) => OnAuxiliaryStopped("HDA loopback", args.Exception);
                 verifier.StartRecording();
             }
 
-            await session.StartAsync();
+            (stimulusStart, warmup) = await RouteStartup.RunAsync(session, warmupMilliseconds, () => player?.Play(), auxiliaryFailure.Task, Console.Out);
             Task terminated = Task.WhenAny(session.Completion, auxiliaryFailure.Task);
-            if (!await WaitPhaseAsync(LeadInMilliseconds, terminated)) throw new InvalidOperationException("Route or an auxiliary stream stopped during startup.", TerminationCause(session, auxiliaryFailure.Task));
-            stimulusStart = Stopwatch.GetTimestamp();
-            player?.Play();
-            if (!await WaitPhaseAsync(SettleMilliseconds, terminated)) throw new InvalidOperationException("Route or an auxiliary stream stopped during priming.", TerminationCause(session, auxiliaryFailure.Task));
 
             start = session.GetStatistics();
             steadyStart = Stopwatch.GetTimestamp();
             for (int elapsed = 0; elapsed < seconds; elapsed++)
             {
-                if (!await WaitPhaseAsync(ReportIntervalMilliseconds, terminated)) break;
+                if (!await RouteStartup.WaitPhaseAsync(ReportIntervalMilliseconds, terminated)) break;
                 Report($"t={elapsed + 1}s", session.GetStatistics());
                 completed = elapsed == seconds - 1 && !terminated.IsCompleted;
             }
@@ -166,7 +146,8 @@ internal static class RouteRun
         long overflowDrops = end.OverflowDroppedFrames - start.OverflowDroppedFrames;
         long discontinuities = end.CaptureDiscontinuities - start.CaptureDiscontinuities;
         long timestampErrors = end.CaptureTimestampErrors - start.CaptureTimestampErrors;
-        Console.WriteLine($"Startup priming silence={start.PrimingSilenceFrames}; steady: captured={captured}, rendered={rendered}, underflow events={underflows}, re-prime silence={reprime}, overflow drops={overflowDrops}, capture discontinuities={discontinuities}, timestamp errors={timestampErrors}");
+        if (warmupMilliseconds > 0) Console.WriteLine(RouteStartup.FormatStartup(warmup, start));
+        Console.WriteLine($"Startup priming silence={start.PrimingSilenceFrames - warmup.PrimingSilenceFrames}; steady: captured={captured}, rendered={rendered}, underflow events={underflows}, re-prime silence={reprime}, overflow drops={overflowDrops}, capture discontinuities={discontinuities}, timestamp errors={timestampErrors}");
         Console.WriteLine("Rendered frames were submitted to the WASAPI playback API; submission is not proof of audible presentation.");
 
         int sampleRate = AudioStreamFormat.RouteFormat.SampleRate;
@@ -211,22 +192,6 @@ internal static class RouteRun
         {
             Console.WriteLine($"RouteTelemetry: export failed (0x{exception.HResult:X8}): {exception.GetType().Name}: {exception.Message}");
         }
-    }
-
-    /// <summary>
-    /// Returns the failure that ended a phase early: the session fault, or the stimulus or verification failure when the session
-    /// itself did not fault, so an auxiliary failure is preserved as the inner exception.
-    /// </summary>
-    /// <param name="session">The route session.</param>
-    /// <param name="auxiliaryFailure">Completes with an auxiliary stream failure.</param>
-    /// <returns>The cause, or null when none was reported.</returns>
-    private static Exception? TerminationCause(AudioRouteSession session, Task<Exception> auxiliaryFailure) => session.Fault ?? (auxiliaryFailure.IsCompletedSuccessfully ? auxiliaryFailure.Result : null);
-
-    /// <summary>Waits for a timed phase and returns false if any stream has already ended.</summary>
-    private static async Task<bool> WaitPhaseAsync(int milliseconds, Task terminated)
-    {
-        Task delay = Task.Delay(milliseconds);
-        return await Task.WhenAny(delay, terminated) == delay && !terminated.IsCompleted;
     }
 
     /// <summary>Rejects captures that are too short or too long for the measured steady interval.</summary>

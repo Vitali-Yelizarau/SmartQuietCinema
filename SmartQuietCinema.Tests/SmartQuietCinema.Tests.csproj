@@ -30,6 +30,8 @@
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteContentAnalysis.cs" Link="RouteContentAnalysis.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteTelemetryExport.cs" Link="RouteTelemetryExport.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteCleanup.cs" Link="RouteCleanup.cs" />
+    <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteRunOptions.cs" Link="RouteRunOptions.cs" />
+    <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteStartup.cs" Link="RouteStartup.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteContent.cs" Link="RouteContent.cs" />
   </ItemGroup>
 

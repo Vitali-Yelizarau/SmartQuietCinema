@@ -46,6 +46,15 @@ Assert-Outcome {
     if (($plain -join ' ') -cne 'route-run src hda 20 --stimulus --verify-output --evidence C:\out') { throw 'The non-telemetry route command changed.' }
     if (($traced -join ' ') -cne 'route-run src hda 20 --stimulus --verify-output --telemetry --evidence C:\out') { throw 'The telemetry route command is wrong.' }
 }
+# The warm-up defaults to zero, which keeps the original command line; a nonzero value adds one option and changes nothing else.
+Assert-Outcome {
+    $parameter = @($ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'RenderWarmupMs' })
+    if ($parameter.Count -ne 1 -or $parameter[0].DefaultValue.Extent.Text -ne '0') { throw 'The warm-up must be optional and default to zero.' }
+    $call = @($ast.FindAll({ param($node) $node -is [Management.Automation.Language.CommandAst] -and $node.GetCommandName() -eq 'Get-RouteArguments' }, $true))
+    if ($call.Count -ne 1 -or $call[0].CommandElements[-1].Extent.Text -ne '$RenderWarmupMs') { throw 'The runner does not forward the warm-up.' }
+    if (((Get-RouteArguments 'src' 'hda' 'C:\out' $true 0) -join ' ') -cne 'route-run src hda 20 --stimulus --verify-output --telemetry --evidence C:\out') { throw 'A zero warm-up changed the route command.' }
+    if (((Get-RouteArguments 'src' 'hda' 'C:\out' $true 5000) -join ' ') -cne 'route-run src hda 20 --stimulus --verify-output --telemetry --render-warmup-ms 5000 --evidence C:\out') { throw 'The warm-up route command is wrong.' }
+}
 Assert-Outcome {
     $complete = Get-TelemetryStatus @('Startup priming silence=1440; steady: captured=1, rendered=1, underflow events=0, re-prime silence=0, overflow drops=0', 'RouteTelemetry: records=1200, capacity=131072, dropped=0, complete=True, underflows=2, unpublished=0, complete_timelines=2, failed=0')
     $truncated = Get-TelemetryStatus @('RouteTelemetry: records=131072, capacity=131072, dropped=55, complete=False, underflows=9, unpublished=0, complete_timelines=0, failed=0')
