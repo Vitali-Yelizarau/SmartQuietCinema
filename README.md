@@ -132,3 +132,18 @@ Host-side measurements (development PC, `MeasuresTelemetryOverheadOnThisMachine`
 - 28–30 ms against 20–21 ms for the simulated 20.75 s route, 38–47% relative overhead. This figure includes allocating and zeroing the 7.5 MiB buffer per run. The simulation does almost no other work, so it overstates the share of a real route.
 
 Real-time audio performance in the VMware guest is unmeasured.
+
+## Interface language
+
+At startup the application uses the first supported language of this list:
+
+1. the language that the user selected in the application;
+2. the Windows interface language (`CultureInfo.CurrentUICulture`), not the regional format;
+3. English.
+
+- `LanguageCatalog` resolves a culture through its parents, so es-MX uses Spanish and uk-UA uses Ukrainian. The script is kept: be-BY uses Belarusian Cyrillic, be-Latn-BY uses Belarusian Latin.
+- Only a selection in the language menu is stored. Without one, every start follows the Windows interface language. An invalid or unsupported stored code is ignored.
+- The selection is stored through MAUI `Preferences`. The unpackaged Windows application keeps it in `%LOCALAPPDATA%\User Name\com.companyname.smartquietcinema.maui\Settings\preferences.dat`; `User Name` is the literal MAUI default for a missing publisher name. Changing the publisher name or `ApplicationId` moves the file, and the stored selection is lost.
+- Earlier versions did not store a language, so there is no older preference to migrate.
+
+The localization rules for contributors and coding agents are in [AGENTS.md](AGENTS.md#localization).

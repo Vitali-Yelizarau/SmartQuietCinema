@@ -322,7 +322,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Windows could not be switched to the SmartQuietCinema virtual device automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl), turn on processing again, and select your output device back afterwards. De [rest of string was truncated]&quot;;.
+        ///   Looks up a localized string similar to Windows could not be switched to the SmartQuietCinema virtual device automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl) and turn processing on again. After you turn processing off, select your own [rest of string was truncated]&quot;;.
         /// </summary>
         public static string ProcessingSwitchError {
             get {
@@ -345,6 +345,15 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string SelectAudioDevice {
             get {
                 return ResourceManager.GetString("SelectAudioDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select language.
+        /// </summary>
+        public static string SelectLanguage {
+            get {
+                return ResourceManager.GetString("SelectLanguage", resourceCulture);
             }
         }
         

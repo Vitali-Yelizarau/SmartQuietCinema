@@ -130,7 +130,7 @@
     <value>Apracoŭka huku</value>
   </data>
   <data name="CapturedBytes" xml:space="preserve">
-    <value>Atrymana dadzienych: {0:N0} bajt</value>
+    <value>Atrymana bajtaŭ: {0:N0}</value>
   </data>
   <data name="CaptureNotStarted" xml:space="preserve">
     <value>Zachop jašče nie pačaty</value>
@@ -178,7 +178,7 @@
     <value>Vybranaja pryłada nie zmahła prajhrać apracavany huk. Vybierycie inšuju pryładu vyvadu. Padrabiaznaści: {0}</value>
   </data>
   <data name="ProcessingRecoveryInvalid" xml:space="preserve">
-    <value>Zachavanyja nałady vyvadu Windows paškodžanyja, tamu adnavić ich aŭtamatyčna nielha. Praviercie ŭ paramietrach huku Windows (mmsys.cpl), što vybrana vaša pryłada vyvadu. Padrabiaznaści: {0}</value>
+    <value>Zachavanyja nałady vyvadu Windows paškodžanyja, tamu adnavić ich aŭtamatyčna nielha. Praviercie ŭ paramietrach huku Windows (mmsys.cpl), ci vybrana vaša pryłada vyvadu. Padrabiaznaści: {0}</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
     <value>Apracoŭka huku vyklučana, ale Windows usio jašče vyvodzić huk na biazhučnuju virtualnuju pryładu SmartQuietCinema. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl). Padrabiaznaści: {0}</value>
@@ -205,13 +205,16 @@
     <value>Spyniennie apracoŭki huku...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Nie atrymałasia aŭtamatyčna pieraklučyć Windows na virtualnuju pryładu SmartQuietCinema, tamu apracoŭka huku nie ŭklučana. Možna vybrać hetuju pryładu ŭručnuju ŭ paramietrach huku Windows (mmsys.cpl), znoŭ uklučyć apracoŭku, a paśla pracy viarnuć svaju pryładu vyvadu. Padrabiaznaści: {0}</value>
+    <value>Nie atrymałasia aŭtamatyčna pieraklučyć Windows na virtualnuju pryładu SmartQuietCinema, tamu apracoŭka huku nie ŭklučana. Možna vybrać hetuju pryładu ŭručnuju ŭ paramietrach huku Windows (mmsys.cpl) i znoŭ uklučyć apracoŭku, a paśla jaje vyklučeńnia viarnuć svaju pryładu vyvadu. Padrabiaznaści: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Apracoŭka huku vyklučana. Virtualnaja pryłada SmartQuietCinema była vybrana ŭ Windows jašče da ŭklučennia apracoŭki, tamu huku zaraz niama. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl).</value>
+    <value>Apracoŭka huku vyklučana. Virtualnaja pryłada SmartQuietCinema była vybrana ŭ Windows jašče da ŭklučeńnia apracoŭki, tamu huku zaraz niama. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Vybierycie aŭdyjapryładu</value>
+  </data>
+  <data name="SelectLanguage" xml:space="preserve">
+    <value>Vybrać movu</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Pačać zachop</value>

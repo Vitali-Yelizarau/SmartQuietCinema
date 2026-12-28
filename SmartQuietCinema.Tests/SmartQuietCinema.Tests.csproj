@@ -21,6 +21,11 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Compile Include="..\SmartQuietCinema.Maui\Models\LanguageCatalog.cs" Link="LanguageCatalog.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Models\LanguageOption.cs" Link="LanguageOption.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Resources\Localization\AppResources.Designer.cs" Link="AppResources.Designer.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ILanguagePreferenceStore.cs" Link="ILanguagePreferenceStore.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\LocalizationService.cs" Link="LocalizationService.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Capture\WindowsSampleStorage.cs" Link="WindowsSampleStorage.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\EndpointIdentity.cs" Link="EndpointIdentity.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Routing\RouteRenderProvider.cs" Link="RouteRenderProvider.cs" />

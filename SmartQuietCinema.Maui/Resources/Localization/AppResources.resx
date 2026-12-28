@@ -205,13 +205,16 @@
     <value>Stopping audio processing...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Windows could not be switched to the SmartQuietCinema virtual device automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl), turn on processing again, and select your output device back afterwards. Details: {0}</value>
+    <value>Windows could not be switched to the SmartQuietCinema virtual device automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl) and turn processing on again. After you turn processing off, select your own output device again. Details: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>Audio processing is off. The SmartQuietCinema virtual device was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Select an audio device</value>
+  </data>
+  <data name="SelectLanguage" xml:space="preserve">
+    <value>Select language</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Start capture</value>

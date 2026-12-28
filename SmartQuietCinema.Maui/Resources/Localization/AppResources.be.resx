@@ -130,7 +130,7 @@
     <value>Апрацоўка гуку</value>
   </data>
   <data name="CapturedBytes" xml:space="preserve">
-    <value>Атрымана дадзеных: {0:N0} байт</value>
+    <value>Атрымана байтаў: {0:N0}</value>
   </data>
   <data name="CaptureNotStarted" xml:space="preserve">
     <value>Захоп яшчэ не пачаты</value>
@@ -178,7 +178,7 @@
     <value>Выбраная прылада не змагла прайграць апрацаваны гук. Выберыце іншую прыладу вываду. Падрабязнасці: {0}</value>
   </data>
   <data name="ProcessingRecoveryInvalid" xml:space="preserve">
-    <value>Захаваныя налады вываду Windows пашкоджаныя, таму аднавіць іх аўтаматычна нельга. Праверце ў параметрах гуку Windows (mmsys.cpl), што выбрана ваша прылада вываду. Падрабязнасці: {0}</value>
+    <value>Захаваныя налады вываду Windows пашкоджаныя, таму аднавіць іх аўтаматычна нельга. Праверце ў параметрах гуку Windows (mmsys.cpl), ці выбрана ваша прылада вываду. Падрабязнасці: {0}</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
     <value>Апрацоўка гуку выключана, але Windows усё яшчэ выводзіць гук на бязгучную віртуальную прыладу SmartQuietCinema. Выберыце сваю прыладу вываду ў параметрах гуку Windows (mmsys.cpl). Падрабязнасці: {0}</value>
@@ -205,13 +205,16 @@
     <value>Спыненне апрацоўкі гуку...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Не атрымалася аўтаматычна пераключыць Windows на віртуальную прыладу SmartQuietCinema, таму апрацоўка гуку не ўключана. Можна выбраць гэтую прыладу ўручную ў параметрах гуку Windows (mmsys.cpl), зноў уключыць апрацоўку, а пасля працы вярнуць сваю прыладу вываду. Падрабязнасці: {0}</value>
+    <value>Не атрымалася аўтаматычна пераключыць Windows на віртуальную прыладу SmartQuietCinema, таму апрацоўка гуку не ўключана. Можна выбраць гэтую прыладу ўручную ў параметрах гуку Windows (mmsys.cpl) і зноў уключыць апрацоўку, а пасля яе выключэння вярнуць сваю прыладу вываду. Падрабязнасці: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>Апрацоўка гуку выключана. Віртуальная прылада SmartQuietCinema была выбрана ў Windows яшчэ да ўключэння апрацоўкі, таму гуку зараз няма. Выберыце сваю прыладу вываду ў параметрах гуку Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Выберыце аўдыяпрыладу</value>
+  </data>
+  <data name="SelectLanguage" xml:space="preserve">
+    <value>Выбраць мову</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Пачаць захоп</value>

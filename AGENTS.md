@@ -160,6 +160,38 @@ private static double CalculateCoefficient(double milliseconds, int sampleRate)
 - Use `//` comments to explain non-obvious implementation details, important calculations, algorithmic decisions, and special cases. Explain the reasoning behind complex DSP operations when it is not immediately apparent.
 - Do not restate what the code already makes clear or comment on every statement.
 
+## Localization
+
+These rules are mandatory for every localization change, including newly supported languages, and apply to every coding agent. The resources are the RESX files in `SmartQuietCinema.Maui/Resources/Localization`; English is the neutral language.
+
+### Linguistic Quality
+
+- Verify spelling, grammar, punctuation and linguistic correctness of every added or modified translation. Check that the phrasing sounds natural to native speakers.
+- Preserve the original meaning and the application context. Avoid literal translations, unnatural calques and unsuitable terms. Check that a sentence cannot be understood in another way, for example which window a pronoun refers to.
+- Follow the established software UI terminology of the target language, and use one term for one concept throughout the application.
+- When correctness is uncertain, consult authoritative dictionaries, official language references or established localizations.
+- Never claim a linguistic check that was not performed. Name the sources used and report every unresolved uncertainty. Passing resource tests do not prove linguistic correctness.
+- Do not replace a correct translation only because another valid synonym exists. Choose between Ukrainian variants such as "уже" and "вже" by euphony and context, not by global replacement.
+- A number in a placeholder can take any value. In languages with several plural forms, phrase the text so that no word has to agree with the number, for example "Отримано байтів: {0:N0}".
+
+### Belarusian
+
+- Belarusian Cyrillic (`be`) and Belarusian Latin (`be-Latn`) are separate localization variants. Update and check both.
+- Belarusian Latin (`be-Latn`) orthography is explicitly controlled by the project owner. Existing diacritical marks must be preserved. Any proposed orthographic changes require explicit prior approval from the project owner. Never silently remove, replace or normalize diacritical marks for consistency, convenience or compatibility.
+- A different spelling in another existing translation does not authorize such a change.
+
+### Resource Files
+
+- Keep all supported languages complete: every key exists in every file with a non-empty value.
+- Preserve placeholders, their indexes, their format strings, and required escape sequences.
+- Keep the RESX keys in alphabetical order, ignoring case, and update the generated `AppResources.Designer.cs`.
+- Add every supported language to `LanguageCatalog`. `LocalizationResourceTests` then checks it automatically.
+
+### Language Selection and Selector Order
+
+- The start language is the language explicitly selected by the user, then the system interface language, then English. Never use the regional format culture, and never store an automatically selected language as a user selection.
+- The selector lists the languages by their button captions in ordinal order, with Russian (RU) always last. `LanguageCatalog.SortForSelector` applies this to future languages too. Do not hardcode the order, and keep the existing captions and culture codes.
+
 ## Development Workflow
 
 - Before implementation, review the affected files and propose a short change plan.

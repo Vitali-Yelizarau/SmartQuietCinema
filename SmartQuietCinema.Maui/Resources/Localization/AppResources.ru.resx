@@ -130,7 +130,7 @@
     <value>Обработка звука</value>
   </data>
   <data name="CapturedBytes" xml:space="preserve">
-    <value>Получено данных: {0:N0} байт</value>
+    <value>Получено байт: {0:N0}</value>
   </data>
   <data name="CaptureNotStarted" xml:space="preserve">
     <value>Захват не запущен</value>
@@ -139,10 +139,10 @@
     <value>Источник захвата: {0}</value>
   </data>
   <data name="CaptureStartAndCleanupError" xml:space="preserve">
-    <value>Ошибка запуска: {0}. Ошибка освобождения ресурсов: {1}</value>
+    <value>Ошибка запуска захвата: {0}. Ошибка освобождения ресурсов: {1}</value>
   </data>
   <data name="CaptureStarted" xml:space="preserve">
-    <value>Захват запущен. Частота: {0:N0} Гц, каналов: {1}</value>
+    <value>Захват запущен. Частота дискретизации: {0:N0} Гц, каналов: {1}</value>
   </data>
   <data name="CaptureStartError" xml:space="preserve">
     <value>Ошибка запуска захвата: {0}</value>
@@ -181,7 +181,7 @@
     <value>Сохранённые настройки вывода Windows повреждены, поэтому восстановить их автоматически нельзя. Проверьте в параметрах звука Windows (mmsys.cpl), что выбрано ваше устройство вывода. Подробности: {0}</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Обработка звука выключена, но Windows всё ещё выводит звук в беззвучное виртуальное устройство SmartQuietCinema. Выберите своё устройство вывода в параметрах звука Windows (mmsys.cpl). Подробности: {0}</value>
+    <value>Обработка звука выключена, но Windows всё ещё выводит звук на беззвучное виртуальное устройство SmartQuietCinema. Выберите своё устройство вывода в параметрах звука Windows (mmsys.cpl). Подробности: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Обработка звука остановлена из-за ошибки: {0}</value>
@@ -205,13 +205,16 @@
     <value>Остановка обработки звука...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Не удалось автоматически переключить Windows на виртуальное устройство SmartQuietCinema, поэтому обработка звука не включена. Можно выбрать это устройство вручную в параметрах звука Windows (mmsys.cpl), снова включить обработку, а после работы вернуть своё устройство вывода. Подробности: {0}</value>
+    <value>Не удалось автоматически переключить Windows на виртуальное устройство SmartQuietCinema, поэтому обработка звука не включена. Можно выбрать это устройство вручную в параметрах звука Windows (mmsys.cpl) и снова включить обработку, а после её выключения вернуть своё устройство вывода. Подробности: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>Обработка звука выключена. Виртуальное устройство SmartQuietCinema было выбрано в Windows ещё до включения обработки, поэтому звука сейчас нет. Выберите своё устройство вывода в параметрах звука Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Выберите аудиоустройство</value>
+  </data>
+  <data name="SelectLanguage" xml:space="preserve">
+    <value>Выбрать язык</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Запустить захват</value>

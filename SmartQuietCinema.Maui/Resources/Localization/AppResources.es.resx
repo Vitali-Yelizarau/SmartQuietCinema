@@ -148,7 +148,7 @@
     <value>No se pudo iniciar la captura: {0}</value>
   </data>
   <data name="CaptureStarting" xml:space="preserve">
-    <value>Iniciando captura..</value>
+    <value>Iniciando captura...</value>
   </data>
   <data name="CaptureStopError" xml:space="preserve">
     <value>No se pudo detener la captura: {0}</value>
@@ -178,7 +178,7 @@
     <value>El dispositivo seleccionado no pudo reproducir el audio procesado. Seleccione otro dispositivo de salida. Detalles: {0}</value>
   </data>
   <data name="ProcessingRecoveryInvalid" xml:space="preserve">
-    <value>La configuración de salida de Windows guardada está dañada, por lo que no se pudo restaurar automáticamente. Compruebe en la configuración de sonido de Windows (mmsys.cpl) que su dispositivo de salida esté seleccionado. Detalles: {0}</value>
+    <value>La configuración guardada de la salida de audio de Windows está dañada, por lo que no se pudo restaurar automáticamente. Compruebe en la configuración de sonido de Windows (mmsys.cpl) que su dispositivo de salida esté seleccionado. Detalles: {0}</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
     <value>El procesamiento de audio está desactivado, pero Windows sigue enviando el sonido al dispositivo virtual SmartQuietCinema, que no se oye. Seleccione su dispositivo de salida en la configuración de sonido de Windows (mmsys.cpl). Detalles: {0}</value>
@@ -187,7 +187,7 @@
     <value>El procesamiento de audio se detuvo por un error: {0}</value>
   </data>
   <data name="ProcessingRoutingInUse" xml:space="preserve">
-    <value>Otra ventana de SmartQuietCinema ya controla la salida de Windows. Desactive el procesamiento en ella o ciérrela y vuelva a intentarlo.</value>
+    <value>Otra ventana de SmartQuietCinema ya controla la salida de audio de Windows. Desactive el procesamiento en ella o ciérrela y vuelva a intentarlo.</value>
   </data>
   <data name="ProcessingRunning" xml:space="preserve">
     <value>El procesamiento de audio está activado. Salida: {0}</value>
@@ -205,13 +205,16 @@
     <value>Deteniendo el procesamiento de audio...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>No se pudo cambiar Windows automáticamente al dispositivo virtual SmartQuietCinema, por lo que el procesamiento de audio sigue desactivado. Puede seleccionar ese dispositivo en la configuración de sonido de Windows (mmsys.cpl), activar de nuevo el procesamiento y volver a seleccionar después su dispositivo de salida. Detalles: {0}</value>
+    <value>No se pudo cambiar automáticamente la salida de audio de Windows al dispositivo virtual SmartQuietCinema, por lo que el procesamiento de audio sigue desactivado. Puede seleccionar ese dispositivo en la configuración de sonido de Windows (mmsys.cpl) y activar de nuevo el procesamiento. Después de desactivarlo, vuelva a seleccionar su dispositivo de salida. Detalles: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>El procesamiento de audio está desactivado. El dispositivo virtual SmartQuietCinema ya era la salida de Windows antes de activar el procesamiento, por lo que ahora no hay sonido. Seleccione su dispositivo de salida en la configuración de sonido de Windows (mmsys.cpl).</value>
+    <value>El procesamiento de audio está desactivado. El dispositivo virtual SmartQuietCinema ya era el dispositivo de salida de Windows antes de activar el procesamiento, por lo que ahora no hay sonido. Seleccione su dispositivo de salida en la configuración de sonido de Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Seleccionar dispositivo de audio</value>
+  </data>
+  <data name="SelectLanguage" xml:space="preserve">
+    <value>Seleccionar idioma</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Iniciar captura</value>

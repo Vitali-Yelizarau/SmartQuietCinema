@@ -206,7 +206,7 @@
                         VerticalOptions="Start"
                         Margin="0,6,0,0"
                         Command="{Binding ToggleLanguageMenuCommand}"
-                        SemanticProperties.Description="Select language" />
+                        SemanticProperties.Description="{Binding Localization[SelectLanguage]}" />
 
                 </Grid>
 

@@ -7,6 +7,7 @@ using SmartQuietCinema.Core.Routing;
 using SmartQuietCinema.Platform.Windows.Routing;
 #endif
 
+using System.Globalization;
 using Microsoft.Extensions.Logging;
 using SmartQuietCinema.Maui.Services;
 
@@ -16,10 +17,14 @@ namespace SmartQuietCinema.Maui
     {
         public static MauiApp CreateMauiApp()
         {
+            // Read the system interface language before anything can change the culture of the application.
+            CultureInfo systemCulture = CultureInfo.CurrentUICulture;
+
             var builder = MauiApp.CreateBuilder();
 
-            // Register the application localization service.
-            builder.Services.AddSingleton<LocalizationService>();
+            // Register the application localization service and the store of the language selected by the user.
+            builder.Services.AddSingleton<ILanguagePreferenceStore, LanguagePreferenceStore>();
+            builder.Services.AddSingleton(services => new LocalizationService(systemCulture, services.GetRequiredService<ILanguagePreferenceStore>()));
 
 
 #if WINDOWS

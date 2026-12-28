@@ -20,7 +20,7 @@ This file holds only durable information: architecture, working rules, and build
 | `SmartQuietCinema.Driver.VirtualAudio` | Experimental SysVAD-based WaveRT render driver (`Experimental` folder, excluded from solution builds). |
 | `SmartQuietCinema.Tools.VirtualAudioProbe` | Experimental endpoint/PCM transport probe, NAudio and native COM WASAPI capture paths, VMware scripts. |
 
-`SmartQuietCinema.Tests` compiles some Platform.Windows and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`). Keep those files free of dependencies the test project does not reference.
+`SmartQuietCinema.Tests` compiles some Platform.Windows, MAUI and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`, and `LanguageCatalog.cs` and `LocalizationService.cs` from the MAUI project). Keep those files free of dependencies the test project does not reference.
 
 ## Virtual Audio Driver Source
 
@@ -68,5 +68,6 @@ The host machine is the owner's daily work and gaming computer.
 
 - Follow `AGENTS.md` for language: explanations and progress reports to the owner use Russian unless requested otherwise, and project documentation and source comments use English. Keep commands, paths, hashes, and identifiers unchanged when translating.
 - Document every method you add from now on, including private helpers, with `///` XML documentation in English. Explain every unusual or complex calculation: prefer extracting it into a documented method or named constant with `<remarks>` describing the formula, units, and assumptions; otherwise use an English `//` comment directly above it. Do not retroactively document existing code unless the owner asks.
+- The localization rules in `AGENTS.md` (section Localization) are mandatory for every change of a RESX file, of `LanguageCatalog` or of the language selection. In particular, the project owner controls the Belarusian Latin (`be-Latn`) orthography: never remove, replace or normalize its diacritical marks without explicit prior approval.
 - Any PowerShell command the owner must type manually must fit on one physical line. Package multi-step procedures as Windows PowerShell 5.1 scripts.
 - Never push to a remote. Create commits only as `AGENTS.md` allows.
