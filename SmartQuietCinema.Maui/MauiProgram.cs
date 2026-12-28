@@ -28,6 +28,8 @@ namespace SmartQuietCinema.Maui
 
             // Register the production audio route and the controller behind the processing toggle.
             builder.Services.AddSingleton<IAudioRouteSessionFactory, WindowsAudioRouteSessionFactory>();
+            builder.Services.AddSingleton<IDefaultRenderEndpoints, WindowsDefaultRenderEndpoints>();
+            builder.Services.AddSingleton<IRoutingRecoveryStore, WindowsRoutingRecoveryStore>();
             builder.Services.AddSingleton<AudioProcessingController>();
 
             // Register the main page ViewModel. The window shutdown handler must reach the instance that owns the audio sessions.

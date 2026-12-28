@@ -6,17 +6,17 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>No route exists; processing can be activated.</summary>
         Off,
 
-        /// <summary>Discovering endpoints and starting a new session.</summary>
+        /// <summary>Discovering endpoints, starting a new session, and moving the default outputs to the virtual endpoint.</summary>
         Starting,
 
-        /// <summary>Captured audio is processed and played on the selected output.</summary>
+        /// <summary>The default outputs name the virtual endpoint, and its audio is processed and played on the selected output.</summary>
         Running,
 
-        /// <summary>Stopping the session and releasing its devices.</summary>
+        /// <summary>Restoring the default outputs, stopping the session, and releasing its devices.</summary>
         Stopping,
     }
 
-    /// <summary>Why processing is off although activation was requested, in a form the UI can localize.</summary>
+    /// <summary>Why processing is off or what the user must know after it ended, in a form the UI can localize.</summary>
     public enum AudioProcessingFailure
     {
         /// <summary>No active endpoint has the SmartQuietCinema virtual adapter in its hardware ancestry.</summary>
@@ -39,6 +39,21 @@ namespace SmartQuietCinema.Core.Routing
 
         /// <summary>Processing stopped, but an endpoint reported an error while it was being released.</summary>
         StopFailed,
+
+        /// <summary>Another running application instance controls the default outputs.</summary>
+        RoutingInUse,
+
+        /// <summary>The operating system did not move the default outputs to the virtual endpoint. Processing was not activated.</summary>
+        SwitchFailed,
+
+        /// <summary>A default output still names the virtual endpoint because it could not be restored. The recovery state is kept.</summary>
+        RestoreFailed,
+
+        /// <summary>Processing stopped normally, but a default output named the virtual endpoint before activation, so there is nothing to restore it to.</summary>
+        VirtualStillDefault,
+
+        /// <summary>The stored recovery state is damaged, so an interrupted activation cannot be undone automatically.</summary>
+        RecoveryStateInvalid,
     }
 
     /// <summary>An immutable view of the processing state and the last failure.</summary>

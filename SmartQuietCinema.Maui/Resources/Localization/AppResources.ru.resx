@@ -177,8 +177,17 @@
   <data name="ProcessingOutputError" xml:space="preserve">
     <value>Выбранное устройство не смогло воспроизвести обработанный звук. Выберите другое устройство вывода. Подробности: {0}</value>
   </data>
+  <data name="ProcessingRecoveryInvalid" xml:space="preserve">
+    <value>Сохранённые настройки вывода Windows повреждены, поэтому восстановить их автоматически нельзя. Проверьте в параметрах звука Windows (mmsys.cpl), что выбрано ваше устройство вывода. Подробности: {0}</value>
+  </data>
+  <data name="ProcessingRestoreError" xml:space="preserve">
+    <value>Обработка звука выключена, но Windows всё ещё выводит звук в беззвучное виртуальное устройство SmartQuietCinema. Выберите своё устройство вывода в параметрах звука Windows (mmsys.cpl). Подробности: {0}</value>
+  </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Обработка звука остановлена из-за ошибки: {0}</value>
+  </data>
+  <data name="ProcessingRoutingInUse" xml:space="preserve">
+    <value>Выводом звука Windows уже управляет другое окно SmartQuietCinema. Выключите обработку в нём или закройте его и повторите попытку.</value>
   </data>
   <data name="ProcessingRunning" xml:space="preserve">
     <value>Обработка звука включена. Вывод: {0}</value>
@@ -194,6 +203,12 @@
   </data>
   <data name="ProcessingStopping" xml:space="preserve">
     <value>Остановка обработки звука...</value>
+  </data>
+  <data name="ProcessingSwitchError" xml:space="preserve">
+    <value>Не удалось автоматически переключить Windows на виртуальное устройство SmartQuietCinema, поэтому обработка звука не включена. Можно выбрать это устройство вручную в параметрах звука Windows (mmsys.cpl), снова включить обработку, а после работы вернуть своё устройство вывода. Подробности: {0}</value>
+  </data>
+  <data name="ProcessingVirtualStillDefault" xml:space="preserve">
+    <value>Обработка звука выключена. Виртуальное устройство SmartQuietCinema было выбрано в Windows ещё до включения обработки, поэтому звука сейчас нет. Выберите своё устройство вывода в параметрах звука Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Выберите аудиоустройство</value>

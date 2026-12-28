@@ -1,0 +1,25 @@
+using SmartQuietCinema.Core.Models;
+
+namespace SmartQuietCinema.Core.Interfaces
+{
+    /// <summary>Reads and changes the default outputs of the operating system without exposing a platform audio API.</summary>
+    public interface IDefaultRenderEndpoints
+    {
+        /// <summary>Reads the current default endpoints. Every call queries the system again.</summary>
+        /// <returns>The current endpoint of every role.</returns>
+        DefaultRenderEndpoints Read();
+
+        /// <summary>Checks whether an endpoint can currently be a default output.</summary>
+        /// <param name="endpointId">The opaque endpoint ID.</param>
+        /// <returns>Whether the endpoint is an active render endpoint; false when it is disabled, unplugged, or unknown.</returns>
+        bool IsActive(string endpointId);
+
+        /// <summary>Asks the operating system to assign one role to an endpoint.</summary>
+        /// <param name="role">The role to change.</param>
+        /// <param name="endpointId">The opaque ID of an active render endpoint.</param>
+        /// <remarks>
+        /// Returning without an exception means only that the system accepted the request. Callers must confirm the result with <see cref="Read"/>.
+        /// </remarks>
+        void SetDefault(RoutedRenderRole role, string endpointId);
+    }
+}

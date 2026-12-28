@@ -16,7 +16,8 @@ SmartQuietCinema virtual render endpoint
 
 | Project | Type | Responsibility |
 | --- | --- | --- |
-| Core | `AudioProcessingController` | Turns the MAUI processing toggle into one new `AudioRouteSession` per activation, reports state and failures, and releases the route on stop, failure and shutdown. |
+| Core | `AudioProcessingController` | Turns the MAUI processing toggle into one new `AudioRouteSession` per activation, moves the Windows default outputs to it, reports state and failures, and undoes both on stop, failure and shutdown. |
+| Core | `DefaultRenderRouting`, `RoutingRecoveryState` | Takeover, verification, restoration and crash recovery of the Console and Multimedia default outputs. |
 | Core | `AudioRouteSession` | Lifecycle, capture callback (process and enqueue), playback callback (dequeue or silence), counters. |
 | Core | `InterleavedFrameFifo` | Bounded single-producer/single-consumer ring of interleaved float frames. |
 | Core | `SmartQuietCinemaDspChain` | The existing processing order behind `IAudioProcessor`, with a preallocated original-frame copy. |
@@ -24,6 +25,8 @@ SmartQuietCinema virtual render endpoint
 | Core | `IAudioRouteCapture`, `IAudioRoutePlayback` | Platform stream contracts used by the session and by deterministic test streams. |
 | Platform.Windows | `WindowsAudioRouteFactory` | Resolves and validates both endpoints, checks mix formats, and creates the session. |
 | Platform.Windows | `WasapiRouteCapture`, `WasapiRoutePlayback` | NAudio WASAPI streams with a callback gate that guarantees no callback after stop. |
+| Platform.Windows | `WindowsDefaultRenderEndpoints`, `PolicyConfigClient` | Reads the default outputs through MMDevice and changes them through the undocumented `IPolicyConfig`. |
+| Platform.Windows | `WindowsRoutingRecoveryStore` | Atomic recovery file and the ownership lock between application instances. |
 | Platform.Windows | `Devices/EndpointIdentity` | PnP hardware ancestry checks, moved from the Probe so production code and the Probe share them. |
 
 The DSP runs on the capture thread before the FIFO, as in the existing capture diagnostics. The playback callback only copies from the FIFO. Neither callback allocates, logs, waits, or takes the lifecycle lock.
@@ -37,7 +40,7 @@ The DSP runs on the capture thread before the FIFO, as in the existing capture d
 - The internal route format is 48 kHz stereo IEEE float32 with front left/right order. The virtual endpoint's shared mix format, the DSP, the FIFO, and the application playback stream all use it; another capture format is rejected, not converted.
 - The physical output can have another shared mix format. The application stream is still opened at 48 kHz stereo, and the Windows shared-mode audio engine converts it (`AUTOCONVERTPCM` with `SRC_DEFAULT_QUALITY`, requested by NAudio 3.3.0). The user does not change the device's sample rate. An output that refuses the stream ends the start with `AudioRoutePlaybackException`. Playback at other rates and channel counts has not been verified on real devices yet.
 - The laboratory policy `RequireHdaCodec` still requires the output mix format to equal the route format, because its measurements compare recorded output frames with route frames.
-- Default roles, volumes, mute states, and system routing are never changed.
+- The route itself never changes default roles, volumes, mute states or per-application routing. Only the MAUI processing toggle changes default outputs; see [automatic Windows routing](#automatic-windows-routing).
 
 ### Buffering
 
@@ -73,14 +76,35 @@ Capture and playback can use independent clocks at the same nominal rate. At a r
 - `DisposeAsync` stops if needed and disposes both streams.
 - Endpoint selection requires positive hardware ancestry on both sides. The laboratory accepts only an HDA codec as playback. The general policy recognizes HDA, USB and Bluetooth hardware IDs. Missing optional IDs above the immediate PnP parent can be crossed to find a positive match, while failed property reads and unresolved identities are rejected.
 
+### Automatic Windows routing
+
+The processing toggle moves the Windows **Console** and **Multimedia** default outputs to the virtual endpoint and returns them afterwards. The Communications role is read for verification and never written; `RoutedRenderRole` has no value for it. Capture endpoints and the per-application volume mixer are not touched. Applications assigned to a fixed output there keep that output.
+
+- **Activation:** take the routing ownership, start the route, read the original output of each role, store the recovery state, switch both roles, and verify all three roles through MMDevice. The toggle reports processing as active only after that. A failure at any step restores the changed roles and releases the route.
+- **Deactivation, route failure and closing the window:** restore each role to its own original output, verify it, then stop the route. A role is restored only while it still names the virtual endpoint. Any other output is treated as the user's choice and kept.
+- **Verification:** a successful HRESULT is not trusted. A requested change must become visible within one second, otherwise it counts as failed.
+- **Original output missing:** no replacement is guessed. The role stays on the virtual endpoint, the application says so, and the recovery state is kept. The next activation keeps the same original output. Restoration is tried again on the next deactivation, when the application closes, and at the next application start.
+- **Crash recovery:** `%LOCALAPPDATA%\SmartQuietCinema\Routing\routing-recovery.json` is written to a temporary file, flushed and renamed before the first role changes. It holds the original output and a pending flag per role, the virtual endpoint and the owning process. The next application start restores pending roles before it offers the toggle. An unusable file is renamed to `routing-recovery.invalid-<time>.json` and reported; no output is changed from it.
+- **Several instances:** the open handle of `routing-recovery.lock` is the ownership. A second instance cannot activate processing or run the recovery meanwhile. Windows closes the handle when the process ends, also after a crash.
+- **Manual fallback:** if Windows rejects the switch, processing stays off and the application names the alternative: select the virtual endpoint in the Windows sound settings, then turn processing on. Roles that already name the virtual endpoint need no change. They are not restored either, and the application says that sound stays silent after processing is turned off.
+
+Limitations:
+
+- `IPolicyConfig` is undocumented. Microsoft documents reading the default endpoints, not setting them, and any Windows update can break the interface. It is isolated in `PolicyConfigClient`. An unknown layout under another interface ID is rejected before any call.
+- Closing the window waits at most five seconds for the audio devices. If Windows ends the process earlier, for example at sign-out, the restoration happens at the next application start. No watchdog process exists, so sound is silent until then.
+- After a crash, the recovery cannot distinguish a role that the application switched from one that the user moved to the virtual endpoint manually afterwards. It restores both.
+- A device that is unplugged or added while processing is active is not monitored.
+
 ### Validation status
 
 - **Confirmed by automated tests** (no devices): FIFO ordering, channel integrity, wraparound, bounds, concurrent producer/consumer, priming, underflow, overflow, capture flags, simulated independent clocks, start failures, cancellation, device-loss simulation, processor faults, disposal, repeated sessions without stale audio, format and endpoint rejection. Also routed output identical to the existing DSP order applied offline.
 - **First guest run (December 9, 2026, BusyVcpu active): FAIL.** Frame counts were within tolerance and the HDA mix carried the DSP-processed stimulus, but six steady-window underflows inserted silence and three capture discontinuities were flagged. See [the route validation result](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#route-validation-result-december-9-2026). A deterministic shared-mode model (`SharedModeRouteModelTests`) documents the FIFO margin under regular scheduling: prefill minus one period remains after each read. The model does not establish the cause of the guest underflows.
 - **First official PASS (December 27, 2026, BusyVcpu active, 3000 ms HDA warm-up).** No underflows, and no capture discontinuities in the steady window. This is one laboratory run under artificial CPU load; it does not establish repeatability, unloaded operation or production readiness. See [the result](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#route-validation-result-december-27-2026).
 - **MAUI application manually accepted (December 28, 2026).** The project owner accepted real-time processing in the VMware guest by subjective listening, once with BusyVcpu and once without it. This is not an instrumented transport result: the recorded transport failures without BusyVcpu remain valid and unresolved. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#maui-application-manual-acceptance-december-28-2026).
+- **Automatic Windows routing manually accepted (December 28, 2026).** In the VMware guest without BusyVcpu, the application switched and restored the Console and Multimedia outputs, recovered them after a forced termination, and kept a second instance from taking over; Communications stayed unchanged. Different original outputs, a disconnected original output, user changes while processing is active, rejected switches and damaged recovery files are covered only by deterministic tests with simulated outputs. Shutdown duration was not measured. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#automatic-windows-routing-manual-acceptance-december-28-2026).
 - **Not yet validated:** device removal under controlled conditions, long-run drift, end-to-end latency, playback at 44.1 kHz or above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
-- **Not implemented:** automatic Windows audio routing. The user directs applications to the virtual endpoint manually. The intensity slider is not connected to the DSP.
+- **Known visual issues, deferred:** long status messages push the bottom controls out of the initially visible area, and the language selection panel stays dark in light mode.
+- **Not implemented:** hot-plug monitoring, automatic reconnection, background output warm-up, and the intensity slider, which is not connected to the DSP.
 
 ### Opt-in route telemetry
 

@@ -11,6 +11,8 @@
 | Latest v7 condition evidence | The BusyVcpu archive contains eight experimental and eight control passes with zero discontinuities. The TimerPeriod archive contains 487 discontinuities in four 48 kHz cases. Installed image identity and the condition measurements are absent from the archives. See [guest condition experiments](#v7-guest-condition-experiments). |
 | Latest route validation | December 27, 2026, commit `3fff1ff`, BusyVcpu active, 3000 ms HDA warm-up: first complete official **PASS**. It is one laboratory run under artificial CPU load, not production readiness; see [the result](#route-validation-result-december-27-2026). The December 9 run without warm-up failed. |
 | MAUI application acceptance | December 28, 2026, package `sqc-maui-v2-20261227`: accepted by the project owner through subjective listening, with and without BusyVcpu. It is not an instrumented transport result; see [the record](#maui-application-manual-acceptance-december-28-2026). |
+| Default output eligibility | December 28, 2026, package v7.1 with the unchanged v7 SYS: accepted in the VMware guest. Console and Multimedia can use the virtual endpoint, Communications stays on HDA, and the original routing can be restored; see [the v7.1 record](#v71-configuration-revision-default-output-eligibility). |
+| Automatic Windows routing | December 28, 2026, package `sqc-maui-v3-20261228` on driver v7.1, without BusyVcpu: accepted by the project owner. Switching, restoration, recovery after a forced termination and the ownership between two instances worked. It is a manual acceptance, not an instrumented transport result; see [the record](#automatic-windows-routing-manual-acceptance-december-28-2026). |
 | Known limitations | The driver exposes an experimental render-only endpoint. The probe measures recognizable stereo content and transport integrity. Bit-exact output is outside that probe's checks. |
 | Installation blockers | A package accepted by the guest, verified signatures and hashes, a recoverable isolated guest, and explicit authorization for that guest's installation. An unsigned package is for offline review. |
 
@@ -512,7 +514,7 @@ Not verified or not implemented:
 - Playback at 44.1 kHz and at rates above 48 kHz, and multichannel playback.
 - Instrumented transport continuity of the MAUI route without BusyVcpu.
 - End-to-end latency, which has not been measured objectively.
-- Automatic Windows audio routing is not implemented, and the intensity slider is not connected to the DSP.
+- Automatic Windows audio routing was not part of this package, and the intensity slider is not connected to the DSP.
 
 #### v7.1 configuration revision (default output eligibility)
 
@@ -524,12 +526,69 @@ v7.1 is a configuration-only revision of the v7 package. The INF changes the `PK
 | `0x004` | Communications role | Excluded | Excluded |
 | `0x001` | Console role | Excluded | Allowed |
 
-Guest acceptance is pending. Known constraints:
+**Guest acceptance passed on December 28, 2026.** The project owner installed the v7.1 package in the VMware guest over v7 and selected the outputs manually. The guest was recorded five times, each time reading the three default render roles, the virtual endpoint ID, the effective mask and the `PKEY_AudioEndpoint_Association` value. The evidence folder is `sqc-v7.1-default-eligible-64e19c2\evidence` in the shared VM folder.
+
+| Recorded state | Console and Multimedia | Communications | Effective mask |
+| --- | --- | --- | --- |
+| Before the update | HDA | HDA | `0x105` |
+| After the installation | HDA | HDA | `0x104` |
+| After a reboot | HDA | HDA | `0x104` |
+| Virtual endpoint selected manually | Virtual endpoint | HDA | `0x104` |
+| HDA selected again | HDA | HDA | `0x104` |
+
+- The virtual endpoint appears in the Windows sound settings and can be the Console and Multimedia default. Communications stayed on HDA.
+- After the original output was selected again, all six fields matched the state recorded after the reboot.
+- Windows did not make the endpoint the default by itself during the installation or the reboot.
+- The update gave the virtual endpoint a new ID: `{0.0.0.00000000}.{71dc18fb-d21f-44d6-9b37-d8b333de502c}` became `{0.0.0.00000000}.{e655215f-2b9a-4f5f-bff9-d3fe9c95a910}`. Code must find the endpoint by its hardware identity and must not store its ID beyond one activation.
+
+A guest snapshot was taken with the VM powered off after this acceptance. Known constraints:
 
 - The property blocks automatic and manual selection together. With the Console role allowed, Windows can make the endpoint the default output by itself, in particular when it treats the endpoint as new. Record the default roles before the update, compare them afterwards, and restore the physical output manually if needed.
-- Microsoft does not document whether an in-place INF update refreshes the property of an existing endpoint. Read the effective mask after the update and a reboot. If it is still `0x105`, recreating the endpoint is a separate, owner-approved step.
+- Microsoft does not document whether an in-place INF update refreshes the property of an existing endpoint. In the accepted update the effective mask was `0x104` directly after the installation, on an endpoint with a new ID, so this run does not show that an existing endpoint would be refreshed. Read the effective mask after every update.
 
 [Property documentation](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/pkey-audiodevice-neversetasdefaultendpoint), [default endpoint selection](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/default-audio-endpoint-selection)
+
+#### Automatic Windows routing manual acceptance (December 28, 2026)
+
+The project owner tested automatic routing in the MAUI application manually and accepted it. The default roles were read with the Probe and saved after most steps. Playback, repeated toggling and the application messages are the owner's observations.
+
+| Item | Value |
+| --- | --- |
+| Application | Package `sqc-maui-v3-20261228-win-x64.zip`, SHA-256 `E08986F554D5D11DD6EAB8D07D24CD5929F77EB36A84AC8712D52F300F952857`; unpackaged, self-contained, started without administrator privileges |
+| Guest | VMware, Windows 11 x64, SysVAD v7.1 (unchanged v7 SYS), no external BusyVcpu workers |
+| Original routing | Console, Multimedia and Communications on the guest HDA endpoint |
+| Evidence | `sqc-maui-v3-20261228\evidence` in the shared VM folder |
+
+| Step | Console and Multimedia | Communications | Saved role check |
+| --- | --- | --- | --- |
+| Before the start, and after the application start | HDA | HDA | `before`, `launch` |
+| Processing on, first and later activation | Virtual endpoint | HDA | `on1`, `on2` |
+| Processing off after repeated toggling | HDA | HDA | `off2` |
+| Window closed while processing was on | HDA | HDA | `closed` |
+| Processing on, then the process terminated by force | Virtual endpoint | HDA | `on3`, `killed` |
+| Next application start, processing not turned on | HDA | HDA | `recovered` |
+| Processing used again after the recovery, then turned off | HDA | HDA | `off3` |
+| Second instance rejected and closed, first instance still active | Virtual endpoint | HDA | `firstOwner` |
+| First instance closed | HDA | HDA | `two windows` |
+
+The owner also confirmed:
+
+- Processed playback worked while processing was on, and ordinary playback returned after it was turned off. Repeated activation and deactivation worked.
+- The recovery information survived the forced termination and was removed after the successful restoration. The saved `recovery-state.json` names HDA as the original output of both roles and marks both as pending.
+- A second instance could not take over the routing. Closing it did not affect the first instance.
+
+A process check after closing the window and one two-window check first reported a failure. The owner had run them before closing the relevant window. They are not implementation defects.
+
+Visual issues, deferred to a separate task:
+
+- Long status messages push the bottom controls out of the initially visible area.
+- The language selection panel stays dark in light mode.
+
+Not covered by this acceptance:
+
+- The shutdown duration, end-to-end latency and transport continuity were not measured. The earlier instrumented failures without BusyVcpu remain valid and unresolved.
+- Different original outputs for Console and Multimedia, a disconnected original output, an output changed by the user while processing is on, a rejected switch and a damaged recovery file are covered only by automated tests with simulated outputs.
+- The cause of the device disconnection/reconfiguration error recorded during the v2 acceptance is still unconfirmed.
 
 #### Route validation without artificial CPU load (prepared, not run)
 

@@ -1,7 +1,7 @@
-using System.Collections.Concurrent;
-using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
+using static SmartQuietCinema.Tests.AudioProcessingFixture;
+using Fixture = SmartQuietCinema.Tests.AudioProcessingFixture;
 
 namespace SmartQuietCinema.Tests;
 
@@ -11,11 +11,7 @@ namespace SmartQuietCinema.Tests;
 /// </summary>
 public sealed class AudioProcessingControllerTests
 {
-    private const string VirtualId = "virtual";
-    private const string OutputId = "output";
-    // Generous limit for thread-pool work, so a deadlock fails the test instead of hanging the run.
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
-    private static readonly AudioOutputDevice Output = new(OutputId, "Speakers", IsRouteTarget: true);
+    private static readonly TimeSpan Timeout = Fixture.Timeout;
 
     /// <summary>
     /// Without a virtual endpoint, or with several, activation must end in Off with the specific reason and must not create a session.
@@ -237,60 +233,5 @@ public sealed class AudioProcessingControllerTests
         Assert.Equal(Output, new AudioEndpointSnapshot([], [incompatible, Output], "incompatible").FindPreferredOutput());
         Assert.Null(new AudioEndpointSnapshot([VirtualId], [Output, second], VirtualId).FindPreferredOutput());
         Assert.Null(new AudioEndpointSnapshot([VirtualId], [incompatible], null).FindPreferredOutput());
-    }
-
-    /// <summary>Creates a snapshot with a number of virtual endpoints and the given outputs.</summary>
-    private static AudioEndpointSnapshot Snapshot(int virtualEndpoints, params AudioOutputDevice[] outputs)
-        => new([.. Enumerable.Range(0, virtualEndpoints).Select(index => index == 0 ? VirtualId : $"{VirtualId}-{index}")], outputs, OutputId);
-
-    /// <summary>One created session with its endpoint pair and test streams.</summary>
-    private sealed record Route(string CaptureId, string PlaybackId, ManualCapture Capture, ManualPlayback Playback)
-    {
-        /// <summary>Gets whether both streams were disposed.</summary>
-        public bool IsReleased => Capture.Disposed && Playback.Disposed;
-    }
-
-    /// <summary>Supplies endpoints and sessions to a controller and records every created route and published state.</summary>
-    private sealed class Fixture : IAudioOutputDeviceProvider, IAudioRouteSessionFactory
-    {
-        private readonly ConcurrentQueue<AudioProcessingState> _states = new();
-
-        /// <summary>Creates the controller under test and starts recording its states.</summary>
-        public Fixture()
-        {
-            Controller = new AudioProcessingController(this, this);
-            Controller.StatusChanged += () => _states.Enqueue(Controller.Status.State);
-        }
-
-        public AudioProcessingController Controller { get; }
-        public AudioEndpointSnapshot Endpoints { get; init; } = Snapshot(1, Output);
-        public List<Route> Routes { get; } = [];
-        public IEnumerable<AudioProcessingState> States => _states;
-        public Action? OnPlaybackStart { get; init; }
-        public Exception? CaptureStartException { get; set; }
-        public Exception? PlaybackStartException { get; set; }
-        public Func<Task>? CaptureDisposeHook { get; init; }
-        public Exception? DiscoveryException { get; init; }
-        public Exception? CreateException { get; init; }
-
-        /// <summary>Returns the configured endpoints or throws the configured discovery error.</summary>
-        public AudioEndpointSnapshot GetActiveEndpoints() => DiscoveryException is null ? Endpoints : throw DiscoveryException;
-
-        /// <summary>Creates a real session over manual streams and records it, or throws the configured creation error.</summary>
-        public AudioRouteSession Create(string captureEndpointId, string playbackEndpointId)
-        {
-            if (CreateException is not null) throw CreateException;
-            var route = new Route(captureEndpointId, playbackEndpointId, new ManualCapture { StartException = CaptureStartException, DisposeHook = CaptureDisposeHook }, new ManualPlayback { OnStart = OnPlaybackStart, StartException = PlaybackStartException });
-            Routes.Add(route);
-            return new AudioRouteSession(route.Capture, route.Playback, new DoublingProcessor());
-        }
-
-        /// <summary>Completes at the next published Off state.</summary>
-        public Task WaitForOffAsync()
-        {
-            var off = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            Controller.StatusChanged += () => { if (Controller.Status.State == AudioProcessingState.Off) off.TrySetResult(); };
-            return off.Task;
-        }
     }
 }

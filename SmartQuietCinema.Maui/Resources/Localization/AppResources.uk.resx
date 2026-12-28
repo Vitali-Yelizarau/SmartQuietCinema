@@ -177,8 +177,17 @@
   <data name="ProcessingOutputError" xml:space="preserve">
     <value>Вибраний пристрій не зміг відтворити оброблений звук. Виберіть інший пристрій виведення. Подробиці: {0}</value>
   </data>
+  <data name="ProcessingRecoveryInvalid" xml:space="preserve">
+    <value>Збережені налаштування виведення Windows пошкоджено, тому відновити їх автоматично неможливо. Перевірте в параметрах звуку Windows (mmsys.cpl), що вибрано ваш пристрій виведення. Подробиці: {0}</value>
+  </data>
+  <data name="ProcessingRestoreError" xml:space="preserve">
+    <value>Обробку звуку вимкнено, але Windows досі виводить звук на беззвучний віртуальний пристрій SmartQuietCinema. Виберіть свій пристрій виведення в параметрах звуку Windows (mmsys.cpl). Подробиці: {0}</value>
+  </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Обробку звуку зупинено через помилку: {0}</value>
+  </data>
+  <data name="ProcessingRoutingInUse" xml:space="preserve">
+    <value>Виведенням звуку Windows уже керує інше вікно SmartQuietCinema. Вимкніть обробку в ньому або закрийте його та повторіть спробу.</value>
   </data>
   <data name="ProcessingRunning" xml:space="preserve">
     <value>Обробку звуку ввімкнено. Виведення: {0}</value>
@@ -194,6 +203,12 @@
   </data>
   <data name="ProcessingStopping" xml:space="preserve">
     <value>Зупинення обробки звуку...</value>
+  </data>
+  <data name="ProcessingSwitchError" xml:space="preserve">
+    <value>Не вдалося автоматично перемкнути Windows на віртуальний пристрій SmartQuietCinema, тому обробку звуку не ввімкнено. Можна вибрати цей пристрій вручну в параметрах звуку Windows (mmsys.cpl), знову ввімкнути обробку, а після роботи повернути свій пристрій виведення. Подробиці: {0}</value>
+  </data>
+  <data name="ProcessingVirtualStillDefault" xml:space="preserve">
+    <value>Обробку звуку вимкнено. Віртуальний пристрій SmartQuietCinema було вибрано у Windows ще до ввімкнення обробки, тому звуку зараз немає. Виберіть свій пристрій виведення в параметрах звуку Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Виберіть аудіопристрій</value>

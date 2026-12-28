@@ -35,9 +35,9 @@ namespace SmartQuietCinema.Core.Models
         public AudioOutputDevice? FindRouteTarget(string? outputId) => OutputDevices.FirstOrDefault(device => device.IsRouteTarget && IsSameEndpoint(device.Id, outputId));
 
         /// <summary>Compares opaque endpoint IDs the way the Windows device APIs do.</summary>
-        /// <param name="left">The first ID.</param>
+        /// <param name="left">The first ID, or null.</param>
         /// <param name="right">The second ID, or null.</param>
-        /// <returns>Whether both IDs name the same endpoint.</returns>
-        private static bool IsSameEndpoint(string left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
+        /// <returns>Whether both IDs name the same endpoint or both are null.</returns>
+        internal static bool IsSameEndpoint(string? left, string? right) => string.Equals(left, right, StringComparison.OrdinalIgnoreCase);
     }
 }

@@ -177,8 +177,17 @@
   <data name="ProcessingOutputError" xml:space="preserve">
     <value>The selected device could not play the processed audio. Select another output device. Details: {0}</value>
   </data>
+  <data name="ProcessingRecoveryInvalid" xml:space="preserve">
+    <value>The saved Windows output settings are damaged, so they could not be restored automatically. Check in Windows sound settings (mmsys.cpl) that your output device is selected. Details: {0}</value>
+  </data>
+  <data name="ProcessingRestoreError" xml:space="preserve">
+    <value>Audio processing is off, but Windows still plays to the silent SmartQuietCinema virtual device. Select your output device in Windows sound settings (mmsys.cpl). Details: {0}</value>
+  </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Audio processing stopped because of an error: {0}</value>
+  </data>
+  <data name="ProcessingRoutingInUse" xml:space="preserve">
+    <value>Another SmartQuietCinema window is already controlling the Windows output. Turn off processing there or close it, then try again.</value>
   </data>
   <data name="ProcessingRunning" xml:space="preserve">
     <value>Audio processing is on. Output: {0}</value>
@@ -194,6 +203,12 @@
   </data>
   <data name="ProcessingStopping" xml:space="preserve">
     <value>Stopping audio processing...</value>
+  </data>
+  <data name="ProcessingSwitchError" xml:space="preserve">
+    <value>Windows could not be switched to the SmartQuietCinema virtual device automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl), turn on processing again, and select your output device back afterwards. Details: {0}</value>
+  </data>
+  <data name="ProcessingVirtualStillDefault" xml:space="preserve">
+    <value>Audio processing is off. The SmartQuietCinema virtual device was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Select an audio device</value>

@@ -301,6 +301,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <summary>
         /// Refreshes the list of available audio output devices, keeps the selection when its device
         /// is still present, and otherwise selects the preferred output for audio processing.
+        /// The first call also restores default outputs that an interrupted application run left behind.
         /// Must be called from the UI thread; the devices are queried on a background thread.
         /// </summary>
         /// <returns>
@@ -308,10 +309,17 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// </returns>
         /// <remarks>
         /// The list stays unchanged while a capture or processing session uses the selected device.
+        /// Recovery comes before the first query: until an output is selected the processing toggle is disabled,
+        /// and the preferred output is the Windows default only after that default was restored.
         /// </remarks>
         public async Task LoadOutputDevicesAsync()
         {
-            SubscribeToProcessingChanges();
+            if (!_isProcessingSubscribed)
+            {
+                SubscribeToProcessingChanges();
+                await _processingController.RecoverAsync();
+                ApplyProcessingStatus(_processingController.Status);
+            }
 
             AudioEndpointSnapshot endpoints;
 
@@ -345,7 +353,8 @@ namespace SmartQuietCinema.Maui.ViewModels
 
         /// <summary>
         /// Gets or sets whether audio processing is requested. Setting it starts or stops the production
-        /// audio route; it returns to false when the start fails or a running route ends by itself.
+        /// audio route together with the Windows default outputs; it returns to false when the start fails
+        /// or a running route ends by itself.
         /// </summary>
         public bool IsProcessingEnabled
         {
@@ -392,6 +401,11 @@ namespace SmartQuietCinema.Maui.ViewModels
                     AudioProcessingFailure.StartFailed => nameof(AppResources.ProcessingStartError),
                     AudioProcessingFailure.RouteFailed => nameof(AppResources.ProcessingRouteError),
                     AudioProcessingFailure.StopFailed => nameof(AppResources.ProcessingStopError),
+                    AudioProcessingFailure.RoutingInUse => nameof(AppResources.ProcessingRoutingInUse),
+                    AudioProcessingFailure.SwitchFailed => nameof(AppResources.ProcessingSwitchError),
+                    AudioProcessingFailure.RestoreFailed => nameof(AppResources.ProcessingRestoreError),
+                    AudioProcessingFailure.VirtualStillDefault => nameof(AppResources.ProcessingVirtualStillDefault),
+                    AudioProcessingFailure.RecoveryStateInvalid => nameof(AppResources.ProcessingRecoveryInvalid),
                     _ => _processingStatus.State switch
                     {
                         AudioProcessingState.Starting => nameof(AppResources.ProcessingStarting),
@@ -408,8 +422,8 @@ namespace SmartQuietCinema.Maui.ViewModels
         }
 
         /// <summary>
-        /// Starts the production audio route into the selected output device.
-        /// Must be called from the UI thread.
+        /// Starts the production audio route into the selected output device and directs the Windows
+        /// default outputs to it. Must be called from the UI thread.
         /// </summary>
         /// <returns>
         /// A task that completes when the route runs or its failure is displayed.
@@ -430,7 +444,8 @@ namespace SmartQuietCinema.Maui.ViewModels
         }
 
         /// <summary>
-        /// Stops the production audio route. Must be called from the UI thread.
+        /// Restores the Windows default outputs and stops the production audio route.
+        /// Must be called from the UI thread.
         /// </summary>
         /// <returns>
         /// A task that completes when the audio devices are released.
@@ -445,25 +460,30 @@ namespace SmartQuietCinema.Maui.ViewModels
         }
 
         /// <summary>
-        /// Releases the diagnostic capture and the audio route before the application exits.
-        /// Later activations have no effect.
+        /// Restores the Windows default outputs and releases the diagnostic capture and the audio route
+        /// before the application exits. Later activations have no effect.
         /// </summary>
         /// <returns>
-        /// A task that completes when no audio session remains.
+        /// Null after a complete shutdown, or a localized message when Windows still plays to the silent
+        /// virtual device and the user has to know before the window disappears.
         /// </returns>
-        public async Task ShutdownAsync()
+        public async Task<string?> ShutdownAsync()
         {
             await Task.WhenAll(StopCaptureAsync(), _processingController.DisposeAsync().AsTask());
+
+            AudioProcessingStatus status = _processingController.Status;
+            if (status.Failure != AudioProcessingFailure.RestoreFailed) return null;
+
+            ApplyProcessingStatus(status);
+            return ProcessingStatusText;
         }
 
         /// <summary>
-        /// Subscribes once to controller status changes, so a route that ends by itself turns the toggle off.
+        /// Subscribes to controller status changes, so a route that ends by itself turns the toggle off. Must be called once.
         /// Both objects live as long as the application, so the subscription is not removed.
         /// </summary>
         private void SubscribeToProcessingChanges()
         {
-            if (_isProcessingSubscribed) return;
-
             // The controller raises the event on a background thread. The current status is read on the UI
             // thread, so delayed notifications cannot restore an older state.
             _processingController.StatusChanged += () => MainThread.BeginInvokeOnMainThread(() => ApplyProcessingStatus(_processingController.Status));

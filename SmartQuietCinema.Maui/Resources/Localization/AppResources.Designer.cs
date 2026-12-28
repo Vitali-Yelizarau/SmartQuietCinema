@@ -241,11 +241,38 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The saved Windows output settings are damaged, so they could not be restored automatically. Check in Windows sound settings (mmsys.cpl) that your output device is selected. Details: {0}.
+        /// </summary>
+        public static string ProcessingRecoveryInvalid {
+            get {
+                return ResourceManager.GetString("ProcessingRecoveryInvalid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is off, but Windows still plays to the silent SmartQuietCinema virtual device. Select your output device in Windows sound settings (mmsys.cpl). Details: {0}.
+        /// </summary>
+        public static string ProcessingRestoreError {
+            get {
+                return ResourceManager.GetString("ProcessingRestoreError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Audio processing stopped because of an error: {0}.
         /// </summary>
         public static string ProcessingRouteError {
             get {
                 return ResourceManager.GetString("ProcessingRouteError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another SmartQuietCinema window is already controlling the Windows output. Turn off processing there or close it, then try again..
+        /// </summary>
+        public static string ProcessingRoutingInUse {
+            get {
+                return ResourceManager.GetString("ProcessingRoutingInUse", resourceCulture);
             }
         }
         
@@ -291,6 +318,24 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string ProcessingStopping {
             get {
                 return ResourceManager.GetString("ProcessingStopping", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows could not be switched to the SmartQuietCinema virtual device automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl), turn on processing again, and select your output device back afterwards. De [rest of string was truncated]&quot;;.
+        /// </summary>
+        public static string ProcessingSwitchError {
+            get {
+                return ResourceManager.GetString("ProcessingSwitchError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is off. The SmartQuietCinema virtual device was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings (mmsys.cpl)..
+        /// </summary>
+        public static string ProcessingVirtualStillDefault {
+            get {
+                return ResourceManager.GetString("ProcessingVirtualStillDefault", resourceCulture);
             }
         }
         

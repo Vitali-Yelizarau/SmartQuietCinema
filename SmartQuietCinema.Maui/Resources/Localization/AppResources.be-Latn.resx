@@ -177,8 +177,17 @@
   <data name="ProcessingOutputError" xml:space="preserve">
     <value>Vybranaja pryłada nie zmahła prajhrać apracavany huk. Vybierycie inšuju pryładu vyvadu. Padrabiaznaści: {0}</value>
   </data>
+  <data name="ProcessingRecoveryInvalid" xml:space="preserve">
+    <value>Zachavanyja nałady vyvadu Windows paškodžanyja, tamu adnavić ich aŭtamatyčna nielha. Praviercie ŭ paramietrach huku Windows (mmsys.cpl), što vybrana vaša pryłada vyvadu. Padrabiaznaści: {0}</value>
+  </data>
+  <data name="ProcessingRestoreError" xml:space="preserve">
+    <value>Apracoŭka huku vyklučana, ale Windows usio jašče vyvodzić huk na biazhučnuju virtualnuju pryładu SmartQuietCinema. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl). Padrabiaznaści: {0}</value>
+  </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Apracoŭka huku spyniena z-za pamyłki: {0}</value>
+  </data>
+  <data name="ProcessingRoutingInUse" xml:space="preserve">
+    <value>Vyvadam huku Windows užo kiruje inšaje akno SmartQuietCinema. Vyklučycie apracoŭku ŭ im abo zakryjcie jaho i paŭtarycie sprobu.</value>
   </data>
   <data name="ProcessingRunning" xml:space="preserve">
     <value>Apracoŭka huku ŭklučana. Vyvad: {0}</value>
@@ -194,6 +203,12 @@
   </data>
   <data name="ProcessingStopping" xml:space="preserve">
     <value>Spyniennie apracoŭki huku...</value>
+  </data>
+  <data name="ProcessingSwitchError" xml:space="preserve">
+    <value>Nie atrymałasia aŭtamatyčna pieraklučyć Windows na virtualnuju pryładu SmartQuietCinema, tamu apracoŭka huku nie ŭklučana. Možna vybrać hetuju pryładu ŭručnuju ŭ paramietrach huku Windows (mmsys.cpl), znoŭ uklučyć apracoŭku, a paśla pracy viarnuć svaju pryładu vyvadu. Padrabiaznaści: {0}</value>
+  </data>
+  <data name="ProcessingVirtualStillDefault" xml:space="preserve">
+    <value>Apracoŭka huku vyklučana. Virtualnaja pryłada SmartQuietCinema była vybrana ŭ Windows jašče da ŭklučennia apracoŭki, tamu huku zaraz niama. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Vybierycie aŭdyjapryładu</value>
