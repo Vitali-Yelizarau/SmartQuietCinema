@@ -53,8 +53,9 @@ HKR,,CLSID,,%Proxy%
 HKR,,FriendlyName,,%DeviceDescription%
 HKR,EP\0,%EndpointAssociation%,,%AnyNode%
 HKR,EP\0,%EventDriven%,0x00010001,1
-; Exclude the experimental endpoint from default-device selection for both render roles.
-HKR,EP\0,%NeverSetDefault%,0x00010001,0x105
+; Exclude the render endpoint (0x100) only from the Communications role (0x004). Without the Console bit (0x001) the user can
+; select it as the default output, and Windows can also select it automatically when the endpoint is new.
+HKR,EP\0,%NeverSetDefault%,0x00010001,0x104
 
 [VirtualAudio.NT.Services]
 AddService=SmartQuietCinemaVirtualAudio,0x00000002,VirtualAudioService

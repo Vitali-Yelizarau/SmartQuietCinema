@@ -502,10 +502,10 @@ The project owner tested the MAUI application manually and accepted it. The resu
 
 The second test does not replace instrumented validation. Earlier instrumented runs without BusyVcpu recorded transport discontinuities. Those failures remain valid and are not resolved by this result.
 
-Observations with an unconfirmed cause:
+Observations:
 
-- A device disconnection/reconfiguration error occurred during the initial manual routing configuration. Processing then restarted successfully.
-- The virtual endpoint could not be selected as the Windows default output in the standard UI. The driver INF contains a `NeverSetDefault` property definition; whether it is applied, and with which mask, has not been confirmed.
+- A device disconnection/reconfiguration error occurred during the initial manual routing configuration. Processing then restarted successfully. The cause is unconfirmed.
+- The virtual endpoint could not be selected as the Windows default output in the standard UI. The cause was confirmed later the same day: the guest registry held the mask `0x105` for the endpoint, which excludes the Console and Communications roles. See [the v7.1 configuration revision](#v71-configuration-revision-default-output-eligibility).
 
 Not verified or not implemented:
 
@@ -513,6 +513,23 @@ Not verified or not implemented:
 - Instrumented transport continuity of the MAUI route without BusyVcpu.
 - End-to-end latency, which has not been measured objectively.
 - Automatic Windows audio routing is not implemented, and the intensity slider is not connected to the DSP.
+
+#### v7.1 configuration revision (default output eligibility)
+
+v7.1 is a configuration-only revision of the v7 package. The INF changes the `PKEY_AudioDevice_NeverSetAsDefaultEndpoint` mask from `0x105` to `0x104` and carries a newer `DriverVer`; the catalog is regenerated and signed. The signed v7 SYS is reused byte for byte (SHA-256 `A8AC5A867410266437899B03329F51D6F62257E9D0419B9C05EA544BE2EC2CFB`), so the transport results recorded for v7 still describe the same binary.
+
+| Mask bit | Meaning in the Microsoft documentation | v7 (`0x105`) | v7.1 (`0x104`) |
+| --- | --- | --- | --- |
+| `0x100` | Render flow | Set | Set |
+| `0x004` | Communications role | Excluded | Excluded |
+| `0x001` | Console role | Excluded | Allowed |
+
+Guest acceptance is pending. Known constraints:
+
+- The property blocks automatic and manual selection together. With the Console role allowed, Windows can make the endpoint the default output by itself, in particular when it treats the endpoint as new. Record the default roles before the update, compare them afterwards, and restore the physical output manually if needed.
+- Microsoft does not document whether an in-place INF update refreshes the property of an existing endpoint. Read the effective mask after the update and a reboot. If it is still `0x105`, recreating the endpoint is a separate, owner-approved step.
+
+[Property documentation](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/pkey-audiodevice-neversetasdefaultendpoint), [default endpoint selection](https://learn.microsoft.com/en-us/windows-hardware/drivers/audio/default-audio-endpoint-selection)
 
 #### Route validation without artificial CPU load (prepared, not run)
 
