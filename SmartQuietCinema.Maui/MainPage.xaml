@@ -7,225 +7,236 @@
              x:Class="SmartQuietCinema.Maui.MainPage"
              x:DataType="viewModels:MainPageViewModel">
 
-    <!-- Main scrollable content -->
-    <ScrollView>
+    <Grid
+        RowDefinitions="*,Auto">
 
-        <VerticalStackLayout
-            Padding="30"
-            Spacing="20">
+        <!-- Main scrollable content -->
+        <ScrollView
+            Grid.Row="0">
 
-            <!-- Application title -->
-            <Label
-                Text="{Binding Localization[AppTitle]}"
-                FontSize="28"
-                FontAttributes="Bold" />
+            <VerticalStackLayout
+                Padding="30,30,30,5"
+                Spacing="14">
 
-
-            <!-- Audio output device header and capture source -->
-            <Grid ColumnDefinitions="Auto,*"
-                  ColumnSpacing="15">
-
-                <!-- Audio output device label -->
-                <Label Grid.Column="0"
-                       Text="{Binding Localization[AudioOutputDevice]}"
-                       FontAttributes="Bold"
-                       VerticalOptions="Center" />
-
-                <!-- Active capture source indicator -->
-                <Label Grid.Column="1"
-                       Text="{Binding ActiveCaptureSourceText}"
-                       IsVisible="{Binding HasActiveCaptureSource}"
-                       FontSize="12"
-                       TextColor="{AppThemeBinding Light=#555555, Dark=#B0B0B0}"
-                       HorizontalTextAlignment="End"
-                       VerticalOptions="Center"
-                       LineBreakMode="TailTruncation"
-                       MaxLines="1" />
-
-            </Grid>
-
-
-            <Picker
-                Title="{Binding Localization[SelectAudioDevice]}"
-                ItemsSource="{Binding OutputDevices}"
-                ItemDisplayBinding="{Binding Name, x:DataType=models:AudioOutputDevice}"
-                SelectedItem="{Binding SelectedOutputDevice}"
-                SelectedIndexChanged="OnAudioOutputDeviceChanged"
-                IsEnabled="{Binding CanSelectOutputDevice}"
-                HorizontalOptions="Fill" />
-
-            <!-- Audio capture diagnostic controls -->
-            <Grid
-                ColumnDefinitions="*,*"
-                ColumnSpacing="10">
-
-                <Button
-                    Grid.Column="0"
-                    Text="{Binding Localization[StartCapture]}"
-                    Command="{Binding StartCaptureCommand}" />
-
-                <Button
-                    Grid.Column="1"
-                    Text="{Binding Localization[StopCapture]}"
-                    Command="{Binding StopCaptureCommand}" />
-
-            </Grid>
-
-            <!-- Capture status and statistics -->
-            <Label
-                Text="{Binding CaptureStatus}"
-                FontAttributes="Bold" />
-
-            <Label
-                Text="{Binding CapturedBytesText}"
-                FontSize="14" />
-
-            <!-- Correction intensity with the selected percentage -->
-            <Grid
-                ColumnDefinitions="*,Auto"
-                ColumnSpacing="15">
-
+                <!-- Application title -->
                 <Label
-                    Grid.Column="0"
-                    Text="{Binding Localization[CorrectionIntensity]}" />
+                    Text="{Binding Localization[AppTitle]}"
+                    FontSize="28"
+                    FontAttributes="Bold" />
 
-                <Label
-                    Grid.Column="1"
-                    Text="{Binding CorrectionIntensityText}" />
 
-            </Grid>
+                <!-- Audio output device header and capture source -->
+                <Grid ColumnDefinitions="Auto,*"
+                      ColumnSpacing="15">
 
-            <Slider
-                Minimum="0"
-                Maximum="100"
-                Value="{Binding CorrectionIntensityPercent}"
-                SemanticProperties.Description="{Binding Localization[CorrectionIntensity]}" />
+                    <!-- Audio output device label -->
+                    <Label Grid.Column="0"
+                           Text="{Binding Localization[AudioOutputDevice]}"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center" />
 
-            <!-- Audio processing controls -->
-            <Grid
-                ColumnDefinitions="*,Auto"
-                ColumnSpacing="15">
-
-                <Label
-                    Grid.Column="0"
-                    Text="{Binding Localization[AudioProcessing]}"
-                    VerticalOptions="Center" />
-
-                <Switch
-                    Grid.Column="1"
-                    IsToggled="{Binding IsProcessingEnabled}"
-                    IsEnabled="{Binding CanToggleProcessing}"
-                    VerticalOptions="Center" />
-
-            </Grid>
-
-            <!-- Audio processing state and errors -->
-            <Label
-                Text="{Binding ProcessingStatusText}"
-                FontSize="14" />
-
-            <!-- Apply settings and language selection -->
-            <Grid
-                ColumnDefinitions="*,Auto"
-                ColumnSpacing="8">
-
-                <!-- Apply settings -->
-                <Button
-                    Grid.Column="0"
-                    Text="{Binding Localization[ApplySettings]}"
-                    HeightRequest="45"
-                    VerticalOptions="Start"
-                    Margin="0,6,0,0" />
-
-                <!-- Language selection controls -->
-                <Grid
-                    Grid.Column="1"
-                    ColumnDefinitions="Auto,Auto"
-                    ColumnSpacing="8"
-                    VerticalOptions="Start">
-
-                    <!-- Scrollable language selection menu -->
-                    <Border
-                        Grid.Column="0"
-                        IsVisible="{Binding IsLanguageMenuOpen}"
-                        MaximumWidthRequest="326"
-                        HorizontalOptions="End"
-                        VerticalOptions="Start"
-                        BackgroundColor="#303035"
-                        Stroke="#555555"
-                        StrokeThickness="1"
-                        StrokeShape="RoundRectangle 10"
-                        Padding="5">
-
-                        <CollectionView
-                            ItemsSource="{Binding Languages}"
-                            HeightRequest="65"
-                            ItemSizingStrategy="MeasureFirstItem"
-                            SelectionMode="None"
-                            HorizontalScrollBarVisibility="Always"
-                            VerticalScrollBarVisibility="Never">
-
-                            <CollectionView.ItemsLayout>
-                                <LinearItemsLayout
-                                    Orientation="Horizontal"
-                                    ItemSpacing="6" />
-                            </CollectionView.ItemsLayout>
-
-                            <CollectionView.ItemTemplate>
-                                <DataTemplate
-                                    x:DataType="uiModels:LanguageOption">
-
-                                    <!-- Button row and scrollbar clearance -->
-                                    <Grid
-                                        WidthRequest="58"
-                                        HeightRequest="65"
-                                        RowDefinitions="45,20">
-
-                                        <Button
-                                            Grid.Row="0"
-                                            Text="{Binding DisplayCode}"
-                                            WidthRequest="58"
-                                            HeightRequest="45"
-                                            FontSize="14"
-                                            Padding="4,0"
-                                            VerticalOptions="Start"
-                                            Command="{Binding
-                                                x:DataType='viewModels:MainPageViewModel',
-                                                Source={RelativeSource
-                                                    AncestorType={x:Type viewModels:MainPageViewModel}},
-                                                Path=ChangeLanguageCommand}"
-                                            CommandParameter="{Binding CultureCode}"
-                                            SemanticProperties.Description="{Binding NativeName}" />
-
-                                    </Grid>
-
-                                </DataTemplate>
-                            </CollectionView.ItemTemplate>
-
-                        </CollectionView>
-
-                    </Border>
-
-                    <!-- Current language button -->
-                    <Button
-                        Grid.Column="1"
-                        Text="{Binding SelectedLanguageCode}"
-                        WidthRequest="58"
-                        HeightRequest="45"
-                        FontSize="14"
-                        Padding="4,0"
-                        HorizontalOptions="End"
-                        VerticalOptions="Start"
-                        Margin="0,6,0,0"
-                        Command="{Binding ToggleLanguageMenuCommand}"
-                        SemanticProperties.Description="{Binding Localization[SelectLanguage]}" />
+                    <!-- Active capture source indicator -->
+                    <Label Grid.Column="1"
+                           Text="{Binding ActiveCaptureSourceText}"
+                           IsVisible="{Binding HasActiveCaptureSource}"
+                           FontSize="12"
+                           TextColor="{AppThemeBinding Light=#555555, Dark=#B0B0B0}"
+                           HorizontalTextAlignment="End"
+                           VerticalOptions="Center"
+                           LineBreakMode="TailTruncation"
+                           MaxLines="1" />
 
                 </Grid>
 
+
+                <Picker
+                    Title="{Binding Localization[SelectAudioDevice]}"
+                    ItemsSource="{Binding OutputDevices}"
+                    ItemDisplayBinding="{Binding Name, x:DataType=models:AudioOutputDevice}"
+                    SelectedItem="{Binding SelectedOutputDevice}"
+                    SelectedIndexChanged="OnAudioOutputDeviceChanged"
+                    IsEnabled="{Binding CanSelectOutputDevice}"
+                    HorizontalOptions="Fill" />
+
+                <!-- Audio capture diagnostic controls -->
+                <Grid
+                    ColumnDefinitions="*,*"
+                    ColumnSpacing="10">
+
+                    <Button
+                        Grid.Column="0"
+                        Text="{Binding Localization[StartCapture]}"
+                        Command="{Binding StartCaptureCommand}" />
+
+                    <Button
+                        Grid.Column="1"
+                        Text="{Binding Localization[StopCapture]}"
+                        Command="{Binding StopCaptureCommand}" />
+
+                </Grid>
+
+                <!-- Capture status and statistics -->
+                <Label
+                    Text="{Binding CaptureStatus}"
+                    FontAttributes="Bold" />
+
+                <Label
+                    Text="{Binding CapturedBytesText}"
+                    FontSize="14" />
+
+                <!-- Correction intensity with the selected percentage -->
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    ColumnSpacing="15">
+
+                    <Label
+                        Grid.Column="0"
+                        Text="{Binding Localization[CorrectionIntensity]}" />
+
+                    <Label
+                        Grid.Column="1"
+                        Text="{Binding CorrectionIntensityText}" />
+
+                </Grid>
+
+                <Slider
+                    Minimum="0"
+                    Maximum="100"
+                    Value="{Binding CorrectionIntensityPercent}"
+                    SemanticProperties.Description="{Binding Localization[CorrectionIntensity]}" />
+
+                <!-- Audio processing controls -->
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    ColumnSpacing="15">
+
+                    <Label
+                        Grid.Column="0"
+                        Text="{Binding Localization[AudioProcessing]}"
+                        VerticalOptions="Center" />
+
+                    <Switch
+                        Grid.Column="1"
+                        IsToggled="{Binding IsProcessingEnabled}"
+                        IsEnabled="{Binding CanToggleProcessing}"
+                        VerticalOptions="Center" />
+
+                </Grid>
+
+                <!-- Audio processing state and errors -->
+                <Label
+                    Text="{Binding ProcessingStatusText}"
+                    FontSize="14" />
+
+            </VerticalStackLayout>
+
+        </ScrollView>
+
+        <!-- Apply settings and language selection. The row stays below the scrollable content, so a long message cannot move it.
+             The minimum height is the height of the open language menu (65 + 2 * 5 padding + 2 * 1 border), so opening the menu
+             does not move the row either. -->
+        <Grid
+            Grid.Row="1"
+            Margin="30,0,30,4"
+            MinimumHeightRequest="77"
+            ColumnDefinitions="*,Auto"
+            ColumnSpacing="8">
+
+            <!-- Apply settings -->
+            <Button
+                Grid.Column="0"
+                Text="{Binding Localization[ApplySettings]}"
+                HeightRequest="45"
+                VerticalOptions="Start"
+                Margin="0,6,0,0" />
+
+            <!-- Language selection controls -->
+            <Grid
+                Grid.Column="1"
+                ColumnDefinitions="Auto,Auto"
+                ColumnSpacing="8"
+                VerticalOptions="Start">
+
+                <!-- Scrollable language selection menu -->
+                <Border
+                    Grid.Column="0"
+                    IsVisible="{Binding IsLanguageMenuOpen}"
+                    MaximumWidthRequest="326"
+                    HorizontalOptions="End"
+                    VerticalOptions="Start"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark=#303035}"
+                    Stroke="{AppThemeBinding Light={StaticResource Gray200}, Dark=#555555}"
+                    StrokeThickness="1"
+                    StrokeShape="RoundRectangle 10"
+                    Padding="5">
+
+                    <CollectionView
+                        ItemsSource="{Binding Languages}"
+                        HeightRequest="65"
+                        ItemSizingStrategy="MeasureFirstItem"
+                        SelectionMode="None"
+                        HorizontalScrollBarVisibility="Always"
+                        VerticalScrollBarVisibility="Never">
+
+                        <CollectionView.ItemsLayout>
+                            <LinearItemsLayout
+                                Orientation="Horizontal"
+                                ItemSpacing="6" />
+                        </CollectionView.ItemsLayout>
+
+                        <CollectionView.ItemTemplate>
+                            <DataTemplate
+                                x:DataType="uiModels:LanguageOption">
+
+                                <!-- Button row and scrollbar clearance -->
+                                <Grid
+                                    WidthRequest="58"
+                                    HeightRequest="65"
+                                    RowDefinitions="45,20">
+
+                                    <Button
+                                        Grid.Row="0"
+                                        Text="{Binding DisplayCode}"
+                                        WidthRequest="58"
+                                        HeightRequest="45"
+                                        FontSize="14"
+                                        Padding="4,0"
+                                        VerticalOptions="Start"
+                                        Command="{Binding
+                                            x:DataType='viewModels:MainPageViewModel',
+                                            Source={RelativeSource
+                                                AncestorType={x:Type viewModels:MainPageViewModel}},
+                                            Path=ChangeLanguageCommand}"
+                                        CommandParameter="{Binding CultureCode}"
+                                        SemanticProperties.Description="{Binding NativeName}" />
+
+                                </Grid>
+
+                            </DataTemplate>
+                        </CollectionView.ItemTemplate>
+
+                    </CollectionView>
+
+                </Border>
+
+                <!-- Current language button -->
+                <Button
+                    Grid.Column="1"
+                    Text="{Binding SelectedLanguageCode}"
+                    WidthRequest="58"
+                    HeightRequest="45"
+                    FontSize="14"
+                    Padding="4,0"
+                    HorizontalOptions="End"
+                    VerticalOptions="Start"
+                    Margin="0,6,0,0"
+                    Command="{Binding ToggleLanguageMenuCommand}"
+                    SemanticProperties.Description="{Binding Localization[SelectLanguage]}" />
+
             </Grid>
 
-        </VerticalStackLayout>
+        </Grid>
 
-    </ScrollView>
+    </Grid>
 
 </ContentPage>

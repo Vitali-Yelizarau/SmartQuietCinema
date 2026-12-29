@@ -23,7 +23,7 @@ namespace SmartQuietCinema.Core.DSP
         private static readonly CurveShape AcceptedShape = new(MaximumBoostLevelDb: -50.0, QuietNeutralLevelDb: -30.0, LoudThresholdDb: -20.0, MaximumBoostDb: 12.0, MaximumAttenuationDb: 18.0);
 
         /// <summary>
-        /// The curve at 100 percent intensity, a prototype hypothesis until listening acceptance. Its boost rises from the noise floor
+        /// The curve at 100 percent intensity, accepted for the prototype by subjective listening in VMware. Its boost rises from the noise floor
         /// with the same slope as the accepted curve (15 dB over 25 dB and 12 dB over 20 dB), so levels up to -50 dBFS are never boosted
         /// more than at the default intensity. Changing one of the two boost values alone removes this protection of background noise.
         /// </summary>

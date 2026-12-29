@@ -27,7 +27,7 @@ namespace SmartQuietCinema.Core.DSP
         private const double EnvelopeHoldTriggerExcess = 0.14;
         private const double FullReductionExcessPeak = 0.35;
         private const double MaximumReductionDb = 12.0;
-        private const double StrongestMaximumReductionDb = 16.0; // At 100 percent intensity: a prototype hypothesis until listening acceptance.
+        private const double StrongestMaximumReductionDb = 16.0; // At 100 percent intensity: accepted for the prototype by subjective listening in VMware.
 
         private const double AttackMilliseconds = 2.0;
         private const double HoldMilliseconds = 150.0;
