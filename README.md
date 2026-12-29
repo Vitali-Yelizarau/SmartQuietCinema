@@ -20,7 +20,8 @@ SmartQuietCinema virtual render endpoint
 | Core | `DefaultRenderRouting`, `RoutingRecoveryState` | Takeover, verification, restoration and crash recovery of the Console and Multimedia default outputs. |
 | Core | `AudioRouteSession` | Lifecycle, capture callback (process and enqueue), playback callback (dequeue or silence), counters. |
 | Core | `InterleavedFrameFifo` | Bounded single-producer/single-consumer ring of interleaved float frames. |
-| Core | `SmartQuietCinemaDspChain` | The existing processing order behind `IAudioProcessor`, with a preallocated original-frame copy. |
+| Core | `SmartQuietCinemaDspChain` | The existing processing order behind `IAudioProcessor`, with a preallocated original-frame copy and smooth intensity transitions. |
+| Core | `CorrectionIntensity` | The [correction intensity](#correction-intensity) shared by the slider and the DSP of the running session. |
 | Core | `AudioRouteRequirements`, `AudioStreamFormat`, `AudioRouteBufferOptions` | Endpoint pair rule, the supported format, and documented FIFO sizes. |
 | Core | `IAudioRouteCapture`, `IAudioRoutePlayback` | Platform stream contracts used by the session and by deterministic test streams. |
 | Platform.Windows | `WindowsAudioRouteFactory` | Resolves and validates both endpoints, checks mix formats, and creates the session. |
@@ -76,6 +77,32 @@ Capture and playback can use independent clocks at the same nominal rate. At a r
 - `DisposeAsync` stops if needed and disposes both streams.
 - Endpoint selection requires positive hardware ancestry on both sides. The laboratory accepts only an HDA codec as playback. The general policy recognizes HDA, USB and Bluetooth hardware IDs. Missing optional IDs above the immediate PnP parent can be crossed to find a positive match, while failed property reads and unresolved identities are rejected.
 
+### Correction intensity
+
+One slider from 0 to 100 percent sets how strongly the DSP boosts quiet audio, attenuates loud audio and suppresses sudden peaks. It does not change any Windows or device volume. The gain is interpolated linearly in decibels between three reference points:
+
+| Parameter | 0% | 50% (default) | 100% |
+| --- | --- | --- | --- |
+| Maximum quiet boost | 0 dB | 12 dB at -50 dBFS | 15 dB at -45 dBFS |
+| Quiet boost ends | - | -30 dBFS | -28 dBFS |
+| Attenuation starts | - | -20 dBFS | -24 dBFS |
+| Maximum attenuation | 0 dB | 18 dB | 22 dB |
+| Maximum transient attenuation | 0 dB | 12 dB | 16 dB |
+
+- **50 percent** is the processing accepted before the slider was connected. `CorrectionIntensityBaselineTests` compares it bit for bit with output recorded from the earlier implementation. The capture diagnostics, the Offline Audio Test Bench and the Probe always use it.
+- **0 percent** outputs the input with the 12 ms lookahead delay. The sample peak limiter still holds the 0.95 ceiling. Processing and Windows routing stay active.
+- **100 percent** is the strongest prototype setting. The project owner accepted it unchanged by subjective listening on December 29, 2026.
+- **Unchanged at every intensity:** detectors, all attack, hold and release times, the lookahead, the limiter, the -70 dBFS noise floor and the 3 dB limit of the supplemental quiet gain. Input levels up to -50 dBFS never receive more steady gain than at 50 percent.
+- **Transient detection** uses the frame peak that 50 percent would have produced. The intensity therefore changes only the depth of an attenuation, and moving the slider cannot be mistaken for a sudden sound.
+- **Changes during playback:** the slider writes one integer that the audio thread reads once per slice. The chain moves to it linearly at 300 ms for the full range and continues from the value reached so far if the slider moves again. No stream, FIFO, delay or envelope is reset, and the callback neither locks nor allocates.
+- **Storage:** the selected value is stored once the slider has rested for about 500 ms, and when the window closes. A missing or invalid value means 50 percent.
+
+Limitations:
+
+- Above 50 percent, background noise between -50 and -28 dBFS becomes louder, because its level cannot be told from a whisper.
+- A weak impact after a whisper is only partly detected as a transient and can become louder above 50 percent. Strong impacts become softer.
+- At high intensities a whisper is softer than at 50 percent for a moment directly after a strong impact, because the attenuation is deeper.
+
 ### Automatic Windows routing
 
 The processing toggle moves the Windows **Console** and **Multimedia** default outputs to the virtual endpoint and returns them afterwards. The Communications role is read for verification and never written; `RoutedRenderRole` has no value for it. Capture endpoints and the per-application volume mixer are not touched. Applications assigned to a fixed output there keep that output.
@@ -103,8 +130,9 @@ Limitations:
 - **MAUI application manually accepted (December 28, 2026).** The project owner accepted real-time processing in the VMware guest by subjective listening, once with BusyVcpu and once without it. This is not an instrumented transport result: the recorded transport failures without BusyVcpu remain valid and unresolved. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#maui-application-manual-acceptance-december-28-2026).
 - **Automatic Windows routing manually accepted (December 28, 2026).** In the VMware guest without BusyVcpu, the application switched and restored the Console and Multimedia outputs, recovered them after a forced termination, and kept a second instance from taking over; Communications stayed unchanged. Different original outputs, a disconnected original output, user changes while processing is active, rejected switches and damaged recovery files are covered only by deterministic tests with simulated outputs. Shutdown duration was not measured. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#automatic-windows-routing-manual-acceptance-december-28-2026).
 - **Not yet validated:** device removal under controlled conditions, long-run drift, end-to-end latency, playback at 44.1 kHz or above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
+- **Correction intensity manually accepted (December 29, 2026).** Automated tests cover it with synthetic signals at 48 kHz stereo. The project owner accepted the unchanged DSP parameters for the current prototype in the VMware guest without BusyVcpu, by subjective listening to the test clip and to the short film Sintel. This does not measure audio quality or latency. Intermittent crackling occurred in the guest, also in Windows test sounds with the application closed; its cause is unconfirmed. Acceptance on a physical computer is pending. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#correction-intensity-manual-acceptance-december-29-2026).
 - **Known visual issues, deferred:** long status messages push the bottom controls out of the initially visible area, and the language selection panel stays dark in light mode.
-- **Not implemented:** hot-plug monitoring, automatic reconnection, background output warm-up, and the intensity slider, which is not connected to the DSP.
+- **Not implemented:** hot-plug monitoring, automatic reconnection, and background output warm-up.
 
 ### Opt-in route telemetry
 

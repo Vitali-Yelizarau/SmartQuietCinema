@@ -14,6 +14,7 @@ namespace SmartQuietCinema.Core.DSP
     ///
     /// Gain transitions are smoothed to avoid abrupt changes.
     /// The processor preserves its state between audio buffers.
+    /// The correction intensity only scales the target gain in decibels. The level detector and all time constants stay the same.
     ///
     /// This implementation does not provide peak limiting
     /// or guarantee protection against clipping.
@@ -33,6 +34,10 @@ namespace SmartQuietCinema.Core.DSP
 
         private double _currentLinearGain = 1.0;
         private readonly SamplePeakLimiter _peakLimiter = new();
+
+        // Gain and limiter of the default intensity, tracked for the peak alone. They let the transient detection ignore the selected intensity.
+        private double _referenceLinearGain = 1.0;
+        private readonly SamplePeakLimiter _referencePeakLimiter = new();
 
         /// <summary>
         /// Gets the currently applied gain in decibels.
@@ -62,7 +67,23 @@ namespace SmartQuietCinema.Core.DSP
         /// <param name="sampleRate">
         /// Sample rate in Hertz.
         /// </param>
-        public void Process(Span<float> samples, int channels, int sampleRate)
+        public void Process(Span<float> samples, int channels, int sampleRate) => Process(samples, channels, sampleRate, default, default);
+
+        /// <summary>
+        /// Applies adaptive gain with a correction intensity for every frame and reports the frame peaks that the default
+        /// intensity would have produced.
+        /// </summary>
+        /// <remarks>
+        /// All channels share one gain, so the largest input sample is also the largest output sample. The gain and the limiter of the
+        /// default intensity are therefore needed for one value per frame only, not for a second copy of the signal. At the default
+        /// intensity the reported peaks equal the processed peaks exactly.
+        /// </remarks>
+        /// <param name="samples">Interleaved samples, modified in place.</param>
+        /// <param name="channels">Number of audio channels.</param>
+        /// <param name="sampleRate">Sample rate in Hertz.</param>
+        /// <param name="intensityPercent">One intensity per frame, or an empty span for the default intensity.</param>
+        /// <param name="referencePeaks">Receives one peak per frame, or an empty span if they are not needed.</param>
+        internal void Process(Span<float> samples, int channels, int sampleRate, ReadOnlySpan<double> intensityPercent, Span<float> referencePeaks)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channels);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sampleRate);
@@ -79,7 +100,7 @@ namespace SmartQuietCinema.Core.DSP
 
             // Process complete audio frames to preserve
             // channel synchronization.
-            for (int i = 0; i < samples.Length; i += channels)
+            for (int i = 0, frameIndex = 0; i < samples.Length; i += channels, frameIndex++)
             {
                 ReadOnlySpan<float> frame = samples.Slice(i, channels);
 
@@ -89,15 +110,16 @@ namespace SmartQuietCinema.Core.DSP
                 // Convert the measured linear amplitude to dBFS.
                 double levelDb = detectedLevel > 0 ? DecibelFactor * Math.Log10(detectedLevel) : double.NegativeInfinity;
 
-                // Calculate the desired gain adjustment.
-                double targetGainDb = _gainCurve.CalculateTargetGainDb(levelDb);
+                // Calculate the desired gain adjustment for the default and for the selected intensity.
+                double intensity = intensityPercent.IsEmpty ? CorrectionIntensity.DefaultPercent : intensityPercent[frameIndex];
+                double referenceTargetGain = Math.Pow(DecibelBase, _gainCurve.CalculateTargetGainDb(levelDb) / DecibelFactor);
+                double targetLinearGain = intensity == CorrectionIntensity.DefaultPercent ? referenceTargetGain : Math.Pow(DecibelBase, _gainCurve.CalculateTargetGainDb(levelDb, intensity) / DecibelFactor);
 
-                double targetLinearGain = Math.Pow(DecibelBase, targetGainDb / DecibelFactor);
+                _referenceLinearGain = SmoothGain(_referenceLinearGain, referenceTargetGain, attackCoefficient, releaseCoefficient);
+                _currentLinearGain = SmoothGain(_currentLinearGain, targetLinearGain, attackCoefficient, releaseCoefficient);
 
-                // Reduce gain quickly, but recover more slowly.
-                double coefficient = targetLinearGain < _currentLinearGain ? attackCoefficient : releaseCoefficient;
-
-                _currentLinearGain = targetLinearGain + coefficient * (_currentLinearGain - targetLinearGain);
+                float referencePeak = LimitReferencePeak(frame, sampleRate);
+                if (!referencePeaks.IsEmpty) referencePeaks[frameIndex] = referencePeak;
 
                 // Apply the same gain to every channel in the frame.
                 for (int channel = 0; channel < channels; channel++)
@@ -110,6 +132,36 @@ namespace SmartQuietCinema.Core.DSP
             }
         }
 
+        /// <summary>Moves a gain toward its target. Reduces it quickly, but recovers more slowly.</summary>
+        /// <param name="gain">The current linear gain.</param>
+        /// <param name="target">The target linear gain.</param>
+        /// <param name="attackCoefficient">Smoothing coefficient for a falling gain.</param>
+        /// <param name="releaseCoefficient">Smoothing coefficient for a rising gain.</param>
+        /// <returns>The gain for the current frame.</returns>
+        private static double SmoothGain(double gain, double target, double attackCoefficient, double releaseCoefficient)
+        {
+            double coefficient = target < gain ? attackCoefficient : releaseCoefficient;
+            return target + coefficient * (gain - target);
+        }
+
+        /// <summary>Calculates the peak of one frame after the gain and the limiter of the default intensity.</summary>
+        /// <param name="frame">The unprocessed frame.</param>
+        /// <param name="sampleRate">Sample rate in Hertz.</param>
+        /// <returns>The absolute peak. Samples that the output limiter replaces by silence do not count.</returns>
+        private float LimitReferencePeak(ReadOnlySpan<float> frame, int sampleRate)
+        {
+            float peak = 0.0f;
+            foreach (float sample in frame)
+            {
+                // The same rounding to float as in the output path keeps both peaks identical at the default intensity.
+                float amplified = Math.Abs((float)(sample * _referenceLinearGain));
+                if (float.IsFinite(amplified)) peak = Math.Max(peak, amplified);
+            }
+
+            _referencePeakLimiter.ProcessFrame(new Span<float>(ref peak), sampleRate);
+            return peak;
+        }
+
         /// <summary>
         /// Resets the detector and gain smoothing state.
         /// </summary>
@@ -117,7 +169,9 @@ namespace SmartQuietCinema.Core.DSP
         {
             _levelDetector.Reset();
             _peakLimiter.Reset();
+            _referencePeakLimiter.Reset();
             _currentLinearGain = 1.0;
+            _referenceLinearGain = 1.0;
         }
     }
 }

@@ -11,7 +11,7 @@ namespace SmartQuietCinema.Maui
     {
         /// <summary>
         /// Interval between capture statistics updates, in milliseconds.
-        /// This affects UI refresh only, not audio capture timing.
+        /// This affects UI refresh and the storing of a changed correction intensity, not audio capture timing.
         /// </summary>
         private const int StatisticsRefreshIntervalMs = 250;
 
@@ -71,7 +71,7 @@ namespace SmartQuietCinema.Maui
         }
 
         /// <summary>
-        /// Refreshes audio capture statistics on the UI thread.
+        /// Refreshes audio capture statistics on the UI thread and stores a correction intensity that no longer changes.
         /// </summary>
         /// <param name="sender">
         /// Timer that raised the event.
@@ -82,6 +82,7 @@ namespace SmartQuietCinema.Maui
         private void OnStatisticsTimerTick(object? sender, EventArgs e)
         {
             _viewModel.RefreshCaptureStatistics();
+            _viewModel.SaveSettledCorrectionIntensity();
         }
 
 

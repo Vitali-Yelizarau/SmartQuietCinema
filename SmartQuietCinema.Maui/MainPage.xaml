@@ -80,14 +80,26 @@
                 Text="{Binding CapturedBytesText}"
                 FontSize="14" />
 
-            <!-- Compression controls -->
-            <Label
-                Text="{Binding Localization[CompressionLevel]}" />
+            <!-- Correction intensity with the selected percentage -->
+            <Grid
+                ColumnDefinitions="*,Auto"
+                ColumnSpacing="15">
+
+                <Label
+                    Grid.Column="0"
+                    Text="{Binding Localization[CorrectionIntensity]}" />
+
+                <Label
+                    Grid.Column="1"
+                    Text="{Binding CorrectionIntensityText}" />
+
+            </Grid>
 
             <Slider
                 Minimum="0"
                 Maximum="100"
-                Value="50" />
+                Value="{Binding CorrectionIntensityPercent}"
+                SemanticProperties.Description="{Binding Localization[CorrectionIntensity]}" />
 
             <!-- Audio processing controls -->
             <Grid

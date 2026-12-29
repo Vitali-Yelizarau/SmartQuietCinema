@@ -13,6 +13,7 @@
 | MAUI application acceptance | December 28, 2026, package `sqc-maui-v2-20261227`: accepted by the project owner through subjective listening, with and without BusyVcpu. It is not an instrumented transport result; see [the record](#maui-application-manual-acceptance-december-28-2026). |
 | Default output eligibility | December 28, 2026, package v7.1 with the unchanged v7 SYS: accepted in the VMware guest. Console and Multimedia can use the virtual endpoint, Communications stays on HDA, and the original routing can be restored; see [the v7.1 record](#v71-configuration-revision-default-output-eligibility). |
 | Automatic Windows routing | December 28, 2026, package `sqc-maui-v3-20261228` on driver v7.1, without BusyVcpu: accepted by the project owner. Switching, restoration, recovery after a forced termination and the ownership between two instances worked. It is a manual acceptance, not an instrumented transport result; see [the record](#automatic-windows-routing-manual-acceptance-december-28-2026). |
+| Correction intensity | December 29, 2026, package `sqc-maui-v4-20261229` on driver v7.1, without BusyVcpu: accepted by the project owner through subjective listening, with the DSP parameters unchanged. Intermittent guest crackling is unexplained and acceptance on a physical computer is pending; see [the record](#correction-intensity-manual-acceptance-december-29-2026). |
 | Known limitations | The driver exposes an experimental render-only endpoint. The probe measures recognizable stereo content and transport integrity. Bit-exact output is outside that probe's checks. |
 | Installation blockers | A package accepted by the guest, verified signatures and hashes, a recoverable isolated guest, and explicit authorization for that guest's installation. An unsigned package is for offline review. |
 
@@ -589,6 +590,41 @@ Not covered by this acceptance:
 - The shutdown duration, end-to-end latency and transport continuity were not measured. The earlier instrumented failures without BusyVcpu remain valid and unresolved.
 - Different original outputs for Console and Multimedia, a disconnected original output, an output changed by the user while processing is on, a rejected switch and a damaged recovery file are covered only by automated tests with simulated outputs.
 - The cause of the device disconnection/reconfiguration error recorded during the v2 acceptance is still unconfirmed.
+
+#### Correction intensity manual acceptance (December 29, 2026)
+
+The project owner tested the correction intensity in the MAUI application manually and accepted it. The existing DSP parameters are accepted unchanged for the current prototype. The default roles were read with the Probe and saved. Everything else is the owner's observation and subjective listening.
+
+| Item | Value |
+| --- | --- |
+| Application | Package `sqc-maui-v4-20261229-win-x64.zip`, SHA-256 `E8345C6E93F2823BD0F4F9F1E72BAE12C3ABA4702523FEF950E4D086F1EA4E8A`; unpackaged, self-contained, started with standard user privileges |
+| Guest | VMware, Windows 11 x64, SysVAD v7.1, no external BusyVcpu workers |
+| Output | Guest HDA endpoint, 48 kHz stereo; physical host output through the MIDDLETON device |
+| Material | The audiovisual test clip, and the Blender Foundation short film Sintel for independent listening |
+| Evidence | `sqc-maui-v4-20261229\evidence` in the shared VM folder |
+
+| Step of the guest procedure | Console and Multimedia | Communications | Saved role check |
+| --- | --- | --- | --- |
+| Before the application start | HDA | HDA | `before` |
+| Processing on, before and after the intensity changes | Virtual endpoint | HDA | `on1`, `on2` |
+| Processing off | HDA | HDA | `off1` |
+| Window closed | HDA | HDA | `closed` |
+| Processing off after the restart | HDA | HDA | `off2` |
+
+All six saved checks report OK, and the last one names the same endpoints as the first one. The owner confirmed:
+
+- The intensity could be adjusted during playback.
+- Quiet speech became noticeably more audible. At 100 percent, attenuated speech approached the loudness of normal speech and kept a small natural difference.
+- An intensity changed while processing was off applied to the next activation.
+- The selected 73 percent was written to the preference storage. This check was not saved in the evidence folder, and the value shown after a restart was not reported. Restoring a stored value was checked on the build host with the same application build.
+- With Sintel, playback was substantially more comfortable with processing on. The owner considers it very likely that manual volume adjustment would be unnecessary during nighttime viewing.
+
+Known limitations:
+
+- Subjective listening is not an objective measurement of audio quality or latency. The earlier instrumented transport failures without BusyVcpu remain valid and unresolved.
+- Intermittent crackling was observed in the VMware guest, including Windows test sounds on HDA with SmartQuietCinema completely closed. Subsequent direct playback of the test video sounded clean. The root cause is unconfirmed.
+- Above 50 percent, weak transients after quiet passages can become louder, and at high intensity speech directly after a strong transient is attenuated for a short time. Both follow from synthetic measurements; see [Correction intensity](../README.md#correction-intensity).
+- Acceptance on a physical computer is pending.
 
 #### Route validation without artificial CPU load (prepared, not run)
 

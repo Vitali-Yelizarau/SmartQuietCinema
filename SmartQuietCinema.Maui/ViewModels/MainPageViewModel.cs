@@ -12,10 +12,10 @@ using SmartQuietCinema.Core.Routing;
 namespace SmartQuietCinema.Maui.ViewModels
 {
     /// <summary>
-    /// Provides audio output device selection, the audio processing toggle,
+    /// Provides audio output device selection, the audio processing toggle, the correction intensity,
     /// capture controls, and diagnostic information for the main application page.
     /// </summary>
-    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, LocalizationService localization)
+    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization)
         : INotifyPropertyChanged
     {
         /// <summary>
@@ -55,6 +55,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         private readonly IAudioOutputDeviceProvider _deviceProvider = deviceProvider ?? throw new ArgumentNullException(nameof(deviceProvider));
         private readonly IAudioCaptureSessionFactory _captureFactory = captureFactory ?? throw new ArgumentNullException(nameof(captureFactory));
         private readonly AudioProcessingController _processingController = processingController ?? throw new ArgumentNullException(nameof(processingController));
+        private readonly CorrectionIntensitySettings _intensitySettings = intensitySettings ?? throw new ArgumentNullException(nameof(intensitySettings));
 
 
         private bool _isLanguageMenuOpen;
@@ -220,6 +221,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             OnPropertyChanged(nameof(ProcessingStatusText));
             OnPropertyChanged(nameof(ActiveCaptureSourceText));
             OnPropertyChanged(nameof(CapturedBytesText));
+            OnPropertyChanged(nameof(CorrectionIntensityText));
             OnPropertyChanged(nameof(SelectedLanguageCode));
         }
 
@@ -368,6 +370,32 @@ namespace SmartQuietCinema.Maui.ViewModels
         }
 
         /// <summary>
+        /// Gets or sets the position of the correction intensity slider in percent. A new position applies to a running route
+        /// immediately and otherwise to the next activation. It does not depend on the processing state.
+        /// </summary>
+        /// <remarks>
+        /// The rounded value is not sent back to the slider: that would cancel keyboard steps smaller than one percent.
+        /// </remarks>
+        public double CorrectionIntensityPercent
+        {
+            get => _intensitySettings.Percent;
+            set
+            {
+                if (_intensitySettings.Select(value)) OnPropertyChanged(nameof(CorrectionIntensityText));
+            }
+        }
+
+        /// <summary>
+        /// Gets the correction intensity as a whole percentage in the format of the selected UI language.
+        /// </summary>
+        public string CorrectionIntensityText => (_intensitySettings.Percent / 100.0).ToString("P0", Localization.Culture);
+
+        /// <summary>
+        /// Stores a changed correction intensity once the slider rests. Must be called regularly from the UI thread.
+        /// </summary>
+        public void SaveSettledCorrectionIntensity() => _intensitySettings.SaveIfSettled();
+
+        /// <summary>
         /// Gets whether the processing toggle accepts input: an output is selected, no transition
         /// is in progress, and no diagnostic capture uses the audio devices.
         /// </summary>
@@ -461,7 +489,7 @@ namespace SmartQuietCinema.Maui.ViewModels
 
         /// <summary>
         /// Restores the Windows default outputs and releases the diagnostic capture and the audio route
-        /// before the application exits. Later activations have no effect.
+        /// before the application exits, and stores a correction intensity that is still pending. Later activations have no effect.
         /// </summary>
         /// <returns>
         /// Null after a complete shutdown, or a localized message when Windows still plays to the silent
@@ -469,7 +497,11 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// </returns>
         public async Task<string?> ShutdownAsync()
         {
-            await Task.WhenAll(StopCaptureAsync(), _processingController.DisposeAsync().AsTask());
+            Task audioRelease = Task.WhenAll(StopCaptureAsync(), _processingController.DisposeAsync().AsTask());
+
+            // The release is already running, so writing the preference cannot delay the restoration of the default outputs.
+            _intensitySettings.Save();
+            await audioRelease;
 
             AudioProcessingStatus status = _processingController.Status;
             if (status.Failure != AudioProcessingFailure.RestoreFailed) return null;

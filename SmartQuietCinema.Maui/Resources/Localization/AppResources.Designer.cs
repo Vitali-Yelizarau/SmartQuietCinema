@@ -187,11 +187,11 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Compression level.
+        ///   Looks up a localized string similar to Correction intensity.
         /// </summary>
-        public static string CompressionLevel {
+        public static string CorrectionIntensity {
             get {
-                return ResourceManager.GetString("CompressionLevel", resourceCulture);
+                return ResourceManager.GetString("CorrectionIntensity", resourceCulture);
             }
         }
         

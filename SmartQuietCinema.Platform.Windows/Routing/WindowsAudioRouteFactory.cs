@@ -43,12 +43,13 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <param name="playbackPolicy">Which playback endpoints are allowed.</param>
         /// <param name="options">FIFO sizes, or null for the defaults at the route sample rate.</param>
         /// <param name="telemetry">Opt-in diagnostic recorder shared by both streams and the session, or null (default) to record nothing.</param>
+        /// <param name="intensity">The correction intensity, which may change while the session runs, or null for the default intensity.</param>
         /// <returns>A session that owns both opened streams; the caller must dispose it.</returns>
         /// <exception cref="ArgumentException">Thrown when the IDs are empty or identical.</exception>
         /// <exception cref="InvalidOperationException">Thrown when an endpoint is inactive, not a render endpoint, or has the wrong identity.</exception>
         /// <exception cref="NotSupportedException">Thrown when the virtual endpoint, or the output under the laboratory policy, does not use the route format.</exception>
         /// <exception cref="AudioRoutePlaybackException">Thrown when Windows cannot open the output.</exception>
-        public static AudioRouteSession CreateSession(string captureEndpointId, string playbackEndpointId, WindowsRoutePlaybackPolicy playbackPolicy = WindowsRoutePlaybackPolicy.AnyPhysicalEndpoint, AudioRouteBufferOptions? options = null, AudioRouteTelemetry? telemetry = null)
+        public static AudioRouteSession CreateSession(string captureEndpointId, string playbackEndpointId, WindowsRoutePlaybackPolicy playbackPolicy = WindowsRoutePlaybackPolicy.AnyPhysicalEndpoint, AudioRouteBufferOptions? options = null, AudioRouteTelemetry? telemetry = null, CorrectionIntensity? intensity = null)
         {
             AudioRouteRequirements.ValidateEndpointPair(captureEndpointId, playbackEndpointId);
             MMDevice? captureDevice = null, playbackDevice = null;
@@ -85,7 +86,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
                 AudioRouteRequirements.EnsureSupportedFormats(capture.Format, playback.Format);
 
                 options ??= AudioRouteBufferOptions.ForSampleRate(AudioStreamFormat.RouteFormat.SampleRate);
-                var processor = new SmartQuietCinemaDspChain(checked(options.ProcessingChunkFrames * AudioStreamFormat.RouteFormat.Channels));
+                var processor = new SmartQuietCinemaDspChain(checked(options.ProcessingChunkFrames * AudioStreamFormat.RouteFormat.Channels), intensity);
                 var session = new AudioRouteSession(capture, playback, processor, options, telemetry);
                 capture = null;
                 playback = null;

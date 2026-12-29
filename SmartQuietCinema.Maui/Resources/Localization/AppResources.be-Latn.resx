@@ -159,8 +159,8 @@
   <data name="CaptureStopping" xml:space="preserve">
     <value>Spyniennie zachopu...</value>
   </data>
-  <data name="CompressionLevel" xml:space="preserve">
-    <value>Uzrovień kampresii</value>
+  <data name="CorrectionIntensity" xml:space="preserve">
+    <value>Intensiŭnaść karekcyi</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
     <value>Vybierycie fizičnuju pryładu vyvadu (HDA, USB abo Bluetooth).</value>

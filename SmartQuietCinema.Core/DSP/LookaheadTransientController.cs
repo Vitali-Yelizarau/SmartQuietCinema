@@ -14,6 +14,8 @@ namespace SmartQuietCinema.Core.DSP
     /// During the hold, a stronger peak can deepen attenuation without stacking reductions.
     /// After the hold, gain recovers toward the current adaptive target with a 300 ms time constant.
     /// With original frames supplied, the same delay also anticipates where supplemental quiet gain must reach unity.
+    /// The correction intensity only scales the depth of the attenuation and the curve that bounds the quiet gain. With reference peaks
+    /// supplied, detection, hold and release follow the default intensity, so changing the intensity cannot start a transient.
     /// </remarks>
     public sealed class LookaheadTransientController : IAudioProcessor
     {
@@ -25,6 +27,7 @@ namespace SmartQuietCinema.Core.DSP
         private const double EnvelopeHoldTriggerExcess = 0.14;
         private const double FullReductionExcessPeak = 0.35;
         private const double MaximumReductionDb = 12.0;
+        private const double StrongestMaximumReductionDb = 16.0; // At 100 percent intensity: a prototype hypothesis until listening acceptance.
 
         private const double AttackMilliseconds = 2.0;
         private const double HoldMilliseconds = 150.0;
@@ -81,7 +84,7 @@ namespace SmartQuietCinema.Core.DSP
 
         private double _peakEnvelope;
         private double _referenceEnvelope;
-        private double _heldGain = 1.0;
+        private double _heldTransient;
         private double _currentGain = 1.0;
 
         /// <summary>
@@ -103,7 +106,7 @@ namespace SmartQuietCinema.Core.DSP
         /// <param name="channels">The number of channels in each audio frame.</param>
         /// <param name="sampleRate">The sample rate in Hertz, used to convert timing settings to frames and coefficients.</param>
         public void Process(Span<float> samples, int channels, int sampleRate)
-            => ProcessCore(samples, default, channels, sampleRate);
+            => ProcessCore(samples, default, channels, sampleRate, default, default);
 
         /// <summary>
         /// Applies standard transient protection and uses the aligned original frames to bound supplemental quiet gain.
@@ -114,11 +117,23 @@ namespace SmartQuietCinema.Core.DSP
         /// <param name="channels">The number of channels in each audio frame.</param>
         /// <param name="sampleRate">The sample rate in Hertz.</param>
         public void Process(Span<float> samples, ReadOnlySpan<float> originalSamples, int channels, int sampleRate)
+            => Process(samples, originalSamples, channels, sampleRate, default, default);
+
+        /// <summary>
+        /// Applies transient protection and supplemental quiet gain with a correction intensity for every frame.
+        /// </summary>
+        /// <param name="samples">Interleaved output from the main dynamics stage, replaced in place.</param>
+        /// <param name="originalSamples">Separate, unchanged input samples covering the same frames.</param>
+        /// <param name="channels">The number of channels in each audio frame.</param>
+        /// <param name="sampleRate">The sample rate in Hertz.</param>
+        /// <param name="intensityPercent">One intensity per frame, or an empty span for the default intensity.</param>
+        /// <param name="referencePeaks">One peak per frame as processed with the default intensity, or an empty span to detect transients in <paramref name="samples"/>.</param>
+        internal void Process(Span<float> samples, ReadOnlySpan<float> originalSamples, int channels, int sampleRate, ReadOnlySpan<double> intensityPercent, ReadOnlySpan<float> referencePeaks)
         {
             if (samples.Length != originalSamples.Length || ((ReadOnlySpan<float>)samples).Overlaps(originalSamples))
                 throw new ArgumentException("The original samples must cover the same frames in a separate buffer.", nameof(originalSamples));
 
-            ProcessCore(samples, originalSamples, channels, sampleRate);
+            ProcessCore(samples, originalSamples, channels, sampleRate, intensityPercent, referencePeaks);
         }
 
         /// <summary>
@@ -128,7 +143,9 @@ namespace SmartQuietCinema.Core.DSP
         /// <param name="originalSamples">Matching original frames, or an empty span for transient protection alone.</param>
         /// <param name="channels">The number of channels in each audio frame.</param>
         /// <param name="sampleRate">The sample rate in Hertz.</param>
-        private void ProcessCore(Span<float> samples, ReadOnlySpan<float> originalSamples, int channels, int sampleRate)
+        /// <param name="intensityPercent">One intensity per frame, or an empty span for the default intensity.</param>
+        /// <param name="referencePeaks">One detection peak per frame, or an empty span to use the peaks of <paramref name="samples"/>.</param>
+        private void ProcessCore(Span<float> samples, ReadOnlySpan<float> originalSamples, int channels, int sampleRate, ReadOnlySpan<double> intensityPercent, ReadOnlySpan<float> referencePeaks)
         {
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(channels);
 
@@ -142,8 +159,9 @@ namespace SmartQuietCinema.Core.DSP
             if (enhanceQuiet && _quietLimits.Length != LatencyFrames + 1) _quietLimits = new (long, double)[LatencyFrames + 1];
             if (!enhanceQuiet && !samples.IsEmpty && _quietFrame != 0) ResetQuietGain();
 
-            for (int offset = 0; offset < samples.Length; offset += channels)
+            for (int offset = 0, frameIndex = 0; offset < samples.Length; offset += channels, frameIndex++)
             {
+                double intensity = intensityPercent.IsEmpty ? CorrectionIntensity.DefaultPercent : intensityPercent[frameIndex];
                 double framePeak = 0.0;
 
                 // Find the peak across all channels.
@@ -160,9 +178,11 @@ namespace SmartQuietCinema.Core.DSP
                     framePeak = Math.Max(framePeak, Math.Abs((double)sample));
                 }
 
+                double detectionPeak = referencePeaks.IsEmpty ? framePeak : referencePeaks[frameIndex];
+
                 // Track recent peaks with gradual decay.
                 double decayedPeak = _peakEnvelope * _peakReleaseCoefficient;
-                _peakEnvelope = Math.Max(framePeak, decayedPeak);
+                _peakEnvelope = Math.Max(detectionPeak, decayedPeak);
 
                 // Track the established peak level more slowly.
                 double referenceCoefficient = _peakEnvelope > _referenceEnvelope ? _referenceAttackCoefficient : _referenceReleaseCoefficient;
@@ -180,7 +200,7 @@ namespace SmartQuietCinema.Core.DSP
                 bool envelopeHoldTriggered = _envelopeHoldArmed && transientExcess > EnvelopeHoldTriggerExcess;
                 if (envelopeHoldTriggered) _envelopeHoldArmed = false;
 
-                bool fastHoldTriggered = framePeak - Math.Max(decayedPeak, _referenceEnvelope) > TriggerExcessPeak;
+                bool fastHoldTriggered = detectionPeak - Math.Max(decayedPeak, _referenceEnvelope) > TriggerExcessPeak;
                 if (fastHoldTriggered || envelopeHoldTriggered)
                 {
                     _holdFramesRemaining = _holdFrames;
@@ -193,15 +213,16 @@ namespace SmartQuietCinema.Core.DSP
                     normalizedTransient = Math.Min(1.0, normalizedTransient * (1.0 + Math.Min(_peakEnvelope, 1.0)));
                 }
 
-                double targetGainDb = -MaximumReductionDb * normalizedTransient;
-                double targetGain = Math.Pow(DecibelBase, targetGainDb / AmplitudeDecibelFactor);
-
                 if (_holdFramesRemaining > 0)
                 {
-                    targetGain = Math.Min(targetGain, _heldGain);
+                    // Hold the strength of the transient, not the gain, so a changed intensity also applies during the hold.
+                    normalizedTransient = Math.Max(normalizedTransient, _heldTransient);
                     _holdFramesRemaining--;
-                    _heldGain = _holdFramesRemaining > 0 ? targetGain : 1.0;
+                    _heldTransient = _holdFramesRemaining > 0 ? normalizedTransient : 0.0;
                 }
+
+                double targetGainDb = -CorrectionIntensity.InterpolateDb(intensity, MaximumReductionDb, StrongestMaximumReductionDb) * normalizedTransient;
+                double targetGain = Math.Pow(DecibelBase, targetGainDb / AmplitudeDecibelFactor);
 
                 // Reduce gain quickly and restore it smoothly.
                 double coefficient = targetGain < _currentGain ? _attackCoefficient : _releaseCoefficient;
@@ -211,7 +232,7 @@ namespace SmartQuietCinema.Core.DSP
                 double outputGain = _currentGain;
                 if (enhanceQuiet)
                 {
-                    double limit = CalculateQuietLimit(originalSamples.Slice(offset, channels), sampleRate, framePeak, fastHoldTriggered || envelopeHoldTriggered);
+                    double limit = CalculateQuietLimit(originalSamples.Slice(offset, channels), sampleRate, framePeak, fastHoldTriggered || envelopeHoldTriggered, intensity);
                     double boost = AdvanceQuietGain(limit);
                     if (boost > 0.0) outputGain *= 1.0 + boost;
                 }
@@ -242,8 +263,9 @@ namespace SmartQuietCinema.Core.DSP
         /// <param name="sampleRate">The rate used by the short original-level envelope.</param>
         /// <param name="processedPeak">The linked peak after main dynamics and its limiter, before transient control.</param>
         /// <param name="transientTriggered">Whether the existing controller detected a new transient on this frame.</param>
+        /// <param name="intensityPercent">The correction intensity of this frame.</param>
         /// <returns>The allowed linear gain increment above unity, or zero for a protected frame.</returns>
-        private double CalculateQuietLimit(ReadOnlySpan<float> originalFrame, int sampleRate, double processedPeak, bool transientTriggered)
+        private double CalculateQuietLimit(ReadOnlySpan<float> originalFrame, int sampleRate, double processedPeak, bool transientTriggered, double intensityPercent)
         {
             double level = _quietLevel.AnalyzeFrame(originalFrame, sampleRate);
             double originalPeak = 0.0;
@@ -260,7 +282,7 @@ namespace SmartQuietCinema.Core.DSP
                 return 0.0;
 
             double levelDb = AmplitudeDecibelFactor * Math.Log10(level);
-            double quietGainDb = _quietGainCurve.CalculateTargetGainDb(levelDb);
+            double quietGainDb = _quietGainCurve.CalculateTargetGainDb(levelDb, intensityPercent);
             if (quietGainDb <= 0.0 || levelDb <= QuietNoiseFloorDb) return 0.0;
 
             double referenceGain = Math.Pow(DecibelBase, quietGainDb / AmplitudeDecibelFactor);
@@ -320,7 +342,7 @@ namespace SmartQuietCinema.Core.DSP
             _scaleEnvelopeHoldStrength = false;
             _peakEnvelope = 0.0;
             _referenceEnvelope = 0.0;
-            _heldGain = 1.0;
+            _heldTransient = 0.0;
             _currentGain = 1.0;
             ResetQuietGain();
         }

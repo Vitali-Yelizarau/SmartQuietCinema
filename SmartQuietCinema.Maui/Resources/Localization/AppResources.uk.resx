@@ -159,8 +159,8 @@
   <data name="CaptureStopping" xml:space="preserve">
     <value>Зупинення захоплення...</value>
   </data>
-  <data name="CompressionLevel" xml:space="preserve">
-    <value>Рівень компресії</value>
+  <data name="CorrectionIntensity" xml:space="preserve">
+    <value>Інтенсивність корекції</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
     <value>Виберіть фізичний пристрій виведення (HDA, USB або Bluetooth).</value>

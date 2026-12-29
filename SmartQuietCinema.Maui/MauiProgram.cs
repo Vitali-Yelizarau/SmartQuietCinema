@@ -1,4 +1,5 @@
 ﻿#if WINDOWS
+using SmartQuietCinema.Core.DSP;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Platform.Windows.Devices;
 using SmartQuietCinema.Maui.ViewModels;
@@ -30,6 +31,11 @@ namespace SmartQuietCinema.Maui
 #if WINDOWS
             // Register the Windows-specific audio output device provider.
             builder.Services.AddSingleton<IAudioOutputDeviceProvider, WindowsAudioDeviceEnumerator>();
+
+            // Register the correction intensity shared by the slider and the audio route, and the store of the selected value.
+            builder.Services.AddSingleton<CorrectionIntensity>();
+            builder.Services.AddSingleton<ICorrectionIntensityStore, CorrectionIntensityStore>();
+            builder.Services.AddSingleton(services => new CorrectionIntensitySettings(services.GetRequiredService<CorrectionIntensity>(), services.GetRequiredService<ICorrectionIntensityStore>(), TimeProvider.System));
 
             // Register the production audio route and the controller behind the processing toggle.
             builder.Services.AddSingleton<IAudioRouteSessionFactory, WindowsAudioRouteSessionFactory>();

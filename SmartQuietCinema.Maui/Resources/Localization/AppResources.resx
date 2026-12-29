@@ -159,8 +159,8 @@
   <data name="CaptureStopping" xml:space="preserve">
     <value>Stopping capture...</value>
   </data>
-  <data name="CompressionLevel" xml:space="preserve">
-    <value>Compression level</value>
+  <data name="CorrectionIntensity" xml:space="preserve">
+    <value>Correction intensity</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
     <value>Select a physical output device (HDA, USB or Bluetooth).</value>

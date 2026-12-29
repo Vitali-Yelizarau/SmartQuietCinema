@@ -485,6 +485,47 @@ public sealed class AudioRouteSessionTests
         Assert.NotEqual(input, routed);
     }
 
+    /// <summary>
+    /// Moves the correction intensity while a session runs, in the same way as the slider does. The output before the change must equal the
+    /// default processing, the change must be audible afterwards, and the session must continue without lost, repeated or missing frames.
+    /// </summary>
+    [Fact]
+    public async Task IntensityChangeAffectsRunningSessionWithoutInterruption()
+    {
+        const int SampleRate = 48000;
+        const int Packet = 480;
+        const int Packets = 500; // Leaves four seconds after the change for all gains to settle.
+        const int ChangePacket = 100;
+        float[] input = TestSignal(Packet * Packets, SampleRate);
+        float[] reference = (float[])input.Clone();
+        new SmartQuietCinemaDspChain(Packet * Stereo).Process(reference, Stereo, SampleRate);
+
+        var intensity = new CorrectionIntensity();
+        var options = new AudioRouteBufferOptions(CapacityFrames: Packet * 4, PrefillFrames: Packet, ProcessingChunkFrames: Packet);
+        var capture = new ManualCapture();
+        var playback = new ManualPlayback();
+        await using var session = new AudioRouteSession(capture, playback, new SmartQuietCinemaDspChain(options.ProcessingChunkFrames * Stereo, intensity), options);
+        await session.StartAsync();
+        var routed = new List<float>();
+        for (int packet = 0; packet < Packets; packet++)
+        {
+            if (packet == ChangePacket) intensity.Percent = 0;
+            capture.Push(input.AsSpan(packet * Packet * Stereo, Packet * Stereo).ToArray());
+            routed.AddRange(playback.Pull(Packet));
+        }
+
+        const int UnchangedSamples = ChangePacket * Packet * Stereo;
+        Assert.Equal(reference[..UnchangedSamples], routed.Take(UnchangedSamples));
+        // At zero percent the last packets are the input itself, delayed only by the lookahead of 576 frames.
+        const double SettledTolerance = 1e-4;
+        const int LatencySamples = 576 * Stereo;
+        const int LastSamples = 5 * Packet * Stereo;
+        Assert.True(input[^(LastSamples + LatencySamples)..^LatencySamples].Zip(routed.TakeLast(LastSamples), (expected, actual) => Math.Abs(expected - actual)).Max() < SettledTolerance);
+        AudioRouteStatistics statistics = session.GetStatistics();
+        Assert.Equal(0, statistics.OverflowDroppedFrames);
+        Assert.Equal(0, statistics.UnderflowSilenceFrames);
+    }
+
     /// <summary>Creates a session over manual streams with the small test buffer sizes.</summary>
     private static (AudioRouteSession Session, ManualCapture Capture, ManualPlayback Playback, DoublingProcessor Processor) Create()
     {
