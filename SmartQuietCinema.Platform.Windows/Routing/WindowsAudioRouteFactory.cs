@@ -1,5 +1,6 @@
 using NAudio.CoreAudioApi;
 using SmartQuietCinema.Core.DSP;
+using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
 using SmartQuietCinema.Platform.Windows.Devices;
 
@@ -27,7 +28,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     /// <list type="number">
     /// <item>The opaque IDs must be distinct (<see cref="AudioRouteRequirements.ValidateEndpointPair"/>).</item>
     /// <item>Both IDs must resolve to active render endpoints.</item>
-    /// <item>The capture endpoint must have the SmartQuietCinema virtual adapter hardware ID in its PnP ancestry. Unresolved ancestry fails closed.</item>
+    /// <item>The capture endpoint must have the hardware ID of a supported virtual device in its PnP ancestry and pass <see cref="VirtualEndpointSelector.FindProblem"/>. Unresolved ancestry fails closed.</item>
     /// <item>The playback endpoint must have positive hardware identity for the selected playback policy.</item>
     /// <item>The virtual endpoint's shared mix format must equal <see cref="AudioStreamFormat.RouteFormat"/>; captured audio is not converted.</item>
     /// </list>
@@ -38,7 +39,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     public static class WindowsAudioRouteFactory
     {
         /// <summary>Validates an explicit endpoint pair and creates a route session that has not been started.</summary>
-        /// <param name="captureEndpointId">The opaque MMDevice ID of the SmartQuietCinema virtual render endpoint.</param>
+        /// <param name="captureEndpointId">The opaque MMDevice ID of the render endpoint of the SmartQuietCinema virtual device, or of CABLE Input.</param>
         /// <param name="playbackEndpointId">The opaque MMDevice ID of the separately selected playback endpoint.</param>
         /// <param name="playbackPolicy">Which playback endpoints are allowed.</param>
         /// <param name="options">FIFO sizes, or null for the defaults at the route sample rate.</param>
@@ -48,6 +49,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <exception cref="ArgumentException">Thrown when the IDs are empty or identical.</exception>
         /// <exception cref="InvalidOperationException">Thrown when an endpoint is inactive, not a render endpoint, or has the wrong identity.</exception>
         /// <exception cref="NotSupportedException">Thrown when the virtual endpoint, or the output under the laboratory policy, does not use the route format.</exception>
+        /// <exception cref="AudioRoutingException">Thrown when the virtual device was recognized but its driver or format is not supported.</exception>
         /// <exception cref="AudioRoutePlaybackException">Thrown when Windows cannot open the output.</exception>
         public static AudioRouteSession CreateSession(string captureEndpointId, string playbackEndpointId, WindowsRoutePlaybackPolicy playbackPolicy = WindowsRoutePlaybackPolicy.AnyPhysicalEndpoint, AudioRouteBufferOptions? options = null, AudioRouteTelemetry? telemetry = null, CorrectionIntensity? intensity = null)
         {
@@ -66,7 +68,8 @@ namespace SmartQuietCinema.Platform.Windows.Routing
                 AudioRouteRequirements.ValidateEndpointPair(captureDevice.ID, playbackDevice.ID);
                 EnsureActiveRender(captureDevice, "capture");
                 EnsureActiveRender(playbackDevice, "playback");
-                if (!EndpointIdentity.IsExpected(captureDevice.ID, out string diagnostic)) throw new InvalidOperationException($"The capture endpoint is not a verified SmartQuietCinema virtual endpoint. {diagnostic}");
+                if (!VirtualEndpointReader.TryRead(captureDevice, out VirtualAudioEndpoint? virtualEndpoint, out string diagnostic)) throw new InvalidOperationException($"The capture endpoint is not a supported virtual endpoint. {diagnostic}");
+                if (VirtualEndpointSelector.FindProblem(virtualEndpoint) is AudioRoutingException problem) throw problem;
                 bool playbackVerified = playbackPolicy switch
                 {
                     WindowsRoutePlaybackPolicy.RequireHdaCodec => EndpointIdentity.IsHdaPlayback(playbackDevice.ID, out diagnostic),

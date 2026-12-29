@@ -3,18 +3,19 @@ using SmartQuietCinema.Core.Routing;
 namespace SmartQuietCinema.Core.Models
 {
     /// <summary>
-    /// The active render endpoints at one point in time, with the SmartQuietCinema virtual endpoint separated from the selectable outputs.
+    /// The active render endpoints at one point in time, with the endpoints of virtual audio devices separated from the selectable outputs.
     /// </summary>
-    /// <param name="VirtualEndpointIds">Opaque IDs of every endpoint verified as the SmartQuietCinema virtual adapter. Processing requires exactly one.</param>
-    /// <param name="OutputDevices">All other active render endpoints. The virtual endpoint is never listed here.</param>
+    /// <param name="VirtualEndpointIds">Opaque IDs of every endpoint of the preferred virtual device that can be captured. Processing requires exactly one.</param>
+    /// <param name="OutputDevices">All other active render endpoints. No endpoint of a known virtual device is listed here, whether it is used or not.</param>
     /// <param name="DefaultOutputId">The opaque ID of the current Windows default multimedia output, or null when there is none. It can name the virtual endpoint.</param>
-    public sealed record AudioEndpointSnapshot(IReadOnlyList<string> VirtualEndpointIds, IReadOnlyList<AudioOutputDevice> OutputDevices, string? DefaultOutputId)
+    /// <param name="VirtualEndpointError">Why the only virtual endpoint cannot be used now, or null. <see cref="VirtualEndpointSelector"/> decides this.</param>
+    public sealed record AudioEndpointSnapshot(IReadOnlyList<string> VirtualEndpointIds, IReadOnlyList<AudioOutputDevice> OutputDevices, string? DefaultOutputId, AudioRoutingException? VirtualEndpointError = null)
     {
-        /// <summary>Gets why processing cannot be activated regardless of the selected output, or null when exactly one virtual endpoint exists.</summary>
+        /// <summary>Gets why processing cannot be activated regardless of the selected output, or null when exactly one usable virtual endpoint exists.</summary>
         public AudioProcessingFailure? VirtualEndpointProblem => VirtualEndpointIds.Count switch
         {
             0 => AudioProcessingFailure.VirtualEndpointMissing,
-            1 => null,
+            1 => VirtualEndpointError?.Failure,
             _ => AudioProcessingFailure.MultipleVirtualEndpoints,
         };
 

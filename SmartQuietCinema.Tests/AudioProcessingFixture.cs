@@ -33,7 +33,7 @@ internal sealed class AudioProcessingFixture : IAudioOutputDeviceProvider, IAudi
     public AudioProcessingController Controller { get; }
     public ManualDefaultEndpoints Defaults { get; }
     public MemoryRecoveryStore Store { get; }
-    public AudioEndpointSnapshot Endpoints { get; init; } = Snapshot(1, Output);
+    public AudioEndpointSnapshot Endpoints { get; set; } = Snapshot(1, Output);
     public List<Route> Routes { get; } = [];
     public IEnumerable<AudioProcessingState> States => _states;
     public Action? OnPlaybackStart { get; init; }

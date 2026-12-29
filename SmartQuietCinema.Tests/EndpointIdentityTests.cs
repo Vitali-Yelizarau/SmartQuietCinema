@@ -15,6 +15,9 @@ public sealed class EndpointIdentityTests
     private const uint NoSuchDevNode = 0x0D;
     private const uint NoSuchValue = 0x25;
     private const uint StringListType = 0x2012;
+    private const uint StringType = 0x12;
+    private const string VbCableIds = "vbaudiovacwdm\0\0";
+    private static readonly Version ValidatedDriver = new(3, 5, 2, 0);
 
     /// <summary>Reproduces the VMware software endpoint and its DevGen parent, requiring a complete case-insensitive match in the parent's hardware ID list.</summary>
     [Fact]
@@ -168,6 +171,72 @@ public sealed class EndpointIdentityTests
         Assert.Contains($"{byteCount} bytes", diagnostic);
     }
 
+    /// <summary>
+    /// The exact VB-CABLE hardware ID must identify the device and supply the installed driver version, and the device must not count as the
+    /// SmartQuietCinema adapter. Prevents mixing up the two virtual devices.
+    /// </summary>
+    [Fact]
+    public void IdentifiesVbCableAndReadsItsDriverVersion()
+    {
+        var native = new DeviceTree { ParentIds = VbCableIds, DriverVersion = "3.5.2.0\0" };
+        Assert.True(native.CheckVbCable(EndpointId, out Version? version, out string diagnostic), diagnostic);
+        Assert.Equal(ValidatedDriver, version);
+        Assert.False(native.Check(EndpointId, out diagnostic));
+        Assert.Contains("VBAudioVACWDM", diagnostic);
+    }
+
+    /// <summary>
+    /// Similar hardware IDs, physical hardware, the SmartQuietCinema adapter and unresolved ancestry must not count as VB-CABLE. Prevents
+    /// capturing from another VB-Audio product or from an unverified device.
+    /// </summary>
+    [Theory]
+    [InlineData("VBAudioVACWDM_A\0\0", null)]
+    [InlineData("ROOT\\VBAudioVACWDM\0\0", null)]
+    [InlineData("VBAudioVMAUXVAIOWDM\0\0", null)]
+    [InlineData("HDAUDIO\\FUNC_01&VEN_10EC\0\0", null)]
+    [InlineData("ROOT\\SmartQuietCinemaVirtualAudio\0\0", null)]
+    [InlineData(VbCableIds, "read")]
+    [InlineData(VbCableIds, "parent")]
+    public void RejectsOtherDevicesAsVbCable(string hardwareIds, string? failure)
+    {
+        var native = new DeviceTree { ParentIds = hardwareIds, FailedStage = failure, DriverVersion = "3.5.2.0\0" };
+        Assert.False(native.CheckVbCable(EndpointId, out Version? version, out string diagnostic));
+        Assert.Null(version);
+        Assert.NotEmpty(diagnostic);
+    }
+
+    /// <summary>
+    /// A missing, wrongly typed or unreadable driver version must leave the device identified with an unknown version, which the selection
+    /// rules reject. Prevents treating an unknown driver as supported and listing its endpoints as outputs.
+    /// </summary>
+    [Theory]
+    [InlineData(null, StringType)]
+    [InlineData("3.5.2.0\0", StringListType)]
+    [InlineData("unknown\0", StringType)]
+    [InlineData("\0\0", StringType)]
+    public void ReportsAnUnknownVbCableDriverVersion(string? rawVersion, uint type)
+    {
+        var native = new DeviceTree { ParentIds = VbCableIds, DriverVersion = rawVersion, DriverVersionType = type };
+        Assert.True(native.CheckVbCable(EndpointId, out Version? version, out _));
+        Assert.Null(version);
+    }
+
+    /// <summary>
+    /// No VB-CABLE endpoint may qualify as a physical output, even if the adapter also listed physical hardware IDs. CABLE Input and
+    /// CABLE In 16ch share this identity. Prevents playing processed audio back into the capture path.
+    /// </summary>
+    [Theory]
+    [InlineData(VbCableIds)]
+    [InlineData("USB\\VID_046D&PID_0A01\0VBAudioVACWDM\0\0")]
+    [InlineData("HDAUDIO\\FUNC_01&VEN_10EC\0VBAudioVACWDM\0\0")]
+    public void VbCableCannotBeThePlaybackDestination(string hardwareIds)
+    {
+        var native = new DeviceTree { ParentIds = hardwareIds };
+        Assert.False(native.CheckPhysicalPlayback(EndpointId, out string diagnostic));
+        Assert.Contains("VBAudioVACWDM", diagnostic);
+        Assert.False(native.CheckHdaPlayback(EndpointId, out _));
+    }
+
     /// <summary>Models CONFIGRET and byte-counted DEVPROPKEY responses for a software endpoint and its present PnP parent.</summary>
     private sealed class DeviceTree
     {
@@ -176,6 +245,9 @@ public sealed class EndpointIdentityTests
         public string ChildIds { get; init; } = "mmdevapi\\audioendpoints\0\0";
         public string ParentIds { get; init; } = "ROOT\\OtherCompatibleId\0root\\smartquietcinemavirtualaudio\0\0";
         public uint ParentPropertyType { get; init; } = StringListType;
+        /// <summary>Gets the raw driver version text of the adapter, or null when the property does not exist.</summary>
+        public string? DriverVersion { get; init; }
+        public uint DriverVersionType { get; init; } = StringType;
         public uint? ReportedSize { get; init; }
         public bool ReportSizeDuringRead { get; init; }
         public string? LocatedInstanceId { get; private set; }
@@ -184,6 +256,9 @@ public sealed class EndpointIdentityTests
 
         /// <summary>Runs the production resolver against the three native test operations.</summary>
         public bool Check(string endpointId, out string diagnostic) => EndpointIdentity.IsExpected(endpointId, Locate, Parent, ReadIds, out diagnostic);
+
+        /// <summary>Runs the VB-CABLE identification, including the driver version, using the same deterministic PnP responses.</summary>
+        public bool CheckVbCable(string endpointId, out Version? version, out string diagnostic) => EndpointIdentity.IsVbCable(endpointId, Locate, Parent, ReadProperty, out version, out diagnostic);
 
         /// <summary>Runs the playback hardware gate using the same deterministic PnP responses.</summary>
         public bool CheckHdaPlayback(string endpointId, out string diagnostic) => EndpointIdentity.IsHdaPlayback(endpointId, Locate, Parent, ReadIds, out diagnostic);
@@ -207,6 +282,20 @@ public sealed class EndpointIdentityTests
             ParentQueries.Add(node);
             parent = AdapterNode;
             return FailedStage == "parent" ? NoSuchValue : node == EndpointNode ? Success : NoSuchDevNode;
+        }
+
+        /// <summary>Answers a driver version query for the adapter node and forwards every other query to the hardware ID responses.</summary>
+        private uint ReadProperty(uint node, in EndpointIdentity.DevicePropertyKey key, out uint type, byte[]? buffer, ref uint size, uint flags)
+        {
+            if (key.FormatId != new Guid("a8b865dd-2e3d-4094-ad97-e593a70c75d6")) return ReadIds(node, in key, out type, buffer, ref size, flags);
+            Assert.Equal((3u, AdapterNode), (key.PropertyId, node));
+            type = DriverVersionType;
+            if (DriverVersion is null) return NoSuchValue;
+            byte[] bytes = Encoding.Unicode.GetBytes(DriverVersion);
+            size = (uint)bytes.Length;
+            if (buffer is null) return BufferSmall;
+            bytes.CopyTo(buffer, 0);
+            return Success;
         }
 
         /// <summary>Checks the exact hardware-ID DEVPROPKEY and returns controlled native sizing and property-read responses.</summary>

@@ -10,7 +10,7 @@ namespace SmartQuietCinema.Core.Interfaces
     {
         /// <summary>
         /// Retrieves all currently active render endpoints and separates the
-        /// SmartQuietCinema virtual endpoint from the selectable output devices.
+        /// endpoints of virtual audio devices from the selectable output devices.
         /// </summary>
         /// <returns>
         /// A snapshot whose lists are empty if no active devices are found.

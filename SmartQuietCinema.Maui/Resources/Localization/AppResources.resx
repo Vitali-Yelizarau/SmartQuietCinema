@@ -166,10 +166,10 @@
     <value>Select a physical output device (HDA, USB or Bluetooth).</value>
   </data>
   <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
-    <value>Several SmartQuietCinema virtual devices were found. Audio processing needs exactly one.</value>
+    <value>Several virtual audio devices of the same type were found. Audio processing needs exactly one.</value>
   </data>
   <data name="ProcessingNoVirtualDevice" xml:space="preserve">
-    <value>The SmartQuietCinema virtual audio device was not found. Audio processing is unavailable.</value>
+    <value>No supported virtual audio device was found. Audio processing needs the SmartQuietCinema virtual device or VB-CABLE. The device must be enabled in Windows.</value>
   </data>
   <data name="ProcessingOff" xml:space="preserve">
     <value>Audio processing is off</value>
@@ -181,7 +181,7 @@
     <value>The saved Windows output settings are damaged, so they could not be restored automatically. Check in Windows sound settings (mmsys.cpl) that your output device is selected. Details: {0}</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Audio processing is off, but Windows still plays to the silent SmartQuietCinema virtual device. Select your output device in Windows sound settings (mmsys.cpl). Details: {0}</value>
+    <value>Audio processing is off, but Windows still plays to the silent virtual audio device (SmartQuietCinema or CABLE Input). Select your output device in Windows sound settings (mmsys.cpl). Details: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Audio processing stopped because of an error: {0}</value>
@@ -205,10 +205,19 @@
     <value>Stopping audio processing...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Windows could not be switched to the SmartQuietCinema virtual device automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl) and turn processing on again. After you turn processing off, select your own output device again. Details: {0}</value>
+    <value>Windows could not be switched to the virtual audio device (SmartQuietCinema or CABLE Input) automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl) and turn processing on again. After you turn processing off, select your own output device again. Details: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
+    <value>The virtual audio device uses an unsupported format. Select 2 channels and 48000 Hz for it in Windows sound settings (mmsys.cpl). Details: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
+    <value>Another application is recording from VB-CABLE (CABLE Output) and would receive all sound played by Windows, so audio processing stays off. Stop the recording in that application and try again. Details: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
+    <value>The installed VB-CABLE driver is not supported. Install the current version from the VB-Audio website. Details: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Audio processing is off. The SmartQuietCinema virtual device was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings (mmsys.cpl).</value>
+    <value>Audio processing is off. The virtual audio device (SmartQuietCinema or CABLE Input) was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Select an audio device</value>

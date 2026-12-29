@@ -119,9 +119,10 @@ namespace SmartQuietCinema.Maui.ViewModels
         private AudioProcessingStatus _processingStatus = new(AudioProcessingState.Off);
 
         /// <summary>
-        /// Virtual endpoint problem found by the last device refresh, or null.
+        /// Status shown while processing is off and has not failed. It names the problem of the virtual
+        /// endpoint that the last device refresh found, if there was one.
         /// </summary>
-        private AudioProcessingFailure? _virtualEndpointProblem;
+        private AudioProcessingStatus _idleStatus = new(AudioProcessingState.Off);
 
         /// <summary>
         /// Name of the output used by the current processing activation.
@@ -348,7 +349,7 @@ namespace SmartQuietCinema.Maui.ViewModels
 
             SelectedOutputDevice = OutputDevices.FirstOrDefault(device => device.Id == selectedId) ?? endpoints.FindPreferredOutput();
 
-            _virtualEndpointProblem = endpoints.VirtualEndpointProblem;
+            _idleStatus = new(AudioProcessingState.Off, endpoints.VirtualEndpointProblem, endpoints.VirtualEndpointError);
             OnPropertyChanged(nameof(ProcessingStatusText));
         }
 
@@ -418,12 +419,15 @@ namespace SmartQuietCinema.Maui.ViewModels
         {
             get
             {
-                AudioProcessingFailure? failure = _processingStatus.Failure ?? (_processingStatus.State == AudioProcessingState.Off ? _virtualEndpointProblem : null);
+                AudioProcessingStatus status = _processingStatus is { State: AudioProcessingState.Off, Failure: null } ? _idleStatus : _processingStatus;
 
-                string key = failure switch
+                string key = status.Failure switch
                 {
                     AudioProcessingFailure.VirtualEndpointMissing => nameof(AppResources.ProcessingNoVirtualDevice),
                     AudioProcessingFailure.MultipleVirtualEndpoints => nameof(AppResources.ProcessingMultipleVirtualDevices),
+                    AudioProcessingFailure.VirtualEndpointUnsupported => nameof(AppResources.ProcessingVirtualDeviceUnsupported),
+                    AudioProcessingFailure.VirtualFormatUnsupported => nameof(AppResources.ProcessingVirtualDeviceFormat),
+                    AudioProcessingFailure.VirtualEndpointInUse => nameof(AppResources.ProcessingVirtualDeviceInUse),
                     AudioProcessingFailure.InvalidOutput => nameof(AppResources.ProcessingInvalidOutput),
                     AudioProcessingFailure.OutputFailed => nameof(AppResources.ProcessingOutputError),
                     AudioProcessingFailure.StartFailed => nameof(AppResources.ProcessingStartError),
@@ -434,7 +438,7 @@ namespace SmartQuietCinema.Maui.ViewModels
                     AudioProcessingFailure.RestoreFailed => nameof(AppResources.ProcessingRestoreError),
                     AudioProcessingFailure.VirtualStillDefault => nameof(AppResources.ProcessingVirtualStillDefault),
                     AudioProcessingFailure.RecoveryStateInvalid => nameof(AppResources.ProcessingRecoveryInvalid),
-                    _ => _processingStatus.State switch
+                    _ => status.State switch
                     {
                         AudioProcessingState.Starting => nameof(AppResources.ProcessingStarting),
                         AudioProcessingState.Running => nameof(AppResources.ProcessingRunning),
@@ -443,7 +447,7 @@ namespace SmartQuietCinema.Maui.ViewModels
                     },
                 };
 
-                object? argument = failure is null ? _processingOutputName : _processingStatus.Error?.Message;
+                object? argument = status.Failure is null ? _processingOutputName : status.Error?.Message;
 
                 return string.Format(Localization.Culture, Localization[key], argument);
             }

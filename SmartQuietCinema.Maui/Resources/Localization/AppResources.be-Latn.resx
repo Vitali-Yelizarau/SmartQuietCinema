@@ -166,10 +166,10 @@
     <value>Vybierycie fizičnuju pryładu vyvadu (HDA, USB abo Bluetooth).</value>
   </data>
   <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
-    <value>Znojdziena niekalki virtualnych pryład SmartQuietCinema. Dla apracoŭki huku patrebna roŭna adna.</value>
+    <value>Znojdziena niekalki virtualnych aŭdyjapryład adnaho typu. Dla apracoŭki huku patrebna roŭna adna.</value>
   </data>
   <data name="ProcessingNoVirtualDevice" xml:space="preserve">
-    <value>Virtualnaja aŭdyjapryłada SmartQuietCinema nie znojdziena. Apracoŭka huku niedastupnaja.</value>
+    <value>Prydatnaja virtualnaja aŭdyjapryłada nie znojdziena. Dla apracoŭki huku patrebna virtualnaja pryłada SmartQuietCinema abo VB-CABLE. Jana pavinna być uklučana ŭ Windows.</value>
   </data>
   <data name="ProcessingOff" xml:space="preserve">
     <value>Apracoŭka huku vyklučana</value>
@@ -181,7 +181,7 @@
     <value>Zachavanyja nałady vyvadu Windows paškodžanyja, tamu adnavić ich aŭtamatyčna nielha. Praviercie ŭ paramietrach huku Windows (mmsys.cpl), ci vybrana vaša pryłada vyvadu. Padrabiaznaści: {0}</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Apracoŭka huku vyklučana, ale Windows usio jašče vyvodzić huk na biazhučnuju virtualnuju pryładu SmartQuietCinema. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl). Padrabiaznaści: {0}</value>
+    <value>Apracoŭka huku vyklučana, ale Windows usio jašče vyvodzić huk na biazhučnuju virtualnuju aŭdyjapryładu (SmartQuietCinema abo CABLE Input). Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl). Padrabiaznaści: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Apracoŭka huku spyniena z-za pamyłki: {0}</value>
@@ -205,10 +205,19 @@
     <value>Spyniennie apracoŭki huku...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Nie atrymałasia aŭtamatyčna pieraklučyć Windows na virtualnuju pryładu SmartQuietCinema, tamu apracoŭka huku nie ŭklučana. Možna vybrać hetuju pryładu ŭručnuju ŭ paramietrach huku Windows (mmsys.cpl) i znoŭ uklučyć apracoŭku, a paśla jaje vyklučeńnia viarnuć svaju pryładu vyvadu. Padrabiaznaści: {0}</value>
+    <value>Nie atrymałasia aŭtamatyčna pieraklučyć Windows na virtualnuju aŭdyjapryładu (SmartQuietCinema abo CABLE Input), tamu apracoŭka huku nie ŭklučana. Možna vybrać hetuju pryładu ŭručnuju ŭ paramietrach huku Windows (mmsys.cpl) i znoŭ uklučyć apracoŭku, a paśla jaje vyklučeńnia viarnuć svaju pryładu vyvadu. Padrabiaznaści: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
+    <value>Virtualnaja aŭdyjapryłada vykarystoŭvaje farmat, jaki nie padtrymlivajecca. Vybierycie dla jaje 2 kanały i 48000 Hz u paramietrach huku Windows (mmsys.cpl). Padrabiaznaści: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
+    <value>Inšaja prahrama zapisvaje huk z VB-CABLE (CABLE Output) i atrymała b uvieś huk Windows, tamu apracoŭka huku nie ŭklučana. Spynicie zapis u hetaj prahramie i paŭtarycie sprobu. Padrabiaznaści: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
+    <value>Ustalavany drajvier VB-CABLE nie padtrymlivajecca. Ustalujcie aktualnuju viersiju z sajta VB-Audio. Padrabiaznaści: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Apracoŭka huku vyklučana. Virtualnaja pryłada SmartQuietCinema była vybrana ŭ Windows jašče da ŭklučeńnia apracoŭki, tamu huku zaraz niama. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl).</value>
+    <value>Apracoŭka huku vyklučana. Virtualnaja aŭdyjapryłada (SmartQuietCinema abo CABLE Input) była vybrana ŭ Windows jašče da ŭklučeńnia apracoŭki, tamu huku zaraz niama. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Vybierycie aŭdyjapryładu</value>

@@ -166,10 +166,10 @@
     <value>Seleccione un dispositivo de salida físico (HDA, USB o Bluetooth).</value>
   </data>
   <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
-    <value>Se encontraron varios dispositivos virtuales SmartQuietCinema. El procesamiento de audio necesita exactamente uno.</value>
+    <value>Se encontraron varios dispositivos de audio virtuales del mismo tipo. El procesamiento de audio necesita exactamente uno.</value>
   </data>
   <data name="ProcessingNoVirtualDevice" xml:space="preserve">
-    <value>No se encontró el dispositivo de audio virtual SmartQuietCinema. El procesamiento de audio no está disponible.</value>
+    <value>No se encontró ningún dispositivo de audio virtual compatible. El procesamiento de audio necesita el dispositivo virtual SmartQuietCinema o VB-CABLE. El dispositivo debe estar habilitado en Windows.</value>
   </data>
   <data name="ProcessingOff" xml:space="preserve">
     <value>El procesamiento de audio está desactivado</value>
@@ -181,7 +181,7 @@
     <value>La configuración guardada de la salida de audio de Windows está dañada, por lo que no se pudo restaurar automáticamente. Compruebe en la configuración de sonido de Windows (mmsys.cpl) que su dispositivo de salida esté seleccionado. Detalles: {0}</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>El procesamiento de audio está desactivado, pero Windows sigue enviando el sonido al dispositivo virtual SmartQuietCinema, que no se oye. Seleccione su dispositivo de salida en la configuración de sonido de Windows (mmsys.cpl). Detalles: {0}</value>
+    <value>El procesamiento de audio está desactivado, pero Windows sigue enviando el sonido al dispositivo de audio virtual (SmartQuietCinema o CABLE Input), que no se oye. Seleccione su dispositivo de salida en la configuración de sonido de Windows (mmsys.cpl). Detalles: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>El procesamiento de audio se detuvo por un error: {0}</value>
@@ -205,10 +205,19 @@
     <value>Deteniendo el procesamiento de audio...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>No se pudo cambiar automáticamente la salida de audio de Windows al dispositivo virtual SmartQuietCinema, por lo que el procesamiento de audio sigue desactivado. Puede seleccionar ese dispositivo en la configuración de sonido de Windows (mmsys.cpl) y activar de nuevo el procesamiento. Después de desactivarlo, vuelva a seleccionar su dispositivo de salida. Detalles: {0}</value>
+    <value>No se pudo cambiar automáticamente la salida de audio de Windows al dispositivo de audio virtual (SmartQuietCinema o CABLE Input), por lo que el procesamiento de audio sigue desactivado. Puede seleccionar ese dispositivo en la configuración de sonido de Windows (mmsys.cpl) y activar de nuevo el procesamiento. Después de desactivarlo, vuelva a seleccionar su dispositivo de salida. Detalles: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
+    <value>El dispositivo de audio virtual usa un formato no compatible. Seleccione para él 2 canales y 48000 Hz en la configuración de sonido de Windows (mmsys.cpl). Detalles: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
+    <value>Otra aplicación está grabando el sonido de VB-CABLE (CABLE Output) y recibiría todo el sonido de Windows, por lo que el procesamiento de audio sigue desactivado. Detenga la grabación en esa aplicación y vuelva a intentarlo. Detalles: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
+    <value>El controlador de VB-CABLE instalado no es compatible. Instale la versión actual desde el sitio web de VB-Audio. Detalles: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>El procesamiento de audio está desactivado. El dispositivo virtual SmartQuietCinema ya era el dispositivo de salida de Windows antes de activar el procesamiento, por lo que ahora no hay sonido. Seleccione su dispositivo de salida en la configuración de sonido de Windows (mmsys.cpl).</value>
+    <value>El procesamiento de audio está desactivado. El dispositivo de audio virtual (SmartQuietCinema o CABLE Input) ya era el dispositivo de salida de Windows antes de activar el procesamiento, por lo que ahora no hay sonido. Seleccione su dispositivo de salida en la configuración de sonido de Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Seleccionar dispositivo de audio</value>

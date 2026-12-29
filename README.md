@@ -5,7 +5,7 @@
 The first end-to-end processing route is an explicitly configured user-mode session:
 
 ```
-SmartQuietCinema virtual render endpoint
+render endpoint of a virtual audio device: SmartQuietCinema, or CABLE Input of VB-CABLE
   -> WASAPI loopback capture (shared, event driven)
   -> existing DSP: AdaptiveDynamicsProcessor, then LookaheadTransientController guided by the original frames
   -> bounded processed-audio FIFO
@@ -17,6 +17,7 @@ SmartQuietCinema virtual render endpoint
 | Project | Type | Responsibility |
 | --- | --- | --- |
 | Core | `AudioProcessingController` | Turns the MAUI processing toggle into one new `AudioRouteSession` per activation, moves the Windows default outputs to it, reports state and failures, and undoes both on stop, failure and shutdown. |
+| Core | `VirtualEndpointSelector`, `VirtualAudioEndpoint` | Choice of the [virtual audio device](#virtual-audio-devices) and the reasons for rejecting it. |
 | Core | `DefaultRenderRouting`, `RoutingRecoveryState` | Takeover, verification, restoration and crash recovery of the Console and Multimedia default outputs. |
 | Core | `AudioRouteSession` | Lifecycle, capture callback (process and enqueue), playback callback (dequeue or silence), counters. |
 | Core | `InterleavedFrameFifo` | Bounded single-producer/single-consumer ring of interleaved float frames. |
@@ -28,20 +29,47 @@ SmartQuietCinema virtual render endpoint
 | Platform.Windows | `WasapiRouteCapture`, `WasapiRoutePlayback` | NAudio WASAPI streams with a callback gate that guarantees no callback after stop. |
 | Platform.Windows | `WindowsDefaultRenderEndpoints`, `PolicyConfigClient` | Reads the default outputs through MMDevice and changes them through the undocumented `IPolicyConfig`. |
 | Platform.Windows | `WindowsRoutingRecoveryStore` | Atomic recovery file and the ownership lock between application instances. |
-| Platform.Windows | `Devices/EndpointIdentity` | PnP hardware ancestry checks, moved from the Probe so production code and the Probe share them. |
+| Platform.Windows | `Devices/EndpointIdentity` | PnP hardware ancestry checks and the VB-CABLE driver version, shared by production code and the Probe. |
+| Platform.Windows | `Devices/VirtualEndpointReader` | Reads form factor, driver version and mix format of virtual endpoints, and the applications that record from VB-CABLE. |
 
 The DSP runs on the capture thread before the FIFO, as in the existing capture diagnostics. The playback callback only copies from the FIFO. Neither callback allocates, logs, waits, or takes the lifecycle lock.
 
 ### Endpoint and format rules
 
-- Both endpoints are selected explicitly by opaque MMDevice ID. Friendly names are never used and no endpoint ID is hardcoded.
+- Both endpoints are addressed by opaque MMDevice ID. Friendly names are never used to identify a device and no endpoint ID is hardcoded.
 - The IDs must differ (case-insensitive), and both must be active render endpoints.
-- The capture endpoint must have the `ROOT\SmartQuietCinemaVirtualAudio` adapter in its PnP ancestry; unresolved ancestry is rejected.
-- The playback endpoint must not resolve to that adapter. Production allows any other render endpoint. The laboratory command additionally requires an HDA codec (`WindowsRoutePlaybackPolicy.RequireHdaCodec`).
+- The capture endpoint must belong to a supported [virtual audio device](#virtual-audio-devices); unresolved ancestry is rejected.
+- The playback endpoint must have HDA, USB or Bluetooth hardware in its PnP ancestry and no virtual adapter, which prevents a feedback route. The laboratory command additionally requires an HDA codec (`WindowsRoutePlaybackPolicy.RequireHdaCodec`).
 - The internal route format is 48 kHz stereo IEEE float32 with front left/right order. The virtual endpoint's shared mix format, the DSP, the FIFO, and the application playback stream all use it; another capture format is rejected, not converted.
-- The physical output can have another shared mix format. The application stream is still opened at 48 kHz stereo, and the Windows shared-mode audio engine converts it (`AUTOCONVERTPCM` with `SRC_DEFAULT_QUALITY`, requested by NAudio 3.3.0). The user does not change the device's sample rate. An output that refuses the stream ends the start with `AudioRoutePlaybackException`. Playback at other rates and channel counts has not been verified on real devices yet.
+- The physical output can have another shared mix format. The application stream is still opened at 48 kHz stereo, and the Windows shared-mode audio engine converts it (`AUTOCONVERTPCM` with `SRC_DEFAULT_QUALITY`, requested by NAudio 3.3.0). The user does not change the device's sample rate. An output that refuses the stream ends the start with `AudioRoutePlaybackException`. On December 29, 2026 the project owner confirmed playback through a 44100 Hz stereo Bluetooth output by listening. Other rates and multichannel outputs have not been verified on real devices yet.
 - The laboratory policy `RequireHdaCodec` still requires the output mix format to equal the route format, because its measurements compare recorded output frames with route frames.
 - The route itself never changes default roles, volumes, mute states or per-application routing. Only the MAUI processing toggle changes default outputs; see [automatic Windows routing](#automatic-windows-routing).
+
+### Virtual audio devices
+
+Applications play to a virtual device, and the route captures what they play through WASAPI loopback of its render endpoint. Two devices are supported. When both are present, the first one is used:
+
+| Priority | Device | Identification |
+| --- | --- | --- |
+| 1 | SmartQuietCinema virtual audio driver | Hardware ID `ROOT\SmartQuietCinemaVirtualAudio` |
+| 2 | Standard VB-Audio VB-CABLE, endpoint CABLE Input | Hardware ID `VBAudioVACWDM`, render endpoint, form factor `Speakers`, driver version 3.5.2.0 or later |
+
+- The form factor separates CABLE Input from CABLE In 16ch, which has the same hardware ID. The driver version is read from `DEVPKEY_Device_DriverVersion` of the adapter. An older or unreadable version is rejected.
+- The choice is made once per activation. A running route never moves to another device: if its device disappears, processing ends and the default outputs are restored.
+- Two usable endpoints of the preferred device are rejected as ambiguous. An ambiguous or unusable preferred device does not fall back to the other one, because the user would not notice it.
+- No endpoint of either device is offered as a physical output, also when it is not the one in use.
+- The virtual endpoint must have the route format (48 kHz stereo). Its driver settings are never changed. The application cannot read the VB-CABLE latency and does not check it.
+- CABLE Output is not opened by the application. It is only asked for its audio sessions.
+
+**Protection of other VB-CABLE users.** Everything played to CABLE Input can be recorded from CABLE Output by any application. Before an activation takes the routing ownership, starts a stream or changes a default output, the application looks for active recording sessions on CABLE Output. If there is one, processing stays off and the message names the process. If the check itself fails, processing stays off as well.
+
+Limitations of this protection:
+
+- VB-CABLE cannot be reserved. An application that starts to record from CABLE Output after the activation receives the system sound, and running recordings are not monitored.
+- Applications that open the driver through kernel streaming, for example some ASIO software, have no audio session and are not detected.
+- Opened but stopped recordings do not count. They can continue after the activation.
+- An application that already plays to CABLE Input is not treated as a conflict, because it cannot be told from an application that still uses the endpoint after an earlier activation. Its sound is processed and played on the selected output.
+- If CABLE Output is the default recording device, applications that use the default microphone record the system sound. The application does not change recording devices.
 
 ### Buffering
 
@@ -105,12 +133,12 @@ Limitations:
 
 ### Automatic Windows routing
 
-The processing toggle moves the Windows **Console** and **Multimedia** default outputs to the virtual endpoint and returns them afterwards. The Communications role is read for verification and never written; `RoutedRenderRole` has no value for it. Capture endpoints and the per-application volume mixer are not touched. Applications assigned to a fixed output there keep that output.
+The processing toggle moves the Windows **Console** and **Multimedia** default outputs to the virtual endpoint and returns them afterwards. The Communications role is read for verification and never written; `RoutedRenderRole` has no value for it. Capture endpoints and the per-application volume mixer are not touched. Applications assigned to a fixed output there keep that output and bypass processing.
 
 - **Activation:** take the routing ownership, start the route, read the original output of each role, store the recovery state, switch both roles, and verify all three roles through MMDevice. The toggle reports processing as active only after that. A failure at any step restores the changed roles and releases the route.
 - **Deactivation, route failure and closing the window:** restore each role to its own original output, verify it, then stop the route. A role is restored only while it still names the virtual endpoint. Any other output is treated as the user's choice and kept.
 - **Verification:** a successful HRESULT is not trusted. A requested change must become visible within one second, otherwise it counts as failed.
-- **Original output missing:** no replacement is guessed. The role stays on the virtual endpoint, the application says so, and the recovery state is kept. The next activation keeps the same original output. Restoration is tried again on the next deactivation, when the application closes, and at the next application start.
+- **Original output missing:** no replacement is guessed. The role stays on the virtual endpoint, the application says so, and the recovery state is kept. The next activation keeps the same original output, also when it uses the other virtual device. Restoration is tried again on the next deactivation, when the application closes, and at the next application start.
 - **Crash recovery:** `%LOCALAPPDATA%\SmartQuietCinema\Routing\routing-recovery.json` is written to a temporary file, flushed and renamed before the first role changes. It holds the original output and a pending flag per role, the virtual endpoint and the owning process. The next application start restores pending roles before it offers the toggle. An unusable file is renamed to `routing-recovery.invalid-<time>.json` and reported; no output is changed from it.
 - **Several instances:** the open handle of `routing-recovery.lock` is the ownership. A second instance cannot activate processing or run the recovery meanwhile. Windows closes the handle when the process ends, also after a crash.
 - **Manual fallback:** if Windows rejects the switch, processing stays off and the application names the alternative: select the virtual endpoint in the Windows sound settings, then turn processing on. Roles that already name the virtual endpoint need no change. They are not restored either, and the application says that sound stays silent after processing is turned off.
@@ -129,9 +157,71 @@ Limitations:
 - **First official PASS (December 27, 2026, BusyVcpu active, 3000 ms HDA warm-up).** No underflows, and no capture discontinuities in the steady window. This is one laboratory run under artificial CPU load; it does not establish repeatability, unloaded operation or production readiness. See [the result](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#route-validation-result-december-27-2026).
 - **MAUI application manually accepted (December 28, 2026).** The project owner accepted real-time processing in the VMware guest by subjective listening, once with BusyVcpu and once without it. This is not an instrumented transport result: the recorded transport failures without BusyVcpu remain valid and unresolved. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#maui-application-manual-acceptance-december-28-2026).
 - **Automatic Windows routing manually accepted (December 28, 2026).** In the VMware guest without BusyVcpu, the application switched and restored the Console and Multimedia outputs, recovered them after a forced termination, and kept a second instance from taking over; Communications stayed unchanged. Different original outputs, a disconnected original output, user changes while processing is active, rejected switches and damaged recovery files are covered only by deterministic tests with simulated outputs. Shutdown duration was not measured. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#automatic-windows-routing-manual-acceptance-december-28-2026).
-- **Not yet validated:** device removal under controlled conditions, long-run drift, end-to-end latency, playback at 44.1 kHz or above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
-- **Correction intensity manually accepted (December 29, 2026).** Automated tests cover it with synthetic signals at 48 kHz stereo. The project owner accepted the unchanged DSP parameters for the current prototype in the VMware guest without BusyVcpu, by subjective listening to the test clip and to the short film Sintel. This does not measure audio quality or latency. Intermittent crackling occurred in the guest, also in Windows test sounds with the application closed; its cause is unconfirmed. Acceptance on a physical computer is pending. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#correction-intensity-manual-acceptance-december-29-2026).
+- **VB-CABLE support manually accepted (December 29, 2026).** The project owner accepted the application with VB-CABLE on the physical computer by subjective listening, including the default output switching, its restoration and the recovery after a forced termination. Device selection, rejections and the check for recording applications are covered by automated tests with simulated devices. See [the acceptance record](#application-acceptance-on-the-physical-host-december-29-2026) and [the transport measurements](#vb-cable-transport-validation).
+- **Not yet validated:** device removal under controlled conditions, long-run drift, end-to-end latency, playback above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
+- **Correction intensity manually accepted (December 29, 2026).** Automated tests cover it with synthetic signals at 48 kHz stereo. The project owner accepted the unchanged DSP parameters for the current prototype in the VMware guest without BusyVcpu, by subjective listening to the test clip and to the short film Sintel. This does not measure audio quality or latency. Intermittent crackling occurred in the guest, also in Windows test sounds with the application closed; its cause is unconfirmed. On the same day the owner also accepted the live adjustment on the physical computer; see [the acceptance record](#application-acceptance-on-the-physical-host-december-29-2026). For the guest, see [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#correction-intensity-manual-acceptance-december-29-2026).
 - **Not implemented:** hot-plug monitoring, automatic reconnection, and background output warm-up.
+
+### VB-CABLE transport validation
+
+All runs took place on December 29, 2026 with the official Pack46 and driver 3.5.2.0. They recorded a known sample sequence through WASAPI loopback of CABLE Input. They did not include the application, its DSP or its playback stream, so they are not measurements of the end-to-end latency. The limit of 100 ms applies to the 95th percentile of the transport delay in a 600-second recording.
+
+| Environment | Setting | Audio integrity | Transport delay | Result |
+| --- | --- | --- | --- | --- |
+| VMware guest | Default | 4 of 5 native recordings contain inserted silence and skipped audio, without any WASAPI error flag | Not decisive | **FAIL** |
+| Physical host | Current and Max Latency 7168 (default) | Exact in all 8 short recordings and in the 600-second recording | Median 128.02 ms, P95 129.29 ms, maximum 143.59 ms | **FAIL**, delay only |
+| Physical host | Current Latency 3072, Max Latency 7168 | Exact in all 8 short recordings and in the 600-second recording: no missing, repeated or corrupted audio and no inserted silence | Median 80.07 ms, P95 81.32 ms, maximum 83.41 ms | **PASS** |
+| Physical host after a Windows restart | The same, saved with the elevated official Control Panel | Exact in all 8 short recordings | Medians of the recordings 80.35 to 93.81 ms | **PASS**; the 600-second recording was not repeated |
+
+- The VMware failure stays valid. The physical results do not replace it, and the short marker recordings that passed in the guest do not prove continuity.
+- 3072 samples is a validated setting of this one computer, not a general requirement or recommendation. Other computers, drivers and loads are untested.
+- The setup changed five of the six default roles on the host, which were restored.
+- The evidence is stored outside the repository: `F:\SQC\vbcable-host-v1-20261229`, `F:\SQC\vbcable-latency-3072-20261229` and `F:\SQC\vbcable-persistence-20261229` for the host, `F:\VM\Shared\sqc-vbcable-v1-20261229` for the guest.
+
+### Application acceptance on the physical host (December 29, 2026)
+
+The project owner accepted the application with VB-CABLE on a physical computer. The acceptance is subjective listening. It contains no measurement of audio quality, transport or latency.
+
+| Item | Value |
+| --- | --- |
+| Computer | Physical laptop, Windows 11 Pro x64 |
+| Application | Deployment package v5, started without administrator rights |
+| Virtual device | VB-CABLE Pack46, driver 3.5.2.0, Current Latency 3072, Max Latency 7168 |
+| Route format | 48000 Hz stereo float32 |
+| Physical output | MIDDLETON, a Bluetooth speaker, 44100 Hz stereo |
+| Communications output and all capture roles | Logitech G432 headset and its microphone |
+| Artificial load | None (no BusyVcpu) |
+
+**Confirmed by the owner through listening and observation:**
+
+- The application started and detected VB-CABLE.
+- Processed audio played in real time through MIDDLETON. Windows converted the 48000 Hz stream to the 44100 Hz output.
+- The correction intensity changed live from 0 to 100 percent, without audible interruptions while the slider moved.
+- The volume keys of the laptop and the volume buttons of the speaker worked.
+- Quiet dialogue and loud scenes were comfortable, both in the test clip and in the horror film Insidious. The owner noticed no problem with audio and video synchronization.
+- A forced termination interrupted the playback. After the next application start, the sound returned to MIDDLETON without any action by the owner.
+
+**Recorded by the `Check-Roles.ps1` script of the package:**
+
+- The script reads all six default roles and changes nothing. In three checks for active processing, Console and Multimedia named CABLE Input; Communications and all three capture roles were unchanged.
+- In all four checks after the end of processing, all six roles named their original endpoints. The script does not record whether a deactivation, a closed window or a recovery preceded a check; the owner confirmed the restoration for each of these cases.
+- The recovery is also visible in the times: the roles still named CABLE Input at 18:37:20, the application was started again at 18:37:57, and all six roles were restored in the check at 18:38:07.
+- A fourth check for active processing failed at 18:37:09, because Console and Multimedia still named MIDDLETON. The same check passed 11 seconds later. All six roles were at their original values at that time, which fits a check before the activation, but the evidence does not record the state of the application.
+- The recorded shared mix format of MIDDLETON was 44100 Hz with 2 channels.
+
+**Limitations of this acceptance:**
+
+- Playback through the built-in Realtek speakers was skipped by an explicit decision of the owner, because these speakers already had a hardware fault.
+- Multichannel playback by the application remains unverified.
+- The end-to-end latency of the application has not been measured objectively.
+- Signature acceptance of the VB-CABLE driver under Secure Boot was verified in the VMware guest only. Secure Boot was off on the physical host when the driver was installed.
+- Compatibility with Memory Integrity remains unverified. It was also off at that time.
+- The earlier VMware transport failures remain valid.
+- A current latency of 3072 samples is validated for this laptop only.
+
+**Incident during the acceptance:** Windows Media Player had an explicit per-application output assignment to MIDDLETON in Windows, so its playback bypassed the processing. Setting the assignment back to Default resolved it. The application neither detects nor changes such assignments.
+
+The evidence is stored outside the repository in `F:\SQC\sqc-maui-v5-20261229\evidence`.
 
 ### Opt-in route telemetry
 

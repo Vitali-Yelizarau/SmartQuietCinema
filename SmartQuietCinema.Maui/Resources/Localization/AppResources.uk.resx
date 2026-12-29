@@ -166,10 +166,10 @@
     <value>Виберіть фізичний пристрій виведення (HDA, USB або Bluetooth).</value>
   </data>
   <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
-    <value>Знайдено кілька віртуальних пристроїв SmartQuietCinema. Для обробки звуку потрібен рівно один.</value>
+    <value>Знайдено кілька віртуальних аудіопристроїв одного типу. Для обробки звуку потрібен рівно один.</value>
   </data>
   <data name="ProcessingNoVirtualDevice" xml:space="preserve">
-    <value>Віртуальний аудіопристрій SmartQuietCinema не знайдено. Обробка звуку недоступна.</value>
+    <value>Відповідний віртуальний аудіопристрій не знайдено. Для обробки звуку потрібен віртуальний пристрій SmartQuietCinema або VB-CABLE. Його має бути ввімкнено у Windows.</value>
   </data>
   <data name="ProcessingOff" xml:space="preserve">
     <value>Обробку звуку вимкнено</value>
@@ -181,7 +181,7 @@
     <value>Збережені налаштування виведення Windows пошкоджено, тому відновити їх автоматично неможливо. Перевірте в параметрах звуку Windows (mmsys.cpl), чи вибрано ваш пристрій виведення. Подробиці: {0}</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Обробку звуку вимкнено, але Windows досі виводить звук на беззвучний віртуальний пристрій SmartQuietCinema. Виберіть свій пристрій виведення в параметрах звуку Windows (mmsys.cpl). Подробиці: {0}</value>
+    <value>Обробку звуку вимкнено, але Windows досі виводить звук на беззвучний віртуальний аудіопристрій (SmartQuietCinema або CABLE Input). Виберіть свій пристрій виведення в параметрах звуку Windows (mmsys.cpl). Подробиці: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Обробку звуку зупинено через помилку: {0}</value>
@@ -205,10 +205,19 @@
     <value>Зупинення обробки звуку...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Не вдалося автоматично перемкнути Windows на віртуальний пристрій SmartQuietCinema, тому обробку звуку не ввімкнено. Можна вибрати цей пристрій вручну в параметрах звуку Windows (mmsys.cpl) і знову ввімкнути обробку, а після її вимкнення повернути свій пристрій виведення. Подробиці: {0}</value>
+    <value>Не вдалося автоматично перемкнути Windows на віртуальний аудіопристрій (SmartQuietCinema або CABLE Input), тому обробку звуку не ввімкнено. Можна вибрати цей пристрій вручну в параметрах звуку Windows (mmsys.cpl) і знову ввімкнути обробку, а після її вимкнення повернути свій пристрій виведення. Подробиці: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
+    <value>Віртуальний аудіопристрій використовує непідтримуваний формат. Виберіть для нього 2 канали й 48000 Гц у параметрах звуку Windows (mmsys.cpl). Подробиці: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
+    <value>Інша програма записує звук із VB-CABLE (CABLE Output) і отримала б увесь звук Windows, тому обробку звуку не ввімкнено. Зупиніть запис у цій програмі й повторіть спробу. Подробиці: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
+    <value>Установлений драйвер VB-CABLE не підтримується. Установіть актуальну версію із сайту VB-Audio. Подробиці: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Обробку звуку вимкнено. Віртуальний пристрій SmartQuietCinema було вибрано у Windows ще до ввімкнення обробки, тому звуку зараз немає. Виберіть свій пристрій виведення в параметрах звуку Windows (mmsys.cpl).</value>
+    <value>Обробку звуку вимкнено. Віртуальний аудіопристрій (SmartQuietCinema або CABLE Input) було вибрано у Windows ще до ввімкнення обробки, тому звуку зараз немає. Виберіть свій пристрій виведення в параметрах звуку Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Виберіть аудіопристрій</value>

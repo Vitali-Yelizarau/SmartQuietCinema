@@ -19,11 +19,20 @@ namespace SmartQuietCinema.Core.Routing
     /// <summary>Why processing is off or what the user must know after it ended, in a form the UI can localize.</summary>
     public enum AudioProcessingFailure
     {
-        /// <summary>No active endpoint has the SmartQuietCinema virtual adapter in its hardware ancestry.</summary>
+        /// <summary>No active endpoint belongs to a supported virtual audio device.</summary>
         VirtualEndpointMissing,
 
-        /// <summary>Several endpoints match the virtual adapter, so the capture source is ambiguous.</summary>
+        /// <summary>Several endpoints match the preferred virtual device, so the capture source is ambiguous.</summary>
         MultipleVirtualEndpoints,
+
+        /// <summary>The virtual device was found, but its driver is too old or its version is unknown.</summary>
+        VirtualEndpointUnsupported,
+
+        /// <summary>The shared mix format of the virtual endpoint is not the internal route format.</summary>
+        VirtualFormatUnsupported,
+
+        /// <summary>Another application records from the virtual device and would receive the sound of the whole computer.</summary>
+        VirtualEndpointInUse,
 
         /// <summary>The selected output is missing, inactive, or not verified physical hardware.</summary>
         InvalidOutput,

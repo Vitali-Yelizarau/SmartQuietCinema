@@ -143,8 +143,9 @@ namespace SmartQuietCinema.Core.Routing
         }
 
         /// <summary>
-        /// Decides what to restore for one role. A role that an earlier, unresolved activation left on the virtual endpoint keeps its
-        /// original endpoint; otherwise the virtual endpoint would be recorded as the user's choice.
+        /// Decides what to restore for one role. A role that an earlier, unresolved activation left on its virtual endpoint keeps its
+        /// original endpoint; otherwise that virtual endpoint would be recorded as the user's choice. This also applies when the new
+        /// activation uses another virtual device.
         /// </summary>
         /// <param name="role">The role to record.</param>
         /// <param name="current">The current default outputs.</param>
@@ -153,9 +154,9 @@ namespace SmartQuietCinema.Core.Routing
         private RoutingRecoveryRole RecordOriginal(RoutedRenderRole role, DefaultRenderEndpoints current, string virtualEndpointId)
         {
             string currentId = current[role] ?? throw new InvalidOperationException($"Windows has no default {role} output to restore later.");
-            if (!AudioEndpointSnapshot.IsSameEndpoint(currentId, virtualEndpointId)) return new(currentId, RestorePending: true);
-            bool isUnresolved = _state is not null && _state[role].RestorePending && AudioEndpointSnapshot.IsSameEndpoint(_state.VirtualEndpointId, virtualEndpointId);
-            return isUnresolved ? _state![role] : new(currentId, RestorePending: false);
+            bool isUnresolved = _state is not null && _state[role].RestorePending && AudioEndpointSnapshot.IsSameEndpoint(currentId, _state.VirtualEndpointId);
+            string originalId = isUnresolved ? _state![role].OriginalEndpointId : currentId;
+            return new(originalId, RestorePending: !AudioEndpointSnapshot.IsSameEndpoint(originalId, virtualEndpointId));
         }
 
         /// <summary>Restores one role if it still names the virtual endpoint, and confirms that it no longer does.</summary>

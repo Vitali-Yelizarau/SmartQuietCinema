@@ -166,10 +166,10 @@
     <value>Выберыце фізічную прыладу вываду (HDA, USB або Bluetooth).</value>
   </data>
   <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
-    <value>Знойдзена некалькі віртуальных прылад SmartQuietCinema. Для апрацоўкі гуку патрэбна роўна адна.</value>
+    <value>Знойдзена некалькі віртуальных аўдыяпрылад аднаго тыпу. Для апрацоўкі гуку патрэбна роўна адна.</value>
   </data>
   <data name="ProcessingNoVirtualDevice" xml:space="preserve">
-    <value>Віртуальная аўдыяпрылада SmartQuietCinema не знойдзена. Апрацоўка гуку недаступная.</value>
+    <value>Прыдатная віртуальная аўдыяпрылада не знойдзена. Для апрацоўкі гуку патрэбна віртуальная прылада SmartQuietCinema або VB-CABLE. Яна павінна быць уключана ў Windows.</value>
   </data>
   <data name="ProcessingOff" xml:space="preserve">
     <value>Апрацоўка гуку выключана</value>
@@ -181,7 +181,7 @@
     <value>Захаваныя налады вываду Windows пашкоджаныя, таму аднавіць іх аўтаматычна нельга. Праверце ў параметрах гуку Windows (mmsys.cpl), ці выбрана ваша прылада вываду. Падрабязнасці: {0}</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Апрацоўка гуку выключана, але Windows усё яшчэ выводзіць гук на бязгучную віртуальную прыладу SmartQuietCinema. Выберыце сваю прыладу вываду ў параметрах гуку Windows (mmsys.cpl). Падрабязнасці: {0}</value>
+    <value>Апрацоўка гуку выключана, але Windows усё яшчэ выводзіць гук на бязгучную віртуальную аўдыяпрыладу (SmartQuietCinema або CABLE Input). Выберыце сваю прыладу вываду ў параметрах гуку Windows (mmsys.cpl). Падрабязнасці: {0}</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Апрацоўка гуку спынена з-за памылкі: {0}</value>
@@ -205,10 +205,19 @@
     <value>Спыненне апрацоўкі гуку...</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Не атрымалася аўтаматычна пераключыць Windows на віртуальную прыладу SmartQuietCinema, таму апрацоўка гуку не ўключана. Можна выбраць гэтую прыладу ўручную ў параметрах гуку Windows (mmsys.cpl) і зноў уключыць апрацоўку, а пасля яе выключэння вярнуць сваю прыладу вываду. Падрабязнасці: {0}</value>
+    <value>Не атрымалася аўтаматычна пераключыць Windows на віртуальную аўдыяпрыладу (SmartQuietCinema або CABLE Input), таму апрацоўка гуку не ўключана. Можна выбраць гэтую прыладу ўручную ў параметрах гуку Windows (mmsys.cpl) і зноў уключыць апрацоўку, а пасля яе выключэння вярнуць сваю прыладу вываду. Падрабязнасці: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
+    <value>Віртуальная аўдыяпрылада выкарыстоўвае фармат, які не падтрымліваецца. Выберыце для яе 2 каналы і 48000 Гц у параметрах гуку Windows (mmsys.cpl). Падрабязнасці: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
+    <value>Іншая праграма запісвае гук з VB-CABLE (CABLE Output) і атрымала б увесь гук Windows, таму апрацоўка гуку не ўключана. Спыніце запіс у гэтай праграме і паўтарыце спробу. Падрабязнасці: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
+    <value>Усталяваны драйвер VB-CABLE не падтрымліваецца. Усталюйце актуальную версію з сайта VB-Audio. Падрабязнасці: {0}</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Апрацоўка гуку выключана. Віртуальная прылада SmartQuietCinema была выбрана ў Windows яшчэ да ўключэння апрацоўкі, таму гуку зараз няма. Выберыце сваю прыладу вываду ў параметрах гуку Windows (mmsys.cpl).</value>
+    <value>Апрацоўка гуку выключана. Віртуальная аўдыяпрылада (SmartQuietCinema або CABLE Input) была выбрана ў Windows яшчэ да ўключэння апрацоўкі, таму гуку зараз няма. Выберыце сваю прыладу вываду ў параметрах гуку Windows (mmsys.cpl).</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Выберыце аўдыяпрыладу</value>

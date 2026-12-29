@@ -205,7 +205,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Several SmartQuietCinema virtual devices were found. Audio processing needs exactly one.
+        ///   Looks up a localized string similar to Several virtual audio devices of the same type were found. Audio processing needs exactly one..
         /// </summary>
         public static string ProcessingMultipleVirtualDevices {
             get {
@@ -214,7 +214,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The SmartQuietCinema virtual audio device was not found. Audio processing is unavailable.
+        ///   Looks up a localized string similar to No supported virtual audio device was found. Audio processing needs the SmartQuietCinema virtual device or VB-CABLE. The device must be enabled in Windows..
         /// </summary>
         public static string ProcessingNoVirtualDevice {
             get {
@@ -250,7 +250,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Audio processing is off, but Windows still plays to the silent SmartQuietCinema virtual device. Select your output device in Windows sound settings (mmsys.cpl). Details: {0}.
+        ///   Looks up a localized string similar to Audio processing is off, but Windows still plays to the silent virtual audio device (SmartQuietCinema or CABLE Input). Select your output device in Windows sound settings (mmsys.cpl). Details: {0}.
         /// </summary>
         public static string ProcessingRestoreError {
             get {
@@ -322,7 +322,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Windows could not be switched to the SmartQuietCinema virtual device automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl) and turn processing on again. After you turn processing off, select your own [rest of string was truncated]&quot;;.
+        ///   Looks up a localized string similar to Windows could not be switched to the virtual audio device (SmartQuietCinema or CABLE Input) automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl) and turn processing on again. After you turn processi [rest of string was truncated]&quot;;.
         /// </summary>
         public static string ProcessingSwitchError {
             get {
@@ -331,7 +331,34 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Audio processing is off. The SmartQuietCinema virtual device was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings (mmsys.cpl)..
+        ///   Looks up a localized string similar to The virtual audio device uses an unsupported format. Select 2 channels and 48000 Hz for it in Windows sound settings (mmsys.cpl). Details: {0}.
+        /// </summary>
+        public static string ProcessingVirtualDeviceFormat {
+            get {
+                return ResourceManager.GetString("ProcessingVirtualDeviceFormat", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another application is recording from VB-CABLE (CABLE Output) and would receive all sound played by Windows, so audio processing stays off. Stop the recording in that application and try again. Details: {0}.
+        /// </summary>
+        public static string ProcessingVirtualDeviceInUse {
+            get {
+                return ResourceManager.GetString("ProcessingVirtualDeviceInUse", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The installed VB-CABLE driver is not supported. Install the current version from the VB-Audio website. Details: {0}.
+        /// </summary>
+        public static string ProcessingVirtualDeviceUnsupported {
+            get {
+                return ResourceManager.GetString("ProcessingVirtualDeviceUnsupported", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is off. The virtual audio device (SmartQuietCinema or CABLE Input) was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings (mmsys.cpl)..
         /// </summary>
         public static string ProcessingVirtualStillDefault {
             get {

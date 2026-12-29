@@ -90,6 +90,23 @@ public sealed partial class LocalizationResourceTests
     }
 
     /// <summary>
+    /// Every message about the virtual device must name all supported devices in every language. Prevents telling a VB-CABLE user to look for
+    /// the SmartQuietCinema device in the Windows settings.
+    /// </summary>
+    /// <param name="culture">The checked language.</param>
+    [Theory]
+    [MemberData(nameof(Cultures))]
+    public void VirtualDeviceMessagesNameEverySupportedDevice(string culture)
+    {
+        Dictionary<string, string> strings = new(Load(culture));
+
+        Assert.All([nameof(AppResources.ProcessingRestoreError), nameof(AppResources.ProcessingSwitchError), nameof(AppResources.ProcessingVirtualStillDefault)], key => Assert.Matches(@"\(SmartQuietCinema \S+ CABLE Input\)", strings[key]));
+        Assert.All(["SmartQuietCinema", "VB-CABLE"], device => Assert.Contains(device, strings[nameof(AppResources.ProcessingNoVirtualDevice)]));
+        Assert.DoesNotContain("SmartQuietCinema", strings[nameof(AppResources.ProcessingMultipleVirtualDevices)]);
+        Assert.Contains("CABLE Output", strings[nameof(AppResources.ProcessingVirtualDeviceInUse)]);
+    }
+
+    /// <summary>
     /// The Belarusian Latin file must not contain Cyrillic letters, and the Cyrillic file must not repeat a Latin text except the
     /// application name. Prevents mixing the two variants, which look alike in several letters.
     /// </summary>

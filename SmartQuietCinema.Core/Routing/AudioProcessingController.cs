@@ -4,7 +4,7 @@ using SmartQuietCinema.Core.Models;
 namespace SmartQuietCinema.Core.Routing
 {
     /// <summary>
-    /// Turns the processing toggle into routing sessions: discovers the virtual endpoint, creates one <see cref="AudioRouteSession"/>
+    /// Turns the processing toggle into routing sessions: discovers the endpoints, creates one <see cref="AudioRouteSession"/>
     /// per activation, moves the default outputs to the virtual endpoint, and undoes both on stop, failure, or shutdown.
     /// </summary>
     /// <remarks>
@@ -20,6 +20,10 @@ namespace SmartQuietCinema.Core.Routing
     /// <para>
     /// The default outputs name the virtual endpoint only while a started session processes it: they change after the session started and
     /// are restored before it stops. The order matters, because the virtual endpoint is silent without a session.
+    /// </para>
+    /// <para>
+    /// The virtual endpoint is chosen once per activation. A device that appears later is considered by the next activation, and a device
+    /// that disappears ends the route instead of moving it to another one.
     /// </para>
     /// </remarks>
     /// <param name="endpointProvider">Supplies the active endpoints; queried again for every activation.</param>
@@ -147,7 +151,7 @@ namespace SmartQuietCinema.Core.Routing
                 AudioProcessingFailure? problem = endpoints.VirtualEndpointProblem ?? (output is null ? AudioProcessingFailure.InvalidOutput : null);
                 if (problem is not null)
                 {
-                    Publish(new(AudioProcessingState.Off, problem));
+                    Publish(new(AudioProcessingState.Off, problem, endpoints.VirtualEndpointError));
                     return;
                 }
 

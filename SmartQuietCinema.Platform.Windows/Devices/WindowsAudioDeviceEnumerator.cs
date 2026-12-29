@@ -14,7 +14,7 @@ namespace SmartQuietCinema.Platform.Windows.Devices
     {
         /// <summary>
         /// Retrieves all currently active render endpoints, recognizing the
-        /// SmartQuietCinema virtual endpoint by its adapter hardware ID.
+        /// SmartQuietCinema virtual device and VB-CABLE by their hardware IDs.
         /// </summary>
         /// <returns>
         /// The virtual endpoint IDs, the other output devices, and the current
@@ -24,6 +24,8 @@ namespace SmartQuietCinema.Platform.Windows.Devices
         /// Only active playback endpoints are included.
         /// Disabled, disconnected, and inactive devices
         /// are excluded. No audio stream is initialized.
+        /// No endpoint of a virtual device is listed as an output,
+        /// also when the other virtual device is used.
         ///
         /// Native audio resources are released after
         /// the device information has been retrieved.
@@ -34,14 +36,14 @@ namespace SmartQuietCinema.Platform.Windows.Devices
 
             using var endpoints = enumerator.EnumerateAudioEndPoints(DataFlow.Render, DeviceState.Active);
 
-            var virtualEndpointIds = new List<string>();
+            var virtualEndpoints = new List<VirtualAudioEndpoint>();
             var devices = new List<AudioOutputDevice>(endpoints.Count);
 
             for (int i = 0; i < endpoints.Count; i++)
             {
                 using var device = endpoints[i];
 
-                if (EndpointIdentity.IsExpected(device.ID, out _)) virtualEndpointIds.Add(device.ID);
+                if (VirtualEndpointReader.TryRead(device, out VirtualAudioEndpoint? virtualEndpoint, out _)) virtualEndpoints.Add(virtualEndpoint);
                 else devices.Add(new AudioOutputDevice(device.ID, device.FriendlyName, IsRouteTarget(device)));
             }
 
@@ -52,7 +54,7 @@ namespace SmartQuietCinema.Platform.Windows.Devices
                 using (defaultDevice) defaultOutputId = defaultDevice?.ID;
             }
 
-            return new AudioEndpointSnapshot(virtualEndpointIds, devices, defaultOutputId);
+            return VirtualEndpointSelector.CreateSnapshot(virtualEndpoints, devices, defaultOutputId, VirtualEndpointReader.FindRecordingApplications);
         }
 
         /// <summary>
