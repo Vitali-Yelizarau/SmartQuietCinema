@@ -133,7 +133,7 @@ Limitations:
 
 ### Automatic Windows routing
 
-The processing toggle moves the Windows **Console** and **Multimedia** default outputs to the virtual endpoint and returns them afterwards. The Communications role is read for verification and never written; `RoutedRenderRole` has no value for it. Capture endpoints and the per-application volume mixer are not touched. Applications assigned to a fixed output there keep that output and bypass processing.
+The processing toggle moves the Windows **Console** and **Multimedia** default outputs to the virtual endpoint and returns them afterwards. The Communications role is read for verification and never written; `RoutedRenderRole` has no value for it. Capture endpoints and the per-application volume mixer are not touched. Applications assigned to a fixed output there keep that output and bypass processing. A possible solution is recorded as [a future requirement](APPLICATION-ROUTING-REQUIREMENTS.md) and is not implemented.
 
 - **Activation:** take the routing ownership, start the route, read the original output of each role, store the recovery state, switch both roles, and verify all three roles through MMDevice. The toggle reports processing as active only after that. A failure at any step restores the changed roles and releases the route.
 - **Deactivation, route failure and closing the window:** restore each role to its own original output, verify it, then stop the route. A role is restored only while it still names the virtual endpoint. Any other output is treated as the user's choice and kept.
@@ -175,7 +175,7 @@ All runs took place on December 29, 2026 with the official Pack46 and driver 3.5
 
 - The VMware failure stays valid. The physical results do not replace it, and the short marker recordings that passed in the guest do not prove continuity.
 - 3072 samples is a validated setting of this one computer, not a general requirement or recommendation. Other computers, drivers and loads are untested.
-- The setup changed five of the six default roles on the host, which were restored.
+- The setup changed five of the six default roles on the host, which were restored. See [the installer requirements](INSTALLER-REQUIREMENTS.md#default-audio-devices-during-installation).
 - The evidence is stored outside the repository: `F:\SQC\vbcable-host-v1-20261229`, `F:\SQC\vbcable-latency-3072-20261229` and `F:\SQC\vbcable-persistence-20261229` for the host, `F:\VM\Shared\sqc-vbcable-v1-20261229` for the guest.
 
 ### Application acceptance on the physical host (December 29, 2026)
