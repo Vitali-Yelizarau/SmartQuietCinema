@@ -174,6 +174,12 @@ These rules are mandatory for every localization change, including newly support
 - Do not replace a correct translation only because another valid synonym exists. Choose between Ukrainian variants such as "уже" and "вже" by euphony and context, not by global replacement.
 - A number in a placeholder can take any value. In languages with several plural forms, phrase the text so that no word has to agree with the number, for example "Отримано байтів: {0:N0}".
 
+### German
+
+- German (culture `de`, caption DE) uses Standard German for Germany and the formal address "Sie". The informal address is not allowed.
+- Keep the established terms: Audioausgabegerät (heading) and Ausgabegerät (messages), Audioverarbeitung, Korrekturstärke, Aufnahme (capture), Tonausgabe, Windows-Soundeinstellungen, Standbymodus (sleep), angehalten (suspended), aktiviert and deaktiviert, Anwendung.
+- Use German quotation marks („…“).
+
 ### Belarusian
 
 - Belarusian Cyrillic (`be`) and Belarusian Latin (`be-Latn`) are separate localization variants. Update and check both.
@@ -199,12 +205,53 @@ These rules are mandatory for every localization change, including newly support
 - Change only files relevant to the task. Add or update regression tests when changing behavior.
 - Run appropriate tests when permitted and technically feasible. Distinguish a successful build, passing unit tests, and actual sound-quality validation. Report what was verified.
 - Show the final diff and explain the changes. If these rules conflict with the source code, report the conflict. Never make corrections silently.
-- Do not create Git commits without explicit permission. Never delete or overwrite the user's existing changes without agreement.
+- Work in a dedicated branch as described in Git Workflow. Do not create Git commits without explicit permission. Never delete or overwrite the user's existing changes without agreement.
 - Do not install packages, perform large-scale refactoring, or change the architecture without permission.
+
+## Git Workflow
+
+This workflow is permanent. It applies to every task from #014.2.5 on and to every coding agent, unless the project owner explicitly changes it.
+
+### Branches
+
+- `master` represents the stable version of the application that the project owner accepted manually. Never implement anything directly on `master`.
+- Every implementation task uses its own branch, created from the accepted `master` before the first change:
+  - `feature/<task-number>-<short-description>` for new functions, for example `feature/014.2.5-main-ui-cleanup`;
+  - `fix/<task-number>-<short-description>` for corrections;
+  - `refactor/<task-number>-<short-description>` for restructuring without a change in behavior;
+  - `docs/<task-number>-<short-description>` for documentation.
+- Write the description in lowercase English with words separated by hyphens. Do not introduce a `develop` branch at this stage.
+
+### Implementation
+
+1. Verify the repository state and the intended baseline commit.
+2. Create the branch. Carry existing changes of the task over without discarding, overwriting or reverting anything.
+3. Make all changes of the task in this branch, then build and run the automated tests.
+4. Prepare the manual acceptance package from this branch, and wait for the explicit acceptance by the project owner. A successful automated test run is not a manual acceptance.
+5. Resolve defects found by the acceptance in the same branch.
+6. Update the documentation, and create the final logical commit when the project owner authorizes it.
+
+### Integration
+
+Integrate a branch only after an explicit authorization by the project owner. Never merge into `master` automatically.
+
+1. Verify that all intended changes are committed and that unrelated changes are excluded.
+2. Switch to `master`, and verify that the expected baseline has not diverged.
+3. Merge with `git merge --no-ff` and a meaningful English merge commit message.
+4. Verify the resulting repository state, and perform an appropriate verification after the merge.
+5. Delete the local branch only after the successful integration and an explicit authorization.
+
+### Restrictions
+
+- Never push without an explicit authorization by the project owner, and never force-push.
+- Never rewrite accepted history, and never rebase published commits automatically.
+- Never discard unrelated changes in the working tree, and never use destructive Git operations to simplify the creation or integration of a branch.
+- Never delete an unmerged branch automatically.
+- Never use `git add -A` while unrelated changes exist. Stage the files of the task by name.
 
 ## Current Project Stage
 
-- The latest complete `SmartQuietCinema.Tests` run on December 31, 2026 passed all 864 tests, including the correction intensity, the VB-CABLE support, the single application instance, the lost output device, the deferred restoration, the dialog before closing, and the simulated sleep and resume.
+- The latest complete `SmartQuietCinema.Tests` run on December 31, 2026 passed all 1009 tests, including the seven interface languages, the window sizing, the diagnostic mode, the correction intensity, the VB-CABLE support, the single application instance, the lost output device, the deferred restoration, the dialog before closing, and the simulated sleep and resume.
 - `LookaheadTransientController` implements transient hold, adaptive recovery, and lookahead-assisted quiet gain. The Windows capture path and Offline Audio Test Bench use the original frames to guide quiet gain.
 - The processed signal is used for diagnostics, A/B recording, and offline comparisons. A user-mode routing session (virtual endpoint loopback, existing DSP, bounded FIFO, separate WASAPI playback endpoint) is implemented in Core and Platform.Windows and covered by deterministic tests; its first VMware guest run on December 9, 2026 failed acceptance with BusyVcpu active (underflows and capture discontinuities in the steady window, while the HDA output carried the processed stimulus). On December 27, 2026 it achieved its first official PASS with BusyVcpu active and a 3000 ms HDA render warm-up; repeatability, operation without artificial load and production readiness are not established. It has no clock-drift compensation. The route is internally 48 kHz stereo float32; the Windows shared-mode engine converts the application stream to the physical output's mix format, which the project owner confirmed by listening for one 44.1 kHz stereo Bluetooth output; other rates and multichannel outputs have not been verified on real devices. The MAUI processing toggle controls it through `AudioProcessingController`, which also moves the Windows Console and Multimedia default outputs to the virtual endpoint and restores them on stop, failure, shutdown and the next start after a crash. The switch uses the undocumented `IPolicyConfig`, isolated in Platform.Windows; it is covered by simulated tests, and the project owner manually accepted it in the VMware guest on December 28, 2026 (application package v3, driver v7.1, without BusyVcpu). On the same day the owner had already accepted the previous application package at 48 kHz stereo, with and without BusyVcpu. Both acceptances are subjective listening, not instrumented transport validation: the recorded transport failures without BusyVcpu remain valid and unresolved.
 - The correction intensity slider controls the DSP of the running route through `CorrectionIntensity` (0 to 100 percent). 50 percent is the accepted processing and must stay bit-identical to the hashes in `CorrectionIntensityBaselineTests`; never regenerate those hashes from a later implementation. The project owner accepted the DSP parameters unchanged for the current prototype on December 29, 2026 by subjective listening in the VMware guest (application package v4, driver v7.1, without BusyVcpu). On the same day the owner also accepted the live adjustment on the physical computer (application package v5, VB-CABLE). Neither is an objective measurement of audio quality or latency.
@@ -212,4 +259,5 @@ These rules are mandatory for every localization change, including newly support
 - The Windows application allows one operating instance per Windows session, regardless of folder and version; a second start activates the existing window. A named mutex decides and two named events coordinate activation and shutdown; `AppInstance` of the Windows App SDK was abandoned because it could end the running application. `README.md` (section Single application instance) describes the protocol, whose object names must not change, and its limits. Task #014.2.1 is complete: after automated tests and experiments with separate test processes, the project owner manually accepted application package v7 on the physical computer on December 31, 2026 (VB-CABLE, MIDDLETON), including starts during active processing and the recovery after a forced termination. A start as administrator beside a normal one, several Windows sessions and several Windows users remain unverified. Application packages v5 and v6 do not take part in the protocol.
 - When the selected output device disappears during active processing, the application suspends processing, keeps the default outputs on the silent virtual endpoint, and reconnects the same device for 30 seconds; it never continues on another device by itself. If processing is off while an original output is missing, the default outputs return when that device is available again (deferred restoration), without starting processing. Closing the application in that situation shows a dialog, and only a decision of the user in it closes the application, never a returning device; no service, helper process or automatic substitute device may be added. `README.md` (sections Lost output device, Deferred restoration, Closing the application, Error messages) describes the rules and the limits. The manual acceptance of application package v8 on December 31, 2026 confirmed the reconnection with a real Bluetooth speaker, but failed for the restoration after the device returned. On the same day the owner accepted the corrected application package v9 for the primary scenarios, but rejected that the application closed by itself when the device returned behind the open dialog. The replacement, a question in the same dialog, was accepted with application package v10 on the same day. Task #014.2.2 is complete; its physical acceptance covers one computer with MIDDLETON and VB-CABLE. The selection of another physical output, output changes in Windows during a recovery, and a real shutdown or sign-out of Windows were not verified physically. The outputs that Windows selects by itself, including the silent virtual device after the application has closed, are reserved for Task #014.2.4; do not change them before that task starts. `README.md` (section Remaining limitations and investigations) also records an unexplained WinUI hang in a simulation with several windows.
 - After a sleep or hibernation the application never continues processing by itself: it returns the default outputs together with the processing output, leaves Windows playing without processing, and asks the user once per sleep. No audio from before the sleep may be played, also when Windows announced nothing. `README.md` (section Sleep and resume) describes the rules and the limits. Task #014.2.3 is complete: on December 31, 2026 the project owner accepted application package v11 on the physical computer (VB-CABLE, MIDDLETON) in five short S3 sleeps, a deliberately reduced scope. Hibernation, hybrid sleep, long sleeps, several sleeps without an answer and a speaker that returns within the first 30 seconds after it was switched off were not tested physically, and Modern Standby is not supported by that computer. Task #014.3 (applications with a fixed output) has not started.
+- The main window shows only the controls for daily use and fits its height to its content. The capture controls are hidden by default. `-Debug` shows and `-NoDebug` hides them, also in a running instance through two additional named events, and Ctrl+Shift+D in the main window changes between both. All of them only send a request to `DiagnosticMode`, the single place that changes the mode; it is never stored, and hiding first stops an active capture and is refused if that fails. The window cannot be maximized. `README.md` (section Main window) describes the rules and the limits. Task #014.2.5 is complete: on December 31, 2026 the project owner accepted the compact window with application package v12, both directions of the diagnostic mode with v12.1, and the German interface with v12.2 on the physical computer. The German notifications and dialogs, a capture that cannot be stopped, and changes behind a dialog were only simulated. The task also corrects an older crash: never replace the items of a WinUI list while it is open.
 - In the Windows 11 x64 VMware lab the experimental virtual audio driver started, the updated probe identified its render endpoint, and WASAPI loopback detected both stereo marker streams at both source rates. Continuity acceptance failed at both rates. All playback default roles were preserved.

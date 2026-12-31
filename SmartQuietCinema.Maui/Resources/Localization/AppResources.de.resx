@@ -1,0 +1,381 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="AppTitle" xml:space="preserve">
+    <value>Smart Quiet Cinema</value>
+  </data>
+  <data name="AudioOutputDevice" xml:space="preserve">
+    <value>Audioausgabegerät</value>
+  </data>
+  <data name="AudioProcessing" xml:space="preserve">
+    <value>Audioverarbeitung</value>
+  </data>
+  <data name="CapturedBytes" xml:space="preserve">
+    <value>Empfangene Bytes: {0:N0}</value>
+  </data>
+  <data name="CaptureNotStarted" xml:space="preserve">
+    <value>Aufnahme nicht gestartet</value>
+  </data>
+  <data name="CaptureSource" xml:space="preserve">
+    <value>Aufnahmequelle: {0}</value>
+  </data>
+  <data name="CaptureStartAndCleanupError" xml:space="preserve">
+    <value>Die Aufnahme konnte nicht gestartet werden und ein Audiogerät wurde nicht ordnungsgemäß freigegeben. Starten Sie die Anwendung neu und versuchen Sie es erneut.</value>
+  </data>
+  <data name="CaptureStarted" xml:space="preserve">
+    <value>Aufnahme gestartet. Abtastrate: {0:N0} Hz, Kanäle: {1}</value>
+  </data>
+  <data name="CaptureStartError" xml:space="preserve">
+    <value>Die Aufnahme konnte nicht gestartet werden. Prüfen Sie, ob das Gerät verbunden ist, und versuchen Sie es erneut.</value>
+  </data>
+  <data name="CaptureStarting" xml:space="preserve">
+    <value>Aufnahme wird gestartet...</value>
+  </data>
+  <data name="CaptureStopError" xml:space="preserve">
+    <value>Die Aufnahme wurde mit einem Fehler beendet. Sie ist möglicherweise unvollständig.</value>
+  </data>
+  <data name="CaptureStopped" xml:space="preserve">
+    <value>Aufnahme beendet</value>
+  </data>
+  <data name="CaptureStopping" xml:space="preserve">
+    <value>Aufnahme wird beendet...</value>
+  </data>
+  <data name="CorrectionIntensity" xml:space="preserve">
+    <value>Korrekturstärke</value>
+  </data>
+  <data name="ExitApply" xml:space="preserve">
+    <value>Übernehmen und beenden</value>
+  </data>
+  <data name="ExitApplyError" xml:space="preserve">
+    <value>Windows hat nicht zum ausgewählten Gerät gewechselt. Versuchen Sie es erneut oder wählen Sie ein anderes Gerät aus.</value>
+  </data>
+  <data name="ExitChangedDetails" xml:space="preserve">
+    <value>Die Audioverarbeitung ist deaktiviert. Wenn Sie keinen Ton hören, wählen Sie in den Windows-Soundeinstellungen ein Ausgabegerät aus.</value>
+  </data>
+  <data name="ExitChangedMessage" xml:space="preserve">
+    <value>Windows gibt den Ton jetzt möglicherweise über ein anderes Gerät aus. Ursprüngliches Ausgabegerät: {0}.</value>
+  </data>
+  <data name="ExitChangedTitle" xml:space="preserve">
+    <value>Windows-Tonausgabe überprüfen</value>
+  </data>
+  <data name="ExitClose" xml:space="preserve">
+    <value>Anwendung schließen</value>
+  </data>
+  <data name="ExitConsequence" xml:space="preserve">
+    <value>Wenn Sie die Anwendung beenden, ohne ein Gerät auszuwählen, hören Sie unter Windows möglicherweise keinen Ton. Um die ursprüngliche Ausgabe später wiederherzustellen, starten Sie Smart Quiet Cinema erneut, sobald das Gerät verfügbar ist.</value>
+  </data>
+  <data name="ExitDeviceUnavailable" xml:space="preserve">
+    <value>Das ausgewählte Gerät ist nicht mehr verfügbar. Wählen Sie ein anderes Gerät aus.</value>
+  </data>
+  <data name="ExitMessage" xml:space="preserve">
+    <value>Das ursprüngliche Ausgabegerät ist derzeit nicht verfügbar: {0}. Windows gibt den Ton weiterhin über das lautlose virtuelle Audiogerät aus.</value>
+  </data>
+  <data name="ExitMessageRejected" xml:space="preserve">
+    <value>Die Windows-Tonausgabe konnte nicht auf dieses Gerät zurückgestellt werden: {0}. Windows gibt den Ton weiterhin über das lautlose virtuelle Audiogerät aus.</value>
+  </data>
+  <data name="ExitNoDevices" xml:space="preserve">
+    <value>Es ist kein anderes Ausgabegerät verfügbar. Verbinden Sie ein Gerät und wählen Sie es dann hier aus.</value>
+  </data>
+  <data name="ExitQuestion" xml:space="preserve">
+    <value>Möchten Sie Smart Quiet Cinema immer noch schließen?</value>
+  </data>
+  <data name="ExitRestoredDetails" xml:space="preserve">
+    <value>Ihre vorherigen Windows-Soundeinstellungen wurden wiederhergestellt. Die Audioverarbeitung ist deaktiviert.</value>
+  </data>
+  <data name="ExitRestoredMessage" xml:space="preserve">
+    <value>Das Audiogerät „{0}“ ist wieder verbunden.</value>
+  </data>
+  <data name="ExitRestoredTitle" xml:space="preserve">
+    <value>Ursprüngliches Ausgabegerät wieder verfügbar</value>
+  </data>
+  <data name="ExitSelectDevice" xml:space="preserve">
+    <value>Windows-Ausgabegerät nach dem Schließen von Smart Quiet Cinema</value>
+  </data>
+  <data name="ExitStay" xml:space="preserve">
+    <value>In der Anwendung bleiben</value>
+  </data>
+  <data name="ExitTitle" xml:space="preserve">
+    <value>Ursprüngliches Ausgabegerät nicht verfügbar</value>
+  </data>
+  <data name="ExitWithoutRestoring" xml:space="preserve">
+    <value>Ohne Wiederherstellung beenden</value>
+  </data>
+  <data name="OutputLossAfterSleep" xml:space="preserve">
+    <value>Die Audioverarbeitung ist angehalten, weil der Computer im Standbymodus war. Sobald dieses Gerät wieder verfügbar ist, fragt die Anwendung, ob die Verarbeitung fortgesetzt werden soll. Verbleibende Zeit: {0} s. Sie können auch ein anderes Ausgabegerät auswählen und die Verarbeitung darauf fortsetzen.</value>
+  </data>
+  <data name="OutputLossCancel" xml:space="preserve">
+    <value>Abbrechen</value>
+  </data>
+  <data name="OutputLossContinue" xml:space="preserve">
+    <value>Auf ausgewähltem Gerät fortsetzen</value>
+  </data>
+  <data name="OutputLossContinueErrorTitle" xml:space="preserve">
+    <value>Audioverarbeitung konnte nicht fortgesetzt werden</value>
+  </data>
+  <data name="OutputLossOtherDevice" xml:space="preserve">
+    <value>Die Audioverarbeitung bleibt angehalten. Klicken Sie auf „{0}“, um sie auf diesem Gerät fortzusetzen.</value>
+  </data>
+  <data name="OutputLossOtherDeviceAfterSleep" xml:space="preserve">
+    <value>Die Audioverarbeitung ist angehalten. Klicken Sie auf „{0}“, um sie auf diesem Gerät fortzusetzen. Wenn das bisherige Gerät vorher wieder verfügbar ist, fragt die Anwendung, ob die Verarbeitung dort fortgesetzt werden soll. Verbleibende Zeit: {1} s.</value>
+  </data>
+  <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
+    <value>Die Audioverarbeitung ist angehalten. Klicken Sie auf „{0}“, um sie auf diesem Gerät fortzusetzen. Wenn das bisherige Gerät vorher wieder verfügbar ist, wird die Verarbeitung dort automatisch fortgesetzt. Verbleibende Zeit: {1} s.</value>
+  </data>
+  <data name="OutputLossOtherDeviceTitle" xml:space="preserve">
+    <value>Anderes Ausgabegerät ausgewählt: {0}</value>
+  </data>
+  <data name="OutputLossReconnecting" xml:space="preserve">
+    <value>Die Audioverarbeitung ist angehalten. Sie wird automatisch fortgesetzt, sobald dieses Gerät wieder verfügbar ist. Verbleibende Zeit: {0} s. Sie können auch ein anderes Ausgabegerät auswählen und die Verarbeitung darauf fortsetzen.</value>
+  </data>
+  <data name="OutputLossResuming" xml:space="preserve">
+    <value>Die Audioverarbeitung ist noch angehalten. Sie wird gleich automatisch fortgesetzt.</value>
+  </data>
+  <data name="OutputLossReturned" xml:space="preserve">
+    <value>Die Audioverarbeitung bleibt angehalten. Klicken Sie auf „{0}“, um sie fortzusetzen.</value>
+  </data>
+  <data name="OutputLossReturnedTitle" xml:space="preserve">
+    <value>Ausgabegerät wieder verfügbar: {0}</value>
+  </data>
+  <data name="OutputLossTimeout" xml:space="preserve">
+    <value>Das Gerät wurde nicht rechtzeitig wieder verbunden. Die Audioverarbeitung bleibt angehalten. Wählen Sie ein Ausgabegerät aus und setzen Sie die Verarbeitung darauf fort oder deaktivieren Sie die Audioverarbeitung.</value>
+  </data>
+  <data name="OutputLossTitle" xml:space="preserve">
+    <value>Ausgabegerät nicht verfügbar: {0}</value>
+  </data>
+  <data name="OutputLossTurnOff" xml:space="preserve">
+    <value>Audioverarbeitung deaktivieren</value>
+  </data>
+  <data name="OutputLossTurnOffWarning" xml:space="preserve">
+    <value>Wenn Sie die Audioverarbeitung deaktivieren, gibt Windows den Ton wieder über ein anderes Gerät aus: {0}. Audioverarbeitung deaktivieren?</value>
+  </data>
+  <data name="ProcessingInvalidOutput" xml:space="preserve">
+    <value>Wählen Sie ein physisches Ausgabegerät aus (HDA, USB oder Bluetooth).</value>
+  </data>
+  <data name="ProcessingMultipleVirtualDevices" xml:space="preserve">
+    <value>Es wurden mehrere virtuelle Audiogeräte desselben Typs gefunden. Für die Audioverarbeitung ist genau eines erforderlich.</value>
+  </data>
+  <data name="ProcessingNoVirtualDevice" xml:space="preserve">
+    <value>Es wurde kein unterstütztes virtuelles Audiogerät gefunden. Für die Audioverarbeitung ist das virtuelle Gerät SmartQuietCinema oder VB-CABLE erforderlich. Das Gerät muss in Windows aktiviert sein.</value>
+  </data>
+  <data name="ProcessingOff" xml:space="preserve">
+    <value>Audioverarbeitung ist deaktiviert</value>
+  </data>
+  <data name="ProcessingOutputError" xml:space="preserve">
+    <value>Das ausgewählte Gerät konnte den verarbeiteten Ton nicht wiedergeben. Wählen Sie ein anderes Ausgabegerät aus.</value>
+  </data>
+  <data name="ProcessingRecoveryInvalid" xml:space="preserve">
+    <value>Die gespeicherten Windows-Ausgabeeinstellungen sind beschädigt und konnten daher nicht automatisch wiederhergestellt werden. Prüfen Sie in den Windows-Soundeinstellungen, ob Ihr Ausgabegerät ausgewählt ist.</value>
+  </data>
+  <data name="ProcessingRestoreError" xml:space="preserve">
+    <value>Die Audioverarbeitung ist deaktiviert, aber die Windows-Tonausgabe konnte nicht auf dieses Gerät zurückgestellt werden: {0}. Die Anwendung versucht es automatisch erneut. Wenn Sie weiterhin keinen Ton hören, wählen Sie Ihr Ausgabegerät in den Windows-Soundeinstellungen aus.</value>
+  </data>
+  <data name="ProcessingRouteError" xml:space="preserve">
+    <value>Die Audioverarbeitung wurde wegen eines unerwarteten Fehlers beendet. Aktivieren Sie sie erneut. Wenn der Fehler wieder auftritt, starten Sie die Anwendung neu.</value>
+  </data>
+  <data name="ProcessingRoutingInUse" xml:space="preserve">
+    <value>Ein anderes SmartQuietCinema-Fenster steuert bereits die Windows-Tonausgabe. Deaktivieren Sie die Verarbeitung dort oder schließen Sie das Fenster und versuchen Sie es dann erneut.</value>
+  </data>
+  <data name="ProcessingRunning" xml:space="preserve">
+    <value>Audioverarbeitung ist aktiviert. Ausgabe: {0}</value>
+  </data>
+  <data name="ProcessingStartError" xml:space="preserve">
+    <value>Die Audioverarbeitung konnte nicht gestartet werden. Prüfen Sie, ob das Ausgabegerät verbunden ist, und versuchen Sie es erneut. Wenn das nicht hilft, starten Sie die Anwendung neu.</value>
+  </data>
+  <data name="ProcessingStarting" xml:space="preserve">
+    <value>Audioverarbeitung wird gestartet...</value>
+  </data>
+  <data name="ProcessingStopError" xml:space="preserve">
+    <value>Die Audioverarbeitung ist deaktiviert, aber ein Audiogerät wurde nicht ordnungsgemäß freigegeben. Wenn Sie keinen Ton hören, starten Sie die Anwendung neu.</value>
+  </data>
+  <data name="ProcessingStopping" xml:space="preserve">
+    <value>Audioverarbeitung wird beendet...</value>
+  </data>
+  <data name="ProcessingSuspended" xml:space="preserve">
+    <value>Audioverarbeitung ist angehalten</value>
+  </data>
+  <data name="ProcessingSwitchError" xml:space="preserve">
+    <value>Windows konnte nicht automatisch auf das virtuelle Audiogerät (SmartQuietCinema oder CABLE Input) umgestellt werden. Die Audioverarbeitung bleibt daher deaktiviert. Sie können dieses Gerät in den Windows-Soundeinstellungen auswählen und die Verarbeitung erneut aktivieren. Wenn Sie die Verarbeitung später deaktivieren, wählen Sie danach wieder Ihr eigenes Ausgabegerät aus.</value>
+  </data>
+  <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
+    <value>Das virtuelle Audiogerät verwendet ein nicht unterstütztes Format. Wählen Sie dafür in den Windows-Soundeinstellungen 2 Kanäle und 48000 Hz aus.</value>
+  </data>
+  <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
+    <value>Eine andere Anwendung nimmt von VB-CABLE (CABLE Output) auf und würde den gesamten von Windows wiedergegebenen Ton empfangen. Die Audioverarbeitung bleibt daher deaktiviert. Beenden Sie die Aufnahme in dieser Anwendung und versuchen Sie es erneut. Anwendungen: {0}</value>
+  </data>
+  <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
+    <value>Der installierte VB-CABLE-Treiber wird nicht unterstützt. Installieren Sie die aktuelle Version von der VB-Audio-Website.</value>
+  </data>
+  <data name="ProcessingVirtualStillDefault" xml:space="preserve">
+    <value>Die Audioverarbeitung ist deaktiviert. Das virtuelle Audiogerät (SmartQuietCinema oder CABLE Input) war schon vor dem Start der Verarbeitung als Windows-Ausgabe eingestellt. Deshalb ist jetzt kein Ton zu hören. Wählen Sie Ihr Ausgabegerät in den Windows-Soundeinstellungen aus.</value>
+  </data>
+  <data name="RestoreErrorTitle" xml:space="preserve">
+    <value>Windows-Tonausgabe wurde nicht wiederhergestellt</value>
+  </data>
+  <data name="RestorePending" xml:space="preserve">
+    <value>Die Audioverarbeitung ist deaktiviert, aber Windows gibt den Ton weiterhin über das lautlose virtuelle Audiogerät aus. Der Ton kehrt automatisch zurück, sobald das ursprüngliche Ausgabegerät wieder verfügbar ist. Wenn Sie nicht warten möchten, wählen Sie in den Windows-Soundeinstellungen ein anderes Ausgabegerät aus.</value>
+  </data>
+  <data name="RestorePendingTitle" xml:space="preserve">
+    <value>Warten auf Ausgabegerät: {0}</value>
+  </data>
+  <data name="ResumeConfirm" xml:space="preserve">
+    <value>Audioverarbeitung fortsetzen</value>
+  </data>
+  <data name="ResumeDecline" xml:space="preserve">
+    <value>Verarbeitung deaktiviert lassen</value>
+  </data>
+  <data name="ResumeDeviceAvailable" xml:space="preserve">
+    <value>Das Ausgabegerät „{0}“ ist verfügbar.</value>
+  </data>
+  <data name="ResumeDeviceUnavailable" xml:space="preserve">
+    <value>Das Ausgabegerät „{0}“ ist derzeit nicht verfügbar. Verbinden Sie es, um die Audioverarbeitung fortzusetzen.</value>
+  </data>
+  <data name="ResumeMessage" xml:space="preserve">
+    <value>Die Audioverarbeitung war aktiviert, bevor der Computer in den Standbymodus gewechselt ist.</value>
+  </data>
+  <data name="ResumeOutputError" xml:space="preserve">
+    <value>Dieses Gerät konnte den verarbeiteten Ton nicht wiedergeben. Versuchen Sie es erneut oder lassen Sie die Verarbeitung deaktiviert und wählen Sie ein anderes Ausgabegerät aus.</value>
+  </data>
+  <data name="ResumeQuestion" xml:space="preserve">
+    <value>Möchten Sie die Audioverarbeitung fortsetzen?</value>
+  </data>
+  <data name="ResumeTitle" xml:space="preserve">
+    <value>Computer aus dem Standbymodus reaktiviert</value>
+  </data>
+  <data name="SelectAudioDevice" xml:space="preserve">
+    <value>Audiogerät auswählen</value>
+  </data>
+  <data name="SelectLanguage" xml:space="preserve">
+    <value>Sprache auswählen</value>
+  </data>
+  <data name="StartCapture" xml:space="preserve">
+    <value>Aufnahme starten</value>
+  </data>
+  <data name="StartupAccessError" xml:space="preserve">
+    <value>Smart Quiet Cinema konnte nicht gestartet werden, da nicht überprüft werden konnte, ob die Anwendung bereits geöffnet ist. Möglicherweise wird sie als Administrator oder unter einem anderen Windows-Konto ausgeführt. Schließen Sie sie dort und versuchen Sie es erneut. Wenn das nicht hilft, starten Sie den Computer neu.</value>
+  </data>
+  <data name="StartupClosingError" xml:space="preserve">
+    <value>Smart Quiet Cinema konnte nicht gestartet werden, da eine andere Instanz der Anwendung noch nicht geschlossen wurde. Warten Sie eine Minute und versuchen Sie es erneut. Wenn das nicht hilft, melden Sie sich von Windows ab und anschließend wieder an.</value>
+  </data>
+  <data name="StopCapture" xml:space="preserve">
+    <value>Aufnahme beenden</value>
+  </data>
+  <data name="UnknownDevice" xml:space="preserve">
+    <value>unbekanntes Gerät</value>
+  </data>
+</root>

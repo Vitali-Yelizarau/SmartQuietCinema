@@ -61,10 +61,14 @@ namespace SmartQuietCinema.Maui
             builder.Services.AddSingleton<ExitCoordinator>();
             builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnPlatformMessage((_, message) => (Application.Current as App)?.OnPlatformMessage(message))));
 
+            // Register the visibility of the diagnostic controls. The command line decides how it starts.
+            builder.Services.AddSingleton(new DiagnosticMode(WinUI.Program.Options.IsDiagnosticMode));
+
             // Register the main page ViewModel. The window shutdown handler must reach the instance that owns the audio sessions.
             builder.Services.AddSingleton<MainPageViewModel>();
 
-            // Register the main application page.
+            // Register the main application page and the appearance of its device selection.
+            WinUI.PickerPlaceholder.Register();
             builder.Services.AddTransient<MainPage>();
 
             // Register the Windows audio capture session factory.

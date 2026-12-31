@@ -31,6 +31,7 @@ namespace SmartQuietCinema.Maui
             _viewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
 
             BindingContext = _viewModel;
+            _viewModel.OutputDevicesChanging += CloseDeviceList;
 
             _statisticsTimer = Dispatcher.CreateTimer();
 
@@ -39,6 +40,29 @@ namespace SmartQuietCinema.Maui
             _statisticsTimer.IsRepeating = true;
 
             _statisticsTimer.Tick += OnStatisticsTimerTick;
+        }
+
+        /// <summary>
+        /// Gets the height at which the whole page is visible without scrolling, in device-independent pixels, or null before the first layout.
+        /// </summary>
+        /// <remarks>
+        /// The sum of the three rows as measured by the last layout. The middle row is measured without a height limit, because it can scroll, so the sum does
+        /// not depend on the current window. A hidden notification still has its old size and must not be counted.
+        /// </remarks>
+        public double? RequiredHeight => ScrollingContent.DesiredSize.Height > 0 && LanguageRow.DesiredSize.Height > 0
+            ? (NoticeArea.IsVisible ? NoticeArea.DesiredSize.Height : 0) + ScrollingContent.DesiredSize.Height + LanguageRow.DesiredSize.Height
+            : null;
+
+        /// <summary>Closes the list of the output devices, if it is open, before its items are replaced.</summary>
+        /// <remarks>
+        /// The list of WinUI remembers the index of the selected item when it opens and restores it when it closes. If the items were replaced meanwhile,
+        /// the index can be invalid, and WinUI ends the application with an error that cannot be handled, or it can belong to another device.
+        /// </remarks>
+        private void CloseDeviceList()
+        {
+#if WINDOWS
+            if (OutputDevicePicker.Handler?.PlatformView is Microsoft.UI.Xaml.Controls.ComboBox list) list.IsDropDownOpen = false;
+#endif
         }
 
         /// <summary>

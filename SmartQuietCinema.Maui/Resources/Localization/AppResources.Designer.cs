@@ -61,15 +61,6 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Apply settings.
-        /// </summary>
-        public static string ApplySettings {
-            get {
-                return ResourceManager.GetString("ApplySettings", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Smart Quiet Cinema.
         /// </summary>
         public static string AppTitle {

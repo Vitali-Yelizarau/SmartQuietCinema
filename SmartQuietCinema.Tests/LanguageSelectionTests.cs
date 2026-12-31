@@ -49,7 +49,10 @@ public sealed class LanguageSelectionTests
     [InlineData("en-US", "en", "EN")]
     [InlineData("en-GB", "en", "EN")]
     [InlineData("ru-RU", "ru", "RU")]
-    [InlineData("de-DE", "en", "EN")]
+    [InlineData("de", "de", "DE")]
+    [InlineData("de-DE", "de", "DE")]
+    [InlineData("de-AT", "de", "DE")]
+    [InlineData("fr-FR", "en", "EN")]
     [InlineData("sr-Latn-RS", "en", "EN")]
     [InlineData("", "en", "EN")]
     public void SystemLanguageDecidesWithoutBeingStored(string systemCulture, string expectedCulture, string expectedCaption)
@@ -82,6 +85,8 @@ public sealed class LanguageSelectionTests
     [Theory]
     [InlineData("ru-RU", "be-Latn")]
     [InlineData("ru-RU", "ru")]
+    [InlineData("ru-RU", "de")]
+    [InlineData("de-DE", "de")]
     public void UserSelectionSurvivesRestart(string systemCulture, string selectedLanguage)
     {
         var store = new FakePreferenceStore();
@@ -100,7 +105,8 @@ public sealed class LanguageSelectionTests
     [InlineData("!!", "uk")]
     [InlineData("", "uk")]
     [InlineData("  ", "uk")]
-    [InlineData("de", "uk")]
+    [InlineData("fr", "uk")]
+    [InlineData("de-DE", "de")]
     [InlineData("es-MX", "es")]
     [InlineData("be-Latn-BY", "be-Latn")]
     public void UnusableStoredLanguageFollowsTheSystem(string stored, string expectedCulture)
@@ -152,12 +158,45 @@ public sealed class LanguageSelectionTests
     public void SelectorOrderIsOrdinalWithRussianLast()
     {
         LanguageOption[] languages = [.. LanguageCatalog.AvailableLanguages, new("zu", "ZU", "isiZulu"), new("sv", "SV", "Svenska"), new("ar", "AR", "Arabic")];
-        string[] expected = ["AR", "BY-Ł", "BY-Ў", "EN", "ES", "SV", "UA", "ZU", "RU"];
+        string[] expected = ["AR", "BY-Ł", "BY-Ў", "DE", "EN", "ES", "SV", "UA", "ZU", "RU"];
 
         Assert.Equal(expected, LanguageCatalog.SortForSelector(languages).Select(language => language.DisplayCode));
         Assert.Equal(expected, LanguageCatalog.SortForSelector(languages.Reverse()).Select(language => language.DisplayCode));
         Assert.Equal(LanguageCatalog.SortForSelector(LanguageCatalog.AvailableLanguages), LanguageCatalog.AvailableLanguages);
         Assert.Equal("ru", LanguageCatalog.AvailableLanguages[^1].CultureCode);
+    }
+
+    /// <summary>
+    /// The selector must offer exactly these languages with their captions and names. Prevents that a new language changes, replaces or removes an existing one, which
+    /// would also make stored selections unusable.
+    /// </summary>
+    [Fact]
+    public void CatalogContainsTheApprovedLanguages()
+    {
+        (string, string, string)[] expected =
+        [
+            ("be-Latn", "BY-Ł", "Biełaruskaja łacinka"), ("be", "BY-Ў", "Беларуская (кірыліца)"), ("de", "DE", "Deutsch"), ("en", "EN", "English"), ("es", "ES", "Español"),
+            ("uk", "UA", "Українська"), ("ru", "RU", "Русский"),
+        ];
+
+        Assert.Equal(expected, LanguageCatalog.AvailableLanguages.Select(language => (language.CultureCode, language.DisplayCode, language.NativeName)));
+    }
+
+    /// <summary>Switching to German and back must show the texts of the selected language at once and store the last choice.</summary>
+    [Fact]
+    public void GermanCanBeSelectedAndLeftAtRuntime()
+    {
+        var store = new FakePreferenceStore();
+        LocalizationService service = Start("ru-RU", store);
+        string russian = service["StopCapture"];
+
+        service.SetLanguage("de");
+        Assert.Equal("Aufnahme beenden", service["StopCapture"]);
+        Assert.Equal("de", store.Value);
+
+        service.SetLanguage("ru");
+        Assert.Equal(russian, service["StopCapture"]);
+        Assert.Equal("ru", store.Value);
     }
 
     /// <summary>Two languages must not share a caption. Prevents an ambiguous button and an order that depends on the declaration.</summary>

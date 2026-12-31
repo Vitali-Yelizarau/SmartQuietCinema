@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reflection;
+using System.Resources;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using SmartQuietCinema.Maui.Models;
@@ -29,6 +30,11 @@ public sealed partial class LocalizationResourceTests
     /// <returns>The compiled expression.</returns>
     [GeneratedRegex(@"\p{IsCyrillic}")]
     private static partial Regex CyrillicLetter();
+
+    /// <summary>Matches the informal German address.</summary>
+    /// <returns>The compiled expression.</returns>
+    [GeneratedRegex(@"\b(du|dich|dir|dein\w*|euch|euer|eure\w*)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex InformalAddress();
 
     /// <summary>Reads the strings of one language in file order.</summary>
     /// <param name="culture">The culture code. English is stored in the neutral file.</param>
@@ -88,6 +94,39 @@ public sealed partial class LocalizationResourceTests
             Assert.True(FormatItems(english[key]).SequenceEqual(FormatItems(value)), $"{culture}/{key}: {value}");
             Assert.NotEmpty(string.Format(CultureInfo.InvariantCulture, value, arguments));
         }
+    }
+
+    /// <summary>
+    /// The built resources of each language must contain every text of its file. The parent languages are not searched, so a missing satellite assembly or a wrong
+    /// culture of the file cannot hide behind the English text.
+    /// </summary>
+    /// <param name="culture">The checked language.</param>
+    [Theory]
+    [MemberData(nameof(Cultures))]
+    public void BuiltResourcesContainTheTextsWithoutFallback(string culture)
+    {
+        CultureInfo resourceCulture = culture == NeutralCulture ? CultureInfo.InvariantCulture : CultureInfo.GetCultureInfo(culture);
+        ResourceSet? built = AppResources.ResourceManager.GetResourceSet(resourceCulture, createIfNotExists: true, tryParents: false);
+
+        Assert.NotNull(built);
+        Assert.All(Load(culture), item => Assert.Equal(item.Value, built.GetString(item.Key)));
+    }
+
+    /// <summary>
+    /// Every German text must differ from the English one, except the application name, and must use neither the informal address nor Cyrillic letters. Prevents an
+    /// untranslated text and a mixed form of address. It does not prove linguistic correctness.
+    /// </summary>
+    [Fact]
+    public void GermanTextsAreTranslatedAndFormal()
+    {
+        Dictionary<string, string> english = new(Load(NeutralCulture));
+
+        Assert.All(Load("de"), item =>
+        {
+            Assert.Equal(item.Key == nameof(AppResources.AppTitle), item.Value == english[item.Key]);
+            Assert.DoesNotMatch(InformalAddress(), item.Value);
+            Assert.DoesNotMatch(CyrillicLetter(), item.Value);
+        });
     }
 
     /// <summary>
