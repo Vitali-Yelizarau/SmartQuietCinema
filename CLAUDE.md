@@ -20,7 +20,7 @@ This file holds only durable information: architecture, working rules, and build
 | `SmartQuietCinema.Driver.VirtualAudio` | Experimental SysVAD-based WaveRT render driver (`Experimental` folder, excluded from solution builds). |
 | `SmartQuietCinema.Tools.VirtualAudioProbe` | Experimental endpoint/PCM transport probe, NAudio and native COM WASAPI capture paths, VMware scripts. |
 
-`SmartQuietCinema.Tests` compiles some Platform.Windows, MAUI and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`, and `LanguageCatalog.cs` and `LocalizationService.cs` from the MAUI project). Keep those files free of dependencies the test project does not reference.
+`SmartQuietCinema.Tests` compiles some Platform.Windows, MAUI and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`, and `LanguageCatalog.cs`, `LocalizationService.cs` and `SingleInstanceGate.cs` from the MAUI project). Keep those files free of dependencies the test project does not reference.
 
 ## Virtual Audio Driver Source
 

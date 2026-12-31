@@ -394,6 +394,24 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Smart Quiet Cinema could not start because it could not check whether the application is already open. It may be running as an administrator or under another Windows account. Close it there and try again. If this does not help, restart the computer.
+        /// </summary>
+        public static string StartupAccessError {
+            get {
+                return ResourceManager.GetString("StartupAccessError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Smart Quiet Cinema could not start because another instance of the application has not closed yet. Wait a minute and try again. If this does not help, sign out of Windows and sign in again.
+        /// </summary>
+        public static string StartupClosingError {
+            get {
+                return ResourceManager.GetString("StartupClosingError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Stop capture.
         /// </summary>
         public static string StopCapture {

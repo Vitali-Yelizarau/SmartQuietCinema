@@ -228,6 +228,12 @@
   <data name="StartCapture" xml:space="preserve">
     <value>Start capture</value>
   </data>
+  <data name="StartupAccessError" xml:space="preserve">
+    <value>Smart Quiet Cinema could not start because it could not check whether the application is already open. It may be running as an administrator or under another Windows account. Close it there and try again. If this does not help, restart the computer.</value>
+  </data>
+  <data name="StartupClosingError" xml:space="preserve">
+    <value>Smart Quiet Cinema could not start because another instance of the application has not closed yet. Wait a minute and try again. If this does not help, sign out of Windows and sign in again.</value>
+  </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Stop capture</value>
   </data>

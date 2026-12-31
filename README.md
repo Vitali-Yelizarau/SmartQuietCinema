@@ -140,7 +140,7 @@ The processing toggle moves the Windows **Console** and **Multimedia** default o
 - **Verification:** a successful HRESULT is not trusted. A requested change must become visible within one second, otherwise it counts as failed.
 - **Original output missing:** no replacement is guessed. The role stays on the virtual endpoint, the application says so, and the recovery state is kept. The next activation keeps the same original output, also when it uses the other virtual device. Restoration is tried again on the next deactivation, when the application closes, and at the next application start.
 - **Crash recovery:** `%LOCALAPPDATA%\SmartQuietCinema\Routing\routing-recovery.json` is written to a temporary file, flushed and renamed before the first role changes. It holds the original output and a pending flag per role, the virtual endpoint and the owning process. The next application start restores pending roles before it offers the toggle. An unusable file is renamed to `routing-recovery.invalid-<time>.json` and reported; no output is changed from it.
-- **Several instances:** the open handle of `routing-recovery.lock` is the ownership. A second instance cannot activate processing or run the recovery meanwhile. Windows closes the handle when the process ends, also after a crash.
+- **Several instances:** the open handle of `routing-recovery.lock` is the ownership. A second instance cannot activate processing or run the recovery meanwhile. Windows closes the handle when the process ends, also after a crash. The [single application instance](#single-application-instance) does not replace this lease, because application versions without that rule do not take part in it.
 - **Manual fallback:** if Windows rejects the switch, processing stays off and the application names the alternative: select the virtual endpoint in the Windows sound settings, then turn processing on. Roles that already name the virtual endpoint need no change. They are not restored either, and the application says that sound stays silent after processing is turned off.
 
 Limitations:
@@ -158,6 +158,7 @@ Limitations:
 - **MAUI application manually accepted (December 28, 2026).** The project owner accepted real-time processing in the VMware guest by subjective listening, once with BusyVcpu and once without it. This is not an instrumented transport result: the recorded transport failures without BusyVcpu remain valid and unresolved. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#maui-application-manual-acceptance-december-28-2026).
 - **Automatic Windows routing manually accepted (December 28, 2026).** In the VMware guest without BusyVcpu, the application switched and restored the Console and Multimedia outputs, recovered them after a forced termination, and kept a second instance from taking over; Communications stayed unchanged. Different original outputs, a disconnected original output, user changes while processing is active, rejected switches and damaged recovery files are covered only by deterministic tests with simulated outputs. Shutdown duration was not measured. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#automatic-windows-routing-manual-acceptance-december-28-2026).
 - **VB-CABLE support manually accepted (December 29, 2026).** The project owner accepted the application with VB-CABLE on the physical computer by subjective listening, including the default output switching, its restoration and the recovery after a forced termination. Device selection, rejections and the check for recording applications are covered by automated tests with simulated devices. See [the acceptance record](#application-acceptance-on-the-physical-host-december-29-2026) and [the transport measurements](#vb-cable-transport-validation).
+- **Single application instance manually accepted (December 31, 2026).** On the physical computer with VB-CABLE and MIDDLETON, the project owner accepted repeated starts during active processing, the recovery after a forced termination by a start from another folder, and an immediate restart. See [the acceptance record](#manual-acceptance-on-the-physical-host-december-31-2026).
 - **Not yet validated:** device removal under controlled conditions, long-run drift, end-to-end latency, playback above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
 - **Correction intensity manually accepted (December 29, 2026).** Automated tests cover it with synthetic signals at 48 kHz stereo. The project owner accepted the unchanged DSP parameters for the current prototype in the VMware guest without BusyVcpu, by subjective listening to the test clip and to the short film Sintel. This does not measure audio quality or latency. Intermittent crackling occurred in the guest, also in Windows test sounds with the application closed; its cause is unconfirmed. On the same day the owner also accepted the live adjustment on the physical computer; see [the acceptance record](#application-acceptance-on-the-physical-host-december-29-2026). For the guest, see [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#correction-intensity-manual-acceptance-december-29-2026).
 - **Not implemented:** hot-plug monitoring, automatic reconnection, and background output warm-up.
@@ -249,6 +250,78 @@ Host-side measurements (development PC, `MeasuresTelemetryOverheadOnThisMachine`
 - 28–30 ms against 20–21 ms for the simulated 20.75 s route, 38–47% relative overhead. This figure includes allocating and zeroing the 7.5 MiB buffer per run. The simulation does almost no other work, so it overstates the share of a real route.
 
 Real-time audio performance in the VMware guest is unmeasured.
+
+## Single application instance
+
+On Windows, one application process operates per Windows session, regardless of the folder, the file name and the version. A second start shows the window of the running instance and ends without a window or message of its own. The implementation is limited to the Windows application (`SmartQuietCinema.Maui/Platforms/Windows`).
+
+`Program.Main` replaces the entry point generated by WinUI (`DISABLE_XAML_GENERATED_MAIN`). `SingleInstanceGate` decides there, before XAML, the services, the settings, the audio devices and the routing recovery are initialized, so a second process never reaches them. It uses three named objects of Windows, which .NET limits to the current user and session (`NamedWaitHandleOptions`):
+
+| Object | Type | Meaning |
+| --- | --- | --- |
+| `SmartQuietCinema.SingleInstance.Main` | Mutex | The only authority on who operates. It belongs to the main thread, which ends with the process. |
+| `SmartQuietCinema.SingleInstance.Activation` | Event, automatic reset | A request to show the window. Several requests can merge. |
+| `SmartQuietCinema.SingleInstance.Accepting` | Event, manual reset | Set while the owner handles requests, reset when it starts to close. |
+
+**The names and meanings are a protocol between versions. Do not change them, and never put a path or a version into them.**
+
+- **Start:** a process waits for the mutex and the accepting event together, without polling. The mutex has priority. With the mutex it operates. With the event it passes its right to set the foreground window, sends a request, and watches the owner for another 0.5 seconds. If the owner ends or starts to close meanwhile, the process waits for the mutex again.
+- **Activation:** a pool thread receives the request and only schedules it for the window. A request that arrives before the window exists is kept. A minimized window is restored, a maximized one stays maximized. If Windows refuses the foreground, it highlights the taskbar button.
+- **Closing:** the owner resets the accepting event before it releases the audio devices, and releases the mutex after the audio streams, the routing and the recovery file are released. If the release is not confirmed within its time limit, the mutex stays owned until the process ends. Waiting starts then see the free mutex; one operates and the others activate it.
+- **Crash:** Windows releases the mutex with the process and reports it as abandoned to the next owner, which operates normally and runs the routing recovery. An accepting signal or a request left behind by the crash is harmless: the free mutex has priority, and an old request only shows the new window once more.
+- **Failures:** if another instance does not end within 60 seconds, or Windows refuses the objects, the start shows a message in the interface language and exits with code 2. No failure lets a process operate without the mutex.
+
+### Why not `AppInstance` of the Windows App SDK
+
+The first implementation used `AppInstance` with activation redirection. It was replaced before its acceptance for two reasons, both confirmed by experiments with version 1.8.9 on December 31, 2026:
+
+- **It could end the running application.** The data of a request lives in the memory of the process that sends it. If that process ends before the request is read, the SDK throws on a pool thread of the receiving process, where the application cannot catch it (exit code `0xC0000409`). A receiver suspended for more than 30 seconds ended this way after the regular time limit of the sender, and 58 of 667 senders that were terminated at the critical moment ended the receiver. A longer limit does not solve this. The code is the same in version 2.7.2.
+- **It depends on the program path.** Copies in different folders do not find each other.
+
+### Verification
+
+The four kinds of evidence are separate. None of them replaces another.
+
+- **Automated tests:** `SingleInstanceGateTests` uses the real Windows objects, with one thread for each simulated process. It covers the decision, activation, closing, a crash, old signals, refusals and repeated restarts. `MainWindowActivationTests`, `StartupErrorTextTests` and `LocalizationResourceTests` cover requests before the window exists and the messages. No test starts the application.
+- **Isolated reliability experiments (December 31, 2026):** a disposable test program with the production gate, in separate processes and without audio. There was no wrong decision in 89 rounds of 12 simultaneous starts (45 of them from two folders with two versions), 39 rounds of starts during the initialization, 30 rounds of starts during the shutdown, 62 rounds in which the owner was terminated during other starts, and 355 consecutive restarts. The owner survived 920 forced terminations of later starts and a suspension of 34 seconds, after which it handled the waiting request.
+- **Scripted check of the real application without audio processing (December 31, 2026):** ten simultaneous starts from two folders, normal, minimized and maximized window, foreground, immediate restart, the regular release of the mutex, and the message for a refused start. The preferences and the routing files did not change.
+- **Manual acceptance on the physical computer (December 31, 2026):** see the next section.
+
+### Manual acceptance on the physical host (December 31, 2026)
+
+The project owner accepted application package v7 on the physical laptop, with VB-CABLE as the virtual device and MIDDLETON (Bluetooth) as the physical output. The owner confirmed all seven stages of the acceptance procedure, which required a start without administrator rights.
+
+**Confirmed by the owner through observation and listening:**
+
+- No application process existed at the beginning and at the end.
+- Repeated starts, also from the second folder, activated the existing window. Window restoration and foreground activation worked.
+- Ten simultaneous starts from two folders resulted in exactly one running instance.
+- Repeated starts during active processing caused no audible clicks or interruptions.
+- After a forced termination of the instance in one folder, a start from the other folder restored the original routing.
+- A regular shutdown followed at once by another start worked. The new instance started with processing disabled.
+
+The procedure also asked the owner to check during active processing that the language and the correction intensity stay the same. This belongs to the confirmed stage, but no separate result was recorded.
+
+**Recorded by the `Check-Roles.ps1` script of the package (local time):**
+
+| Time | Result | Meaning |
+| --- | --- | --- |
+| 01:57:53 | `OK: before` | The six original roles were recorded. |
+| 02:02:08, 02:02:35 | `OK: on` | Console and Multimedia named CABLE Input, the other four roles were unchanged. |
+| 02:05:31, 02:06:45, 02:07:29 | `OK: off` | All six roles named their original endpoints. |
+
+The script reads the roles and changes nothing. It does not record the state of the application at these times.
+
+The evidence is stored outside the repository in `F:\SQC\sqc-maui-v7-20261231\evidence`. The SHA-256 of the archive `sqc-maui-v7-20261231-win-x64.zip` is `466F812816A1078886D166BB206B5F9256B395F0FBF07091DC5C8A13C1DB06D5`.
+
+### Limitations
+
+- Application packages v5 and v6 do not take part in this protocol. They neither find a newer version nor are found by it. Only the routing ownership keeps two such instances from processing at the same time.
+- **Not verified:** a start as administrator beside a normal one, two Windows sessions, and two Windows users. By design, sessions are independent, and a second user in the same session is refused with a message.
+- The manual acceptance covers one computer, one Windows user and one session. It is no instrumented measurement of the audio during repeated starts.
+- A program of the same user can occupy the names and thereby prevent the start. It cannot make a second instance operate.
+- The second process cannot confirm that the window became visible. A suspended owner shows it as soon as it continues.
+- The right to set the foreground window is passed to all processes for a moment, because the objects do not name the owner's process.
 
 ## Interface language
 

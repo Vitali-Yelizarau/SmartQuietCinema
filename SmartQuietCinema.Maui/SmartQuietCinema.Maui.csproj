@@ -4,6 +4,11 @@
 		<RespectAlreadyAssignedItemCulture>true</RespectAlreadyAssignedItemCulture>
 	</PropertyGroup>
 
+	<!-- Platforms\Windows\Program.cs replaces the generated Windows entry point, so a second start ends before XAML and audio are initialized. -->
+	<PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+		<DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+	</PropertyGroup>
+
 	<!-- Windows-specific audio backend -->
 	<ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
 		<ProjectReference Include="..\SmartQuietCinema.Platform.Windows\SmartQuietCinema.Platform.Windows.csproj" />

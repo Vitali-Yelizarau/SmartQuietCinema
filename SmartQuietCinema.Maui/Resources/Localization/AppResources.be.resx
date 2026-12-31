@@ -228,6 +228,12 @@
   <data name="StartCapture" xml:space="preserve">
     <value>Пачаць захоп</value>
   </data>
+  <data name="StartupAccessError" xml:space="preserve">
+    <value>Не атрымалася запусціць Smart Quiet Cinema: немагчыма праверыць, ці адкрыта ўжо гэтая праграма. Магчыма, яна запушчана ад імя адміністратара або ў іншым уліковым запісе Windows. Закрыйце яе там і паўтарыце спробу. Калі гэта не дапаможа, перазагрузіце камп’ютар.</value>
+  </data>
+  <data name="StartupClosingError" xml:space="preserve">
+    <value>Не атрымалася запусціць Smart Quiet Cinema: іншы экзэмпляр праграмы яшчэ не закрыўся. Пачакайце хвіліну і паўтарыце спробу. Калі гэта не дапаможа, выйдзіце з Windows і ўвайдзіце зноў.</value>
+  </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Спыніць захоп</value>
   </data>

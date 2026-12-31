@@ -23,6 +23,9 @@
     <Using Include="Xunit" />
     <Compile Include="..\SmartQuietCinema.Maui\Models\LanguageCatalog.cs" Link="LanguageCatalog.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Models\LanguageOption.cs" Link="LanguageOption.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\MainWindowActivation.cs" Link="MainWindowActivation.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\SingleInstanceGate.cs" Link="SingleInstanceGate.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\StartupErrorText.cs" Link="StartupErrorText.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Resources\Localization\AppResources.Designer.cs" Link="AppResources.Designer.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\CorrectionIntensitySettings.cs" Link="CorrectionIntensitySettings.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ICorrectionIntensityStore.cs" Link="ICorrectionIntensityStore.cs" />

@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using SmartQuietCinema.Maui.Models;
 using SmartQuietCinema.Maui.Resources.Localization;
+using SmartQuietCinema.Maui.WinUI.SingleInstance;
 
 namespace SmartQuietCinema.Tests;
 
@@ -104,6 +105,23 @@ public sealed partial class LocalizationResourceTests
         Assert.All(["SmartQuietCinema", "VB-CABLE"], device => Assert.Contains(device, strings[nameof(AppResources.ProcessingNoVirtualDevice)]));
         Assert.DoesNotContain("SmartQuietCinema", strings[nameof(AppResources.ProcessingMultipleVirtualDevices)]);
         Assert.Contains("CABLE Output", strings[nameof(AppResources.ProcessingVirtualDeviceInUse)]);
+    }
+
+    /// <summary>
+    /// The two reasons for a refused start must have different texts in every language, because the user has to act differently. The texts must not
+    /// contain names of internal objects, which start with the technical name of the application.
+    /// </summary>
+    /// <param name="culture">The checked language.</param>
+    [Theory]
+    [MemberData(nameof(Cultures))]
+    public void StartupErrorsAreDistinctAndPlain(string culture)
+    {
+        Dictionary<string, string> strings = new(Load(culture));
+        string timedOut = strings[StartupErrorText.GetMessageKey(StartupDecision.TimedOut)];
+        string inaccessible = strings[StartupErrorText.GetMessageKey(StartupDecision.Inaccessible)];
+
+        Assert.NotEqual(timedOut, inaccessible);
+        Assert.All([timedOut, inaccessible], message => Assert.DoesNotContain("SmartQuietCinema", message));
     }
 
     /// <summary>

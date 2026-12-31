@@ -228,6 +228,12 @@
   <data name="StartCapture" xml:space="preserve">
     <value>Iniciar captura</value>
   </data>
+  <data name="StartupAccessError" xml:space="preserve">
+    <value>No se pudo iniciar Smart Quiet Cinema porque no fue posible comprobar si la aplicación ya está abierta. Es posible que se esté ejecutando como administrador o en otra cuenta de Windows. Ciérrela allí y vuelva a intentarlo. Si el problema continúa, reinicie el equipo.</value>
+  </data>
+  <data name="StartupClosingError" xml:space="preserve">
+    <value>No se pudo iniciar Smart Quiet Cinema porque otra instancia de la aplicación aún no se ha cerrado. Espere un minuto y vuelva a intentarlo. Si el problema continúa, cierre la sesión de Windows y vuelva a iniciarla.</value>
+  </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Detener captura</value>
   </data>

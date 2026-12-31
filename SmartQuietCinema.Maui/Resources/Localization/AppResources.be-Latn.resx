@@ -228,6 +228,12 @@
   <data name="StartCapture" xml:space="preserve">
     <value>Pačać zachop</value>
   </data>
+  <data name="StartupAccessError" xml:space="preserve">
+    <value>Nie atrymałasia zapuścić Smart Quiet Cinema: niemahčyma pravieryć, ci adkryta ŭžo hetaja prahrama. Mahčyma, jana zapuščana ad imia administratara abo ŭ inšym ulikovym zapisie Windows. Zakryjcie jaje tam i paŭtarycie sprobu. Kali heta nie dapamoža, pierazahruzicie kampjutar.</value>
+  </data>
+  <data name="StartupClosingError" xml:space="preserve">
+    <value>Nie atrymałasia zapuścić Smart Quiet Cinema: inšy ekzemplar prahramy jašče nie zakryŭsia. Pačakajcie chvilinu i paŭtarycie sprobu. Kali heta nie dapamoža, vyjdzicie z Windows i ŭvajdzicie znoŭ.</value>
+  </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Spynić zachop</value>
   </data>

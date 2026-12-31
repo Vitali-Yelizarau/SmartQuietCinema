@@ -52,18 +52,29 @@ namespace SmartQuietCinema.Maui
 
         private bool _isClosing;
 
-        /// <summary>Subscribes to the native close request as soon as the native window exists.</summary>
+        /// <summary>
+        /// Subscribes to the native close request and accepts activation requests from later starts as soon as the native window exists.
+        /// </summary>
         /// <param name="sender">The MAUI window.</param>
         /// <param name="e">Event arguments.</param>
         private void OnWindowHandlerChanged(object? sender, EventArgs e)
         {
-            if ((sender as Window)?.Handler?.PlatformView is Microsoft.UI.Xaml.Window nativeWindow)
-                nativeWindow.AppWindow.Closing += (_, args) => OnNativeWindowClosing(nativeWindow, args);
+            if ((sender as Window)?.Handler?.PlatformView is not Microsoft.UI.Xaml.Window nativeWindow) return;
+
+            nativeWindow.AppWindow.Closing += (_, args) => OnNativeWindowClosing(nativeWindow, args);
+
+            // Requests arrive on another thread, which must not touch the window. The closing check runs on the thread of the window, so a request
+            // that was scheduled just before the window started to close does not reach it anymore.
+            Microsoft.UI.Dispatching.DispatcherQueue dispatcher = nativeWindow.DispatcherQueue;
+            WinUI.Program.MainWindow.Attach(() => dispatcher.TryEnqueue(() =>
+            {
+                if (!_isClosing) WinUI.SingleInstance.NativeWindowActivator.BringToFront(nativeWindow);
+            }));
         }
 
         /// <summary>
         /// Postpones closing until the Windows default outputs are restored and the audio sessions are released, then closes the window.
-        /// The UI thread stays responsive meanwhile.
+        /// The UI thread stays responsive meanwhile. A start during this time waits for the end of this process.
         /// </summary>
         /// <param name="nativeWindow">The window being closed.</param>
         /// <param name="args">The close request, which is canceled while audio is being released.</param>
@@ -77,11 +88,13 @@ namespace SmartQuietCinema.Maui
             args.Cancel = true;
             if (_isClosing) return;
             _isClosing = true;
+            WinUI.Program.BeginClosing();
 
             try
             {
                 var viewModel = IPlatformApplication.Current?.Services.GetService<ViewModels.MainPageViewModel>();
                 string? error = viewModel is null ? null : await viewModel.ShutdownAsync().WaitAsync(AudioShutdownTimeout);
+                WinUI.Program.ConfirmAudioReleased();
                 if (error is not null && Windows.FirstOrDefault()?.Page is Page page) await page.DisplayAlertAsync(page.Window?.Title, error, "OK").WaitAsync(ShutdownErrorDisplayTime);
             }
             catch (Exception exception)
