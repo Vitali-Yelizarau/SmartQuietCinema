@@ -15,6 +15,7 @@
              waiting, failed, or ready for a decision of the user. The notification stays above the scrollable content, so it is always visible and never covers a control.
              The buttons for turning off are placed diagonally: a double click on the first one hits Cancel and does not confirm the warning. -->
         <Border
+            x:Name="NoticeArea"
             Grid.Row="0"
             IsVisible="{Binding IsNoticeVisible}"
             Margin="30,15,30,0"
@@ -89,20 +90,14 @@
 
         </Border>
 
-        <!-- Main scrollable content -->
+        <!-- Main content. The window is normally high enough for it, see WindowSizer. It scrolls only if the monitor is too small. -->
         <ScrollView
             Grid.Row="1">
 
             <VerticalStackLayout
-                Padding="30,30,30,5"
+                x:Name="ScrollingContent"
+                Padding="30,20,30,5"
                 Spacing="14">
-
-                <!-- Application title -->
-                <Label
-                    Text="{Binding Localization[AppTitle]}"
-                    FontSize="28"
-                    FontAttributes="Bold" />
-
 
                 <!-- Audio output device header and capture source -->
                 <Grid ColumnDefinitions="Auto,*"
@@ -114,7 +109,7 @@
                            FontAttributes="Bold"
                            VerticalOptions="Center" />
 
-                    <!-- Active capture source indicator -->
+                    <!-- Active capture source indicator. A capture can only be active in the diagnostic mode. -->
                     <Label Grid.Column="1"
                            Text="{Binding ActiveCaptureSourceText}"
                            IsVisible="{Binding HasActiveCaptureSource}"
@@ -128,40 +123,57 @@
                 </Grid>
 
 
-                <Picker
-                    Title="{Binding Localization[SelectAudioDevice]}"
-                    ItemsSource="{Binding OutputDevices}"
-                    ItemDisplayBinding="{Binding Name, x:DataType=models:AudioOutputDevice}"
-                    SelectedItem="{Binding SelectedOutputDevice}"
-                    SelectedIndexChanged="OnAudioOutputDeviceChanged"
-                    IsEnabled="{Binding CanSelectOutputDevice}"
-                    HorizontalOptions="Fill" />
-
-                <!-- Audio capture diagnostic controls -->
+                <!-- Device selection. WinUI shows no tooltip for a disabled control, and the picker is disabled during processing, so the full name of a long
+                     device belongs to the area around it. The transparent background makes this area react to the pointer. -->
                 <Grid
-                    ColumnDefinitions="*,*"
-                    ColumnSpacing="10">
+                    BackgroundColor="Transparent"
+                    ToolTipProperties.Text="{Binding SelectedOutputDevice.Name}">
 
-                    <Button
-                        Grid.Column="0"
-                        Text="{Binding Localization[StartCapture]}"
-                        Command="{Binding StartCaptureCommand}" />
-
-                    <Button
-                        Grid.Column="1"
-                        Text="{Binding Localization[StopCapture]}"
-                        Command="{Binding StopCaptureCommand}" />
+                    <Picker
+                        x:Name="OutputDevicePicker"
+                        Title="{Binding Localization[SelectAudioDevice]}"
+                        ItemsSource="{Binding OutputDevices}"
+                        ItemDisplayBinding="{Binding Name, x:DataType=models:AudioOutputDevice}"
+                        SelectedItem="{Binding SelectedOutputDevice}"
+                        SelectedIndexChanged="OnAudioOutputDeviceChanged"
+                        IsEnabled="{Binding CanSelectOutputDevice}"
+                        SemanticProperties.Description="{Binding Localization[AudioOutputDevice]}"
+                        HorizontalOptions="Fill" />
 
                 </Grid>
 
-                <!-- Capture status and statistics -->
-                <Label
-                    Text="{Binding CaptureStatus}"
-                    FontAttributes="Bold" />
+                <!-- Diagnostic capture. Only visible after a start with the argument -Debug, see StartupOptions. -->
+                <VerticalStackLayout
+                    IsVisible="{Binding DiagnosticMode.IsEnabled}"
+                    Spacing="14">
 
-                <Label
-                    Text="{Binding CapturedBytesText}"
-                    FontSize="14" />
+                    <!-- Audio capture diagnostic controls -->
+                    <Grid
+                        ColumnDefinitions="*,*"
+                        ColumnSpacing="10">
+
+                        <Button
+                            Grid.Column="0"
+                            Text="{Binding Localization[StartCapture]}"
+                            Command="{Binding StartCaptureCommand}" />
+
+                        <Button
+                            Grid.Column="1"
+                            Text="{Binding Localization[StopCapture]}"
+                            Command="{Binding StopCaptureCommand}" />
+
+                    </Grid>
+
+                    <!-- Capture status and statistics -->
+                    <Label
+                        Text="{Binding CaptureStatus}"
+                        FontAttributes="Bold" />
+
+                    <Label
+                        Text="{Binding CapturedBytesText}"
+                        FontSize="14" />
+
+                </VerticalStackLayout>
 
                 <!-- Correction intensity with the selected percentage -->
                 <Grid
@@ -196,44 +208,38 @@
 
                     <Switch
                         Grid.Column="1"
+                        SemanticProperties.Description="{Binding Localization[AudioProcessing]}"
                         IsToggled="{Binding IsProcessingEnabled}"
                         IsEnabled="{Binding CanToggleProcessing}"
                         VerticalOptions="Center" />
 
                 </Grid>
 
-                <!-- Audio processing state and errors -->
+                <!-- Audio processing state and errors. The minimum height reserves two lines, so the window does not change its size between short and
+                     medium messages. Longer messages make the area higher. -->
                 <Label
                     Text="{Binding ProcessingStatusText}"
+                    MinimumHeightRequest="40"
                     FontSize="14" />
 
             </VerticalStackLayout>
 
         </ScrollView>
 
-        <!-- Apply settings and language selection. The row stays below the scrollable content, so a long message cannot move it.
+        <!-- Language selection. The row stays below the scrollable content, so a long message cannot move it.
              The minimum height is the height of the open language menu (65 + 2 * 5 padding + 2 * 1 border), so opening the menu
              does not move the row either. -->
         <Grid
+            x:Name="LanguageRow"
             Grid.Row="2"
             Margin="30,0,30,4"
-            MinimumHeightRequest="77"
-            ColumnDefinitions="*,Auto"
-            ColumnSpacing="8">
-
-            <!-- Apply settings -->
-            <Button
-                Grid.Column="0"
-                Text="{Binding Localization[ApplySettings]}"
-                HeightRequest="45"
-                VerticalOptions="Start"
-                Margin="0,6,0,0" />
+            MinimumHeightRequest="77">
 
             <!-- Language selection controls -->
             <Grid
-                Grid.Column="1"
                 ColumnDefinitions="Auto,Auto"
                 ColumnSpacing="8"
+                HorizontalOptions="End"
                 VerticalOptions="Start">
 
                 <!-- Scrollable language selection menu -->

@@ -145,6 +145,28 @@ public sealed class ProcessingMessagesTests
     }
 
     /// <summary>
+    /// The German messages must contain the device, the remaining time and the exact caption of the button in a complete sentence. The expected texts are written out, so an
+    /// English fallback, a lost placeholder or a caption that differs from the button cannot pass.
+    /// </summary>
+    [Fact]
+    public void GermanMessagesAreComplete()
+    {
+        LocalizationService german = CreateLocalization("de");
+        var restoration = new PendingRestoration([Lost.Name]);
+
+        Assert.Equal($"Audioverarbeitung ist aktiviert. Ausgabe: {Lost.Name}", ProcessingMessages.GetStatus(new(AudioProcessingState.Running), Lost.Name, german));
+        Assert.Equal($"Ausgabegerät nicht verfügbar: {Lost.Name}", Title(ProcessingNoticeKind.Reconnecting, Reconnecting, null, german));
+        Assert.Contains("sobald dieses Gerät wieder verfügbar ist. Verbleibende Zeit: 17 s.", Details(ProcessingNoticeKind.Reconnecting, Reconnecting, german));
+        Assert.Equal("Die Audioverarbeitung bleibt angehalten. Klicken Sie auf „Auf ausgewähltem Gerät fortsetzen“, um sie fortzusetzen.", Details(ProcessingNoticeKind.OutputReturned, TimedOut, german));
+        Assert.StartsWith("Das Gerät wurde nicht rechtzeitig wieder verbunden.", Details(ProcessingNoticeKind.TimedOut, TimedOut, german));
+        Assert.Equal($"Das Ausgabegerät „{Lost.Name}“ ist verfügbar.", ProcessingMessages.GetResumeDevice(true, Lost.Name, german));
+        Assert.Contains(Lost.Name, ProcessingMessages.GetExitMessage(ExitPromptState.Pending, restoration, german));
+        Assert.Equal("Ursprüngliches Ausgabegerät nicht verfügbar", ProcessingMessages.GetExitTitle(ExitPromptState.Pending, restoration, german));
+        Assert.Equal("Aufnahme gestartet. Abtastrate: 48.000 Hz, Kanäle: 2", string.Format(german.Culture, german[nameof(AppResources.CaptureStarted)], 48000, 2));
+        Assert.Equal("Empfangene Bytes: 1.234.567", string.Format(german.Culture, german[nameof(AppResources.CapturedBytes)], 1234567));
+    }
+
+    /// <summary>
     /// The countdown must begin with the full time and must not show zero while time is left. Prevents a countdown that seems to be over although
     /// the application still reconnects.
     /// </summary>

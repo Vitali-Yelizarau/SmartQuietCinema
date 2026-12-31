@@ -306,6 +306,7 @@ The log (`%LOCALAPPDATA%\SmartQuietCinema\Logs\application.log`, at most about o
 - **Single application instance manually accepted (December 31, 2026).** On the physical computer with VB-CABLE and MIDDLETON, the project owner accepted repeated starts during active processing, the recovery after a forced termination by a start from another folder, and an immediate restart. See [the acceptance record](#manual-acceptance-on-the-physical-host-december-31-2026).
 - **Lost output device manually accepted for the primary scenarios (December 31, 2026, Task #014.2.2).** On one physical computer with VB-CABLE and MIDDLETON, the project owner accepted the reconnection, the deferred restoration, the notifications and the dialog before closing with application package v9, and the question after a restoration behind the open dialog with application package v10. See [the record](#lost-output-device-on-the-physical-host-december-31-2026), which also lists what was covered only by automated tests or by the simulation of the window, and [what remains open](#remaining-limitations-and-investigations).
 - **Sleep and resume manually accepted within a reduced scope (December 31, 2026, Task #014.2.3).** On one physical computer with VB-CABLE and MIDDLETON, the project owner accepted application package v11 in five sleeps: with processing off, with a confirmation, with both ways to refuse, and with a speaker that was switched off during the sleep. See [the record](#sleep-and-resume-on-the-physical-host-december-31-2026). Hibernation, long sleeps and several sleeps without an answer were not tested. All transitions are covered by automated tests with simulated notifications, clocks and devices, and the dialog was checked in a simulation of the window in six languages and both themes.
+- **Compact window, diagnostic mode and German interface manually accepted (December 31, 2026, Task #014.2.5).** On one physical computer the project owner accepted the compact window and `-Debug` with application package v12, `-NoDebug`, Ctrl+Shift+D and the end of a capture before its controls disappear with v12.1, and the German interface with v12.2. The scope was the short checklist of each package. [Main window](#main-window) lists what only automated tests and the simulation cover.
 - **Not yet validated:** the selection of another physical device in the dialog, a manual output change in Windows while outputs wait, a real shutdown or sign-out of Windows while an output is missing, long-run drift, end-to-end latency, playback above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
 - **Correction intensity manually accepted (December 29, 2026).** Automated tests cover it with synthetic signals at 48 kHz stereo. The project owner accepted the unchanged DSP parameters for the current prototype in the VMware guest without BusyVcpu, by subjective listening to the test clip and to the short film Sintel. This does not measure audio quality or latency. Intermittent crackling occurred in the guest, also in Windows test sounds with the application closed; its cause is unconfirmed. On the same day the owner also accepted the live adjustment on the physical computer; see [the acceptance record](#application-acceptance-on-the-physical-host-december-29-2026). For the guest, see [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#correction-intensity-manual-acceptance-december-29-2026).
 - **Not implemented:** background output warm-up.
@@ -454,6 +455,7 @@ Tasks #014.2.2 and #014.2.3 are complete. Their physical acceptance covers one c
 - **Task #014.2.4:** the order in which Windows selects outputs by itself, including the silent virtual device; see [Automatic Windows routing](#automatic-windows-routing).
 - **Task #014.3:** applications with a fixed output in the Windows volume mixer, which bypass processing; see [the requirements](APPLICATION-ROUTING-REQUIREMENTS.md).
 - **WinUI hang in a simulation:** while several simulated application windows ran at the same time and UI Automation opened the device list of the main page, that window stopped responding. The scenario stopped at the same place with the sources of package v9. A memory dump shows an endless loop inside WinUI (`CPendingMessages`), entered from the MAUI `PickerHandler` while the list was opening. With one window at a time the list opened normally, by keyboard and by UI Automation. The trigger is not established, and whether it can happen in normal use is unknown.
+- **Corrected in Task #014.2.5, an error of earlier packages, reproduced with v11:** the application could end without a message when the list of output devices was open at the moment a device disappeared. The list of WinUI remembers the index of the selected item when it opens and restores it when it closes. The application replaced the items about 0.5 seconds after the change, so the index could be invalid, and WinUI ends the process then (`0xC000027B` in `Selector::OnSelectedIndexChanged`, called from `ComboBox::OnClose`). In a simulation on a busy computer, packages v11 and the first state of v12 failed within four attempts; with the correction, 32 attempts passed. The main page and the dialog before closing now close the list before they replace its items. Whether the hang above has the same cause is not established.
 
 ### Sleep and resume on the physical host (December 31, 2026)
 
@@ -510,6 +512,68 @@ Host-side measurements (development PC, `MeasuresTelemetryOverheadOnThisMachine`
 
 Real-time audio performance in the VMware guest is unmeasured.
 
+## Main window
+
+The Windows application has one small window for daily use. It shows the output device, the correction intensity with its percentage, the processing toggle with its status, the language button, and notifications when there are any. There is no page title, because the title bar already names the application.
+
+### Diagnostic mode
+
+The diagnostic mode additionally shows the controls for the A/B capture of a device: starting and stopping a capture, its state, and the received bytes. The command line and the keyboard control it:
+
+| Way | New instance | Running instance |
+| --- | --- | --- |
+| Start without arguments | normal window | shows its window, keeps the current mode |
+| Start with `-Debug` | diagnostic mode | shows its window and the controls; repeating it changes nothing |
+| Start with `-NoDebug` | normal window | shows its window and hides the controls; repeating it changes nothing |
+| Ctrl+Shift+D in the main window | | changes to the other mode |
+
+```powershell
+Start-Process ".\SmartQuietCinema.Maui.exe"
+Start-Process ".\SmartQuietCinema.Maui.exe" -ArgumentList "-Debug"
+Start-Process ".\SmartQuietCinema.Maui.exe" -ArgumentList "-NoDebug"
+```
+
+- **A function of the application, not of the build.** Debug and Release builds behave the same, and no administrator rights are needed.
+- **Arguments:** upper and lower case do not matter. The argument must match completely; `Debug`, `--debug`, `/debug` and unknown arguments are ignored. `-Debug` and `-NoDebug` together cancel each other in either order: a new instance is normal, a running one keeps its mode.
+- **Shortcut:** it needs the focus in the main window and works with every control and keyboard layout, because it uses the virtual key code of the key D and not the typed character. One press changes the mode once, also when the keys are held. Ctrl+Shift+D with Alt or the Windows key does nothing. There is no system-wide hotkey and no keyboard hook. No visible element announces the shortcut.
+- **Lifetime:** the mode ends with the process and is never stored. The next start without arguments is a normal one.
+- **No side effects:** a change only shows or hides controls. It starts neither a capture nor processing, does not interrupt active processing, and changes no routing, device, intensity or language. It writes no additional log, except when a capture could not be stopped.
+- **During a dialog:** the shortcut is ignored while a dialog waits for a decision. The request of a later start is not lost; it is done when the dialog has closed.
+
+**A capture never continues without its controls.** Hiding them during a capture first stops it in the same way as the stop button. The controls disappear only after the capture has been released. As with the stop button, the A/B files exist only if the capture had already reached its full duration; an earlier end saves no files. If the capture cannot be released, the controls stay visible with the localized error, the details go to the diagnostic log, and hiding is refused until the application is closed, because the state of that capture is unknown. A request to show the controls while the capture is ending keeps them visible, but the capture still ends.
+
+`StartupOptions` reads the arguments, `DiagnosticShortcut` recognizes the keys, and [Single application instance](#single-application-instance) describes how a later start reaches the running instance. All of them only send a request to `DiagnosticMode`, which holds the state and is the only place that changes it. Hidden controls take no space.
+
+### Size and behavior
+
+All values are device-independent pixels, so they mean the same at every display scaling.
+
+| | Normal mode | Diagnostic mode | Before Task #014.2.5 |
+| --- | --- | --- | --- |
+| Width at the start | 800 | 800 | 1000 |
+| Height at the start | the content, about 411 | the content, about 560 | 650 (750 requested) |
+| Width | 760 to 1200 | 760 to 1200 | 760 to 1200 |
+| Smallest height | the content | the content | 650 |
+| Largest height | 650 | 750 | 650 |
+
+- **The height follows the content.** `WindowSizer` measures the page after every WinUI layout, and `WindowSizePlanner` decides. A window that the user did not resize always fits its content. A notification or a dialog makes a window grow if it is too low, and afterwards the previous height returns. A height selected by the user is kept, also during a notification.
+- The window is only touched if the result differs, so a countdown or a moving slider does not resize it. The status area reserves two lines for the same reason.
+- **A change of the mode** adjusts the height and both limits, and keeps the width and the position. A height that the user selected before returns when the controls disappear. A height selected while they were visible belongs to the diagnostic mode, so no empty space remains.
+- At the lower edge of the monitor the window moves up while it needs more space, and back afterwards. It never exceeds the work area. If the content needs more than that, for example with very large text, the content scrolls.
+- **Limits:** `MainWindowProcedure` answers the size request of Windows with the scaling of the current monitor. The limits of MAUI were not usable: MAUI converts them once and keeps the physical values, so a window moved from 150 to 100 percent became half as large again and could not be made smaller.
+- **No maximizing:** the maximize button is disabled, and a double click on the title bar and the system command have no effect. A window that another program or a shortcut maximizes is restored immediately. Windows still draws the disabled button, because it only removes both buttons together, and minimizing stays available. There is no full screen mode.
+- **Long device names** can be cut off in the closed device box. The complete name appears as a tooltip, in the opened list and in the status of active processing.
+
+### Verification of the window
+
+- **Automated tests:** `StartupOptionsTests`, `WindowSizePlannerTests` and `MainPageLayoutTests` cover the arguments, the request to a running instance, the sizing rules, and which controls of the page belong to the diagnostic mode. `DiagnosticModeTests` covers the changes of the mode, the shortcut, held keys, overlapping requests and dialogs. `DiagnosticCaptureTests` runs the real view model and the real processing controller with simulated audio and covers the end of a capture, its failure, and undisturbed processing. For this purpose `MauiReplacements.cs` replaces the three MAUI types that the view model needs.
+- **Simulation (December 31, 2026):** the real page with simulated audio in separate processes, one window at a time, at 150 and 100 percent scaling: six languages (German was added later and checked in the same way together with Russian and Spanish), light and dark, smallest and largest size, long device names, very large text, notifications, countdown, time limit, both dialogs, minimizing, and moving between two monitors. The changes of the mode were checked with real processes for the later starts and real key events: with active processing, during a capture that ends slowly or fails, with a notification and an open device list, behind a dialog, and at both scalings. The shortcut worked with the installed Russian and US layouts. The layout files of Windows for Ukrainian, Belarusian and Spanish assign the same key code, but were not used with a keyboard.
+- **Limits:** the light theme was only selected inside the simulated application while Windows used the dark one. The text size setting of Windows was replaced by larger fonts in the application. Other scalings are only covered by calculation, and touch and screen readers were not tested. A capture that cannot be stopped, the German notifications and dialogs, and the change of the mode behind a dialog were only simulated; they were not part of the manual checklists.
+
+### Removed button for applying settings
+
+The page had a button with the caption Apply settings. It never had a command or an event handler, so it did nothing. The intensity takes effect and is stored while the slider moves, and the language is stored on selection. The button and its translations were removed.
+
 ## Single application instance
 
 On Windows, one application process operates per Windows session, regardless of the folder, the file name and the version. A second start shows the window of the running instance and ends without a window or message of its own. The implementation is limited to the Windows application (`SmartQuietCinema.Maui/Platforms/Windows`).
@@ -522,10 +586,12 @@ On Windows, one application process operates per Windows session, regardless of 
 | `SmartQuietCinema.SingleInstance.Activation` | Event, automatic reset | A request to show the window. Several requests can merge. |
 | `SmartQuietCinema.SingleInstance.Accepting` | Event, manual reset | Set while the owner handles requests, reset when it starts to close. |
 
+Two more events with automatic reset, `SmartQuietCinema.SingleInstance.Diagnostics` and `SmartQuietCinema.SingleInstance.NoDiagnostics`, only carry the wish of a later start to show or hide the controls of the [diagnostic mode](#diagnostic-mode). The later start withdraws an unread opposite wish, sets its event before the activation, and the running instance reads both when it shows its window. They take no part in the decision who operates. Older versions that do not know an event only show their window (package v12 knows only the first one), and without the events the start continues normally.
+
 **The names and meanings are a protocol between versions. Do not change them, and never put a path or a version into them.**
 
 - **Start:** a process waits for the mutex and the accepting event together, without polling. The mutex has priority. With the mutex it operates. With the event it passes its right to set the foreground window, sends a request, and watches the owner for another 0.5 seconds. If the owner ends or starts to close meanwhile, the process waits for the mutex again.
-- **Activation:** a pool thread receives the request and only schedules it for the window. A request that arrives before the window exists is kept. A minimized window is restored, a maximized one stays maximized. If Windows refuses the foreground, it highlights the taskbar button.
+- **Activation:** a pool thread receives the request and only schedules it for the window. A request that arrives before the window exists is kept. A minimized window is restored. If Windows refuses the foreground, it highlights the taskbar button.
 - **Closing:** the owner resets the accepting event before it releases the audio devices, and releases the mutex after the audio streams, the routing and the recovery file are released. If the release is not confirmed within its time limit, the mutex stays owned until the process ends. Waiting starts then see the free mutex; one operates and the others activate it.
 - **Crash:** Windows releases the mutex with the process and reports it as abandoned to the next owner, which operates normally and runs the routing recovery. An accepting signal or a request left behind by the crash is harmless: the free mutex has priority, and an old request only shows the new window once more.
 - **Failures:** if another instance does not end within 60 seconds, or Windows refuses the objects, the start shows a message in the interface language and exits with code 2. No failure lets a process operate without the mutex.
@@ -590,9 +656,22 @@ At startup the application uses the first supported language of this list:
 2. the Windows interface language (`CultureInfo.CurrentUICulture`), not the regional format;
 3. English.
 
-- `LanguageCatalog` resolves a culture through its parents, so es-MX uses Spanish and uk-UA uses Ukrainian. The script is kept: be-BY uses Belarusian Cyrillic, be-Latn-BY uses Belarusian Latin.
+The application supports seven interface languages. The selector shows the captions in this order:
+
+| Caption | Culture | Language |
+| --- | --- | --- |
+| BY-Ł | `be-Latn` | Belarusian, Latin script |
+| BY-Ў | `be` | Belarusian, Cyrillic script |
+| DE | `de` | German (Deutsch), Standard German for Germany |
+| EN | `en` | English, the neutral language |
+| ES | `es` | Spanish |
+| UA | `uk` | Ukrainian |
+| RU | `ru` | Russian, always last |
+
+- `LanguageCatalog` resolves a culture through its parents, so es-MX uses Spanish, uk-UA uses Ukrainian and de-AT uses German. The script is kept: be-BY uses Belarusian Cyrillic, be-Latn-BY uses Belarusian Latin.
 - Only a selection in the language menu is stored. Without one, every start follows the Windows interface language. An invalid or unsupported stored code is ignored.
 - The selection is stored through MAUI `Preferences`. The unpackaged Windows application keeps it in `%LOCALAPPDATA%\User Name\com.companyname.smartquietcinema.maui\Settings\preferences.dat`; `User Name` is the literal MAUI default for a missing publisher name. Changing the publisher name or `ApplicationId` moves the file, and the stored selection is lost.
 - Earlier versions did not store a language, so there is no older preference to migrate.
+- **German (Task #014.2.5):** the texts use the formal address. Sleep is called "Standbymodus" as in the German support pages of Microsoft, because "Energiesparmodus" also names the energy saver of Windows 11. Before German was supported, a German Windows started the application in English; without a stored selection it now starts in German.
 
 The localization rules for contributors and coding agents are in [AGENTS.md](AGENTS.md#localization).

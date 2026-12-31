@@ -19,26 +19,35 @@ namespace SmartQuietCinema.Maui.WinUI
         internal static MainWindowActivation MainWindow { get; } = new();
 
         /// <summary>Decides whether this process operates. The static reference keeps the ownership alive until the process ends.</summary>
-        private static readonly SingleInstanceGate Gate = new(SingleInstanceGate.DefaultName, MainWindow.Request, NativeWindowActivator.PassForegroundRight, SingleInstanceGate.DefaultTimeout);
+        private static readonly SingleInstanceGate Gate = new(SingleInstanceGate.DefaultName, MainWindow.Request, PrepareActivationRequest, SingleInstanceGate.DefaultTimeout);
+
+        /// <summary>Asks the running instance to show or hide the diagnostic controls, or receives this request as the running instance.</summary>
+        private static readonly DiagnosticModeRequest DiagnosticRequest = new(SingleInstanceGate.DefaultName);
 
         private static bool _isAudioReleased;
+
+        /// <summary>Gets the options of this start.</summary>
+        internal static StartupOptions Options { get; private set; } = new(DiagnosticModeCommand.Keep);
 
         /// <summary>
         /// Starts the application if no other instance is operating, and otherwise shows the window of the running instance.
         /// </summary>
+        /// <param name="arguments">The command line without the program name. See <see cref="StartupOptions"/>.</param>
         /// <returns>Zero, or <see cref="RefusedExitCode"/>.</returns>
         /// <remarks>
         /// The ownership belongs to the calling thread. This is the main thread, which runs the user interface and ends with the process, so the
         /// ownership cannot get lost while the application works.
         /// </remarks>
         [STAThread]
-        private static int Main()
+        private static int Main(string[] arguments)
         {
+            Options = StartupOptions.Parse(arguments);
             StartupDecision decision = Gate.Enter();
             if (decision != StartupDecision.Start)
             {
                 // Close the objects first, because a message can stay open for a long time.
                 Gate.Dispose();
+                DiagnosticRequest.Dispose();
                 if (decision == StartupDecision.ActivatedExisting) return 0;
 
                 LocalizationService localization = StartupErrorText.SelectLanguage(CultureInfo.CurrentUICulture, new LanguagePreferenceStore());
@@ -58,6 +67,20 @@ namespace SmartQuietCinema.Maui.WinUI
             if (_isAudioReleased) Gate.Dispose();
             return 0;
         }
+
+        /// <summary>
+        /// Gives the running instance everything it needs to show its window: the right to come to the foreground, and the diagnostic mode this start asked
+        /// for. The gate calls it before it sends the activation request.
+        /// </summary>
+        private static void PrepareActivationRequest()
+        {
+            NativeWindowActivator.PassForegroundRight();
+            DiagnosticRequest.Send(Options.DiagnosticCommand);
+        }
+
+        /// <summary>Takes the request of a later start to show or hide the diagnostic controls.</summary>
+        /// <returns>What a later start asked for since the last call.</returns>
+        internal static DiagnosticModeCommand TakeDiagnosticRequest() => DiagnosticRequest.Take();
 
         /// <summary>
         /// Announces that this instance is closing: the next start waits for its end instead of activating it. Must be called on the UI thread

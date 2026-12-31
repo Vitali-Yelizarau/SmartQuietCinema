@@ -28,6 +28,7 @@ public static class LanguageCatalog
             new("be", "BY-Ў", "Беларуская (кірыліца)"),
             new("be-Latn", "BY-Ł", "Biełaruskaja łacinka"),
             new("uk", "UA", "Українська"),
+            new("de", "DE", "Deutsch"),
             new("es", "ES", "Español"),
             new(LastCultureCode, "RU", "Русский")
         ]));

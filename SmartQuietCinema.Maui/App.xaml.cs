@@ -15,23 +15,13 @@ namespace SmartQuietCinema.Maui
 
 
 #if WINDOWS
-            const double defaultWidth = 1000;
-            const double defaultHeight = 750;
+            // WindowSizer replaces the initial height after the first layout. It also sets the limits, because the ones of MAUI do not follow the display scaling.
+            window.Width = WinUI.WindowSizer.InitialWidth;
+            window.Height = WinUI.Program.Options.IsDiagnosticMode ? WinUI.WindowSizer.InitialDiagnosticHeight : WinUI.WindowSizer.InitialHeight;
 
-            const double minimumWidth = 760;
-            const double maximumWidth = 1200;
-
-            const double minimumHeight = 650;
-            const double maximumHeight = 650;
-
-            window.Width = defaultWidth;
-            window.Height = defaultHeight;
-
-            window.MinimumWidth = minimumWidth;
-            window.MaximumWidth = maximumWidth;
-
-            window.MinimumHeight = minimumHeight;
-            window.MaximumHeight = maximumHeight;
+            // The content has a natural size, so a full screen would only add empty space. The button and the keyboard of Windows follow this
+            // setting; MainWindowProcedure ignores the double click on the title bar.
+            window.IsMaximizable = false;
 
             window.HandlerChanged += OnWindowHandlerChanged;
 #endif
@@ -57,27 +47,39 @@ namespace SmartQuietCinema.Maui
         /// <summary>Win32 message WM_ENDSESSION: the session ends now, or it does not end after all when the first parameter is zero.</summary>
         private const uint EndSessionMessage = 0x0016;
 
+        /// <summary>Fits the window to its content. The reference shows that it belongs to the window; its events keep it alive.</summary>
+        private WinUI.WindowSizer? _windowSizer;
+
         private bool _isClosing;
         private bool _isSessionEnding;
 
         /// <summary>
-        /// Subscribes to the native close request, to the loss of the output device and to the question after a sleep, and accepts activation requests from
+        /// Subscribes to the native close request, to the layout that determines the window size, to the loss of the output device, to the question after a sleep and to the diagnostic shortcut, and accepts activation requests from
         /// later starts as soon as the native window exists.
         /// </summary>
         /// <param name="sender">The MAUI window.</param>
         /// <param name="e">Event arguments.</param>
         private void OnWindowHandlerChanged(object? sender, EventArgs e)
         {
-            if ((sender as Window)?.Handler?.PlatformView is not Microsoft.UI.Xaml.Window nativeWindow) return;
+            if (sender is not Window { Handler.PlatformView: Microsoft.UI.Xaml.Window nativeWindow } window) return;
 
             nativeWindow.AppWindow.Closing += (_, args) => OnNativeWindowClosing(nativeWindow, args);
+
+            Services.DiagnosticMode? diagnosticMode = IPlatformApplication.Current?.Services.GetService<Services.DiagnosticMode>();
+            if (diagnosticMode is not null)
+            {
+                WinUI.MainWindowProcedure.Attach(nativeWindow, WinUI.WindowSizer.GetInitialLimits(diagnosticMode));
+                _windowSizer = new WinUI.WindowSizer(window, nativeWindow, diagnosticMode);
+            }
 
             // Requests arrive on another thread, which must not touch the window. The closing check runs on the thread of the window, so a request
             // that was scheduled just before the window started to close does not reach it anymore.
             Microsoft.UI.Dispatching.DispatcherQueue dispatcher = nativeWindow.DispatcherQueue;
             WinUI.Program.MainWindow.Attach(() => dispatcher.TryEnqueue(() =>
             {
-                if (!_isClosing) WinUI.SingleInstance.NativeWindowActivator.BringToFront(nativeWindow);
+                if (_isClosing) return;
+                if (diagnosticMode is not null) _ = diagnosticMode.RequestAsync(WinUI.Program.TakeDiagnosticRequest());
+                WinUI.SingleInstance.NativeWindowActivator.BringToFront(nativeWindow);
             }));
 
             if (IPlatformApplication.Current?.Services is not IServiceProvider services) return;
@@ -92,6 +94,13 @@ namespace SmartQuietCinema.Maui
 
             // The page shows the notification, but the window can be minimized or covered when the sound stops.
             ViewModels.MainPageViewModel viewModel = services.GetRequiredService<ViewModels.MainPageViewModel>();
+            if (diagnosticMode is not null)
+            {
+                diagnosticMode.Connect(viewModel.EndCaptureAsync, () => _isClosing || WinUI.AppDialog.IsVisible);
+                WinUI.AppDialog.Closed += () => _ = diagnosticMode.ContinueAsync();
+                WinUI.DiagnosticShortcutInput.Attach(nativeWindow.Content, new Services.DiagnosticShortcut(diagnosticMode));
+            }
+
             bool isAttentionNeeded = false;
             viewModel.PropertyChanged += (_, args) =>
             {

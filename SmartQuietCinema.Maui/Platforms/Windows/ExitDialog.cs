@@ -35,6 +35,8 @@ namespace SmartQuietCinema.Maui.WinUI
                 if (!ReferenceEquals(shownOutputs, prompt.Outputs))
                 {
                     shownOutputs = prompt.Outputs;
+                    // An open list restores the index of its selected item when it closes, which ends the application if the items changed meanwhile.
+                    outputs.IsDropDownOpen = false;
                     outputs.Items.Clear();
                     foreach (AudioOutputDevice output in shownOutputs) outputs.Items.Add(new ComboBoxItem { Content = output.Name, Tag = output });
                 }

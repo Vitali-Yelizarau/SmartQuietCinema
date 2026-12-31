@@ -15,7 +15,7 @@ namespace SmartQuietCinema.Maui.ViewModels
     /// Provides audio output device selection, the audio processing toggle, the notification about a lost output or an unrestored Windows output,
     /// the correction intensity, capture controls, and diagnostic information for the main application page.
     /// </summary>
-    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, IDiagnosticLog log)
+    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, DiagnosticMode diagnosticMode, IDiagnosticLog log)
         : INotifyPropertyChanged
     {
         /// <summary>
@@ -52,6 +52,11 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// translated strings to the user interface.
         /// </summary>
         public LocalizationService Localization { get; } = localization ?? throw new ArgumentNullException(nameof(localization));
+
+        /// <summary>
+        /// Gets whether the page shows the controls of the diagnostic capture. The capture itself works the same way in both modes.
+        /// </summary>
+        public DiagnosticMode DiagnosticMode { get; } = diagnosticMode ?? throw new ArgumentNullException(nameof(diagnosticMode));
         private readonly IAudioOutputDeviceProvider _deviceProvider = deviceProvider ?? throw new ArgumentNullException(nameof(deviceProvider));
         private readonly IAudioEndpointMonitor _endpointMonitor = endpointMonitor ?? throw new ArgumentNullException(nameof(endpointMonitor));
         private readonly IAudioCaptureSessionFactory _captureFactory = captureFactory ?? throw new ArgumentNullException(nameof(captureFactory));
@@ -112,6 +117,15 @@ namespace SmartQuietCinema.Maui.ViewModels
         private Command? _stopCaptureCommand;
 
         private bool _isBusy;
+
+        /// <summary>The running or the last release of a capture session, so everyone who needs its end waits for the same one.</summary>
+        private Task<bool>? _captureRelease;
+
+        /// <summary>
+        /// Whether a capture session could not be released. Nobody knows then whether it still records, so the diagnostic controls with the error stay visible until
+        /// the application ends.
+        /// </summary>
+        private bool _isCaptureUnreleased;
         private long _capturedBytes;
 
         /// <summary>
@@ -204,6 +218,9 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// Occurs when a ViewModel property changes.
         /// </summary>
         public event PropertyChangedEventHandler? PropertyChanged;
+
+        /// <summary>Occurs on the UI thread directly before the items of <see cref="OutputDevices"/> are replaced, so the page can close the list first.</summary>
+        public event Action? OutputDevicesChanging;
 
         /// <summary>
         /// Gets the available audio output devices.
@@ -408,6 +425,7 @@ namespace SmartQuietCinema.Maui.ViewModels
 
             if (!OutputDevices.SequenceEqual(endpoints.OutputDevices))
             {
+                OutputDevicesChanging?.Invoke();
                 // Clearing the list also clears the picker selection.
                 OutputDevices.Clear();
                 foreach (var device in endpoints.OutputDevices) OutputDevices.Add(device);
@@ -786,14 +804,14 @@ namespace SmartQuietCinema.Maui.ViewModels
 
 
         /// <summary>
-        /// Starts a new audio capture session for the selected device.
+        /// Starts a new audio capture session for the selected device. Does nothing without the diagnostic controls, which show and stop it.
         /// </summary>
         /// <returns>
         /// A task representing the capture startup operation.
         /// </returns>
         public async Task StartCaptureAsync()
         {
-            if (!CanStartCapture()) return;
+            if (!CanStartCapture() || !DiagnosticMode.IsEnabled) return;
 
             var selectedDevice = SelectedOutputDevice!;
 
@@ -821,18 +839,7 @@ namespace SmartQuietCinema.Maui.ViewModels
                 _log.Write("The capture could not be started.", ex);
                 SetCaptureStatus(nameof(AppResources.CaptureStartError));
 
-                if (session is not null)
-                {
-                    try
-                    {
-                        await session.DisposeAsync();
-                    }
-                    catch (Exception cleanupException)
-                    {
-                        _log.Write("The failed capture could not be released.", cleanupException);
-                        SetCaptureStatus(nameof(AppResources.CaptureStartAndCleanupError));
-                    }
-                }
+                if (session is not null) await (_captureRelease = ReleaseCaptureAsync(session, "The failed capture could not be released.", nameof(AppResources.CaptureStartAndCleanupError)));
             }
             finally
             {
@@ -850,10 +857,29 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <returns>
         /// A task representing the capture shutdown operation.
         /// </returns>
-        public async Task StopCaptureAsync()
+        public Task StopCaptureAsync()
         {
-            if (!CanStopCapture()) return;
+            if (_captureRelease is { IsCompleted: false }) return _captureRelease;
 
+            return CanStopCapture() ? _captureRelease = StopActiveCaptureAsync() : Task.CompletedTask;
+        }
+
+        /// <summary>Stops the active capture session, or waits for a stop that already runs, and tells whether the diagnostic controls may disappear.</summary>
+        /// <returns>
+        /// Whether no capture can be active anymore. After a session that could not be released, the answer stays negative and the capture status shows the error,
+        /// also if a later capture ended normally.
+        /// </returns>
+        public async Task<bool> EndCaptureAsync()
+        {
+            await StopCaptureAsync();
+            if (_isCaptureUnreleased) SetCaptureStatus(nameof(AppResources.CaptureStopError));
+            return !_isCaptureUnreleased;
+        }
+
+        /// <summary>Stops the active capture session and updates the page.</summary>
+        /// <returns>Whether the session was released.</returns>
+        private async Task<bool> StopActiveCaptureAsync()
+        {
             _isBusy = true;
             UpdateCommandStates();
 
@@ -864,15 +890,11 @@ namespace SmartQuietCinema.Maui.ViewModels
 
             try
             {
-                await session.DisposeAsync();
+                if (!await ReleaseCaptureAsync(session, "The capture could not be stopped.", nameof(AppResources.CaptureStopError))) return false;
 
                 CapturedBytes = session.CapturedBytes;
                 SetCaptureStatus(nameof(AppResources.CaptureStopped));
-            }
-            catch (Exception ex)
-            {
-                _log.Write("The capture could not be stopped.", ex);
-                SetCaptureStatus(nameof(AppResources.CaptureStopError));
+                return true;
             }
             finally
             {
@@ -883,6 +905,27 @@ namespace SmartQuietCinema.Maui.ViewModels
 
                 // Device changes during the capture did not update the list.
                 _ = RefreshOutputDevicesAsync();
+            }
+        }
+
+        /// <summary>Releases a capture session and reports an error in the capture status and in the log.</summary>
+        /// <param name="session">The session.</param>
+        /// <param name="logMessage">The description for the log.</param>
+        /// <param name="errorKey">The resource key of the text for the user.</param>
+        /// <returns>Whether the session was released.</returns>
+        private async Task<bool> ReleaseCaptureAsync(IAudioCaptureSession session, string logMessage, string errorKey)
+        {
+            try
+            {
+                await session.DisposeAsync();
+                return true;
+            }
+            catch (Exception exception)
+            {
+                _log.Write(logMessage, exception);
+                SetCaptureStatus(errorKey);
+                _isCaptureUnreleased = true;
+                return false;
             }
         }
 
