@@ -124,7 +124,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Capture failed: {0}. Cleanup failed: {1}.
+        ///   Looks up a localized string similar to Capture could not be started, and an audio device was not released correctly. Restart the application and try again..
         /// </summary>
         public static string CaptureStartAndCleanupError {
             get {
@@ -142,7 +142,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Failed to start capture: {0}.
+        ///   Looks up a localized string similar to Capture could not be started. Check that the device is connected and try again..
         /// </summary>
         public static string CaptureStartError {
             get {
@@ -160,7 +160,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Failed to stop capture: {0}.
+        ///   Looks up a localized string similar to Capture stopped with an error. The recording may be incomplete..
         /// </summary>
         public static string CaptureStopError {
             get {
@@ -192,6 +192,303 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string CorrectionIntensity {
             get {
                 return ResourceManager.GetString("CorrectionIntensity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Apply and exit.
+        /// </summary>
+        public static string ExitApply {
+            get {
+                return ResourceManager.GetString("ExitApply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows did not switch to the selected device. Try again or select another device..
+        /// </summary>
+        public static string ExitApplyError {
+            get {
+                return ResourceManager.GetString("ExitApplyError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is disabled. If you do not hear any sound, select an output device in Windows sound settings..
+        /// </summary>
+        public static string ExitChangedDetails {
+            get {
+                return ResourceManager.GetString("ExitChangedDetails", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows may now be sending sound to another device. The original output device is: {0}..
+        /// </summary>
+        public static string ExitChangedMessage {
+            get {
+                return ResourceManager.GetString("ExitChangedMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check the Windows sound output.
+        /// </summary>
+        public static string ExitChangedTitle {
+            get {
+                return ResourceManager.GetString("ExitChangedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close application.
+        /// </summary>
+        public static string ExitClose {
+            get {
+                return ResourceManager.GetString("ExitClose", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If you exit without selecting a device, you may not hear any sound from Windows. To restore the original output later, start Smart Quiet Cinema again when the device is available..
+        /// </summary>
+        public static string ExitConsequence {
+            get {
+                return ResourceManager.GetString("ExitConsequence", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected device is no longer available. Select another device..
+        /// </summary>
+        public static string ExitDeviceUnavailable {
+            get {
+                return ResourceManager.GetString("ExitDeviceUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The original output device is currently unavailable: {0}. Windows is still sending sound to the silent virtual audio device..
+        /// </summary>
+        public static string ExitMessage {
+            get {
+                return ResourceManager.GetString("ExitMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Windows sound output could not be returned to this device: {0}. Windows is still sending sound to the silent virtual audio device..
+        /// </summary>
+        public static string ExitMessageRejected {
+            get {
+                return ResourceManager.GetString("ExitMessageRejected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to No other output device is available. Connect a device, then select it here..
+        /// </summary>
+        public static string ExitNoDevices {
+            get {
+                return ResourceManager.GetString("ExitNoDevices", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do you still want to close Smart Quiet Cinema?.
+        /// </summary>
+        public static string ExitQuestion {
+            get {
+                return ResourceManager.GetString("ExitQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your previous Windows audio settings have been restored. Audio processing is disabled..
+        /// </summary>
+        public static string ExitRestoredDetails {
+            get {
+                return ResourceManager.GetString("ExitRestoredDetails", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The audio device “{0}” has been successfully reconnected..
+        /// </summary>
+        public static string ExitRestoredMessage {
+            get {
+                return ResourceManager.GetString("ExitRestoredMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Original audio output device is available again.
+        /// </summary>
+        public static string ExitRestoredTitle {
+            get {
+                return ResourceManager.GetString("ExitRestoredTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows output device after Smart Quiet Cinema closes.
+        /// </summary>
+        public static string ExitSelectDevice {
+            get {
+                return ResourceManager.GetString("ExitSelectDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stay in application.
+        /// </summary>
+        public static string ExitStay {
+            get {
+                return ResourceManager.GetString("ExitStay", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Original output device unavailable.
+        /// </summary>
+        public static string ExitTitle {
+            get {
+                return ResourceManager.GetString("ExitTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Exit without restoring audio.
+        /// </summary>
+        public static string ExitWithoutRestoring {
+            get {
+                return ResourceManager.GetString("ExitWithoutRestoring", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Cancel.
+        /// </summary>
+        public static string OutputLossCancel {
+            get {
+                return ResourceManager.GetString("OutputLossCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Continue on the selected device.
+        /// </summary>
+        public static string OutputLossContinue {
+            get {
+                return ResourceManager.GetString("OutputLossContinue", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing could not be resumed.
+        /// </summary>
+        public static string OutputLossContinueErrorTitle {
+            get {
+                return ResourceManager.GetString("OutputLossContinueErrorTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing remains suspended. Press “{0}” to resume it on this device..
+        /// </summary>
+        public static string OutputLossOtherDevice {
+            get {
+                return ResourceManager.GetString("OutputLossOtherDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is suspended. Press “{0}” to resume it on this device. If the previous device returns first, processing resumes on it automatically. Time remaining: {1} s..
+        /// </summary>
+        public static string OutputLossOtherDeviceReconnecting {
+            get {
+                return ResourceManager.GetString("OutputLossOtherDeviceReconnecting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another output device is selected: {0}.
+        /// </summary>
+        public static string OutputLossOtherDeviceTitle {
+            get {
+                return ResourceManager.GetString("OutputLossOtherDeviceTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is suspended. It resumes automatically as soon as this device is available again. Time remaining: {0} s. You can also select another output device and continue on it..
+        /// </summary>
+        public static string OutputLossReconnecting {
+            get {
+                return ResourceManager.GetString("OutputLossReconnecting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is still suspended. It resumes automatically in a moment..
+        /// </summary>
+        public static string OutputLossResuming {
+            get {
+                return ResourceManager.GetString("OutputLossResuming", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing remains suspended. Press “{0}” to resume it..
+        /// </summary>
+        public static string OutputLossReturned {
+            get {
+                return ResourceManager.GetString("OutputLossReturned", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Output device available again: {0}.
+        /// </summary>
+        public static string OutputLossReturnedTitle {
+            get {
+                return ResourceManager.GetString("OutputLossReturnedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The device did not reconnect in time. Audio processing remains suspended. Select an output device and continue on it, or turn audio processing off..
+        /// </summary>
+        public static string OutputLossTimeout {
+            get {
+                return ResourceManager.GetString("OutputLossTimeout", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Output device unavailable: {0}.
+        /// </summary>
+        public static string OutputLossTitle {
+            get {
+                return ResourceManager.GetString("OutputLossTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Turn off audio processing.
+        /// </summary>
+        public static string OutputLossTurnOff {
+            get {
+                return ResourceManager.GetString("OutputLossTurnOff", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If you turn off audio processing, Windows will play sound through another device again: {0}. Turn off audio processing?.
+        /// </summary>
+        public static string OutputLossTurnOffWarning {
+            get {
+                return ResourceManager.GetString("OutputLossTurnOffWarning", resourceCulture);
             }
         }
         
@@ -232,7 +529,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The selected device could not play the processed audio. Select another output device. Details: {0}.
+        ///   Looks up a localized string similar to The selected device could not play the processed audio. Select another output device..
         /// </summary>
         public static string ProcessingOutputError {
             get {
@@ -241,7 +538,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The saved Windows output settings are damaged, so they could not be restored automatically. Check in Windows sound settings (mmsys.cpl) that your output device is selected. Details: {0}.
+        ///   Looks up a localized string similar to The saved Windows output settings are damaged, so they could not be restored automatically. Check in Windows sound settings that your output device is selected..
         /// </summary>
         public static string ProcessingRecoveryInvalid {
             get {
@@ -250,7 +547,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Audio processing is off, but Windows still plays to the silent virtual audio device (SmartQuietCinema or CABLE Input). Select your output device in Windows sound settings (mmsys.cpl). Details: {0}.
+        ///   Looks up a localized string similar to Audio processing is off, but the Windows sound output could not be returned to this device: {0}. The application tries again automatically. If there is still no sound, select your output device in Windows sound settings..
         /// </summary>
         public static string ProcessingRestoreError {
             get {
@@ -259,7 +556,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Audio processing stopped because of an error: {0}.
+        ///   Looks up a localized string similar to Audio processing stopped because of an unexpected error. Turn it on again. If the error repeats, restart the application..
         /// </summary>
         public static string ProcessingRouteError {
             get {
@@ -286,7 +583,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Failed to start audio processing: {0}.
+        ///   Looks up a localized string similar to Audio processing could not be started. Check that the output device is connected and try again. If this does not help, restart the application..
         /// </summary>
         public static string ProcessingStartError {
             get {
@@ -304,7 +601,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Audio processing is off, but an audio device was not released correctly: {0}.
+        ///   Looks up a localized string similar to Audio processing is off, but an audio device was not released correctly. If there is no sound, restart the application..
         /// </summary>
         public static string ProcessingStopError {
             get {
@@ -322,7 +619,16 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Windows could not be switched to the virtual audio device (SmartQuietCinema or CABLE Input) automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl) and turn processing on again. After you turn processi [rest of string was truncated]&quot;;.
+        ///   Looks up a localized string similar to Audio processing is suspended.
+        /// </summary>
+        public static string ProcessingSuspended {
+            get {
+                return ResourceManager.GetString("ProcessingSuspended", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows could not be switched to the virtual audio device (SmartQuietCinema or CABLE Input) automatically, so audio processing stays off. You can select that device in Windows sound settings and turn processing on again. After you turn processing off, select your own output device again..
         /// </summary>
         public static string ProcessingSwitchError {
             get {
@@ -331,7 +637,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The virtual audio device uses an unsupported format. Select 2 channels and 48000 Hz for it in Windows sound settings (mmsys.cpl). Details: {0}.
+        ///   Looks up a localized string similar to The virtual audio device uses an unsupported format. Select 2 channels and 48000 Hz for it in Windows sound settings..
         /// </summary>
         public static string ProcessingVirtualDeviceFormat {
             get {
@@ -340,7 +646,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Another application is recording from VB-CABLE (CABLE Output) and would receive all sound played by Windows, so audio processing stays off. Stop the recording in that application and try again. Details: {0}.
+        ///   Looks up a localized string similar to Another application is recording from VB-CABLE (CABLE Output) and would receive all sound played by Windows, so audio processing stays off. Stop the recording in that application and try again. Applications: {0}.
         /// </summary>
         public static string ProcessingVirtualDeviceInUse {
             get {
@@ -349,7 +655,7 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to The installed VB-CABLE driver is not supported. Install the current version from the VB-Audio website. Details: {0}.
+        ///   Looks up a localized string similar to The installed VB-CABLE driver is not supported. Install the current version from the VB-Audio website..
         /// </summary>
         public static string ProcessingVirtualDeviceUnsupported {
             get {
@@ -358,11 +664,38 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Audio processing is off. The virtual audio device (SmartQuietCinema or CABLE Input) was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings (mmsys.cpl)..
+        ///   Looks up a localized string similar to Audio processing is off. The virtual audio device (SmartQuietCinema or CABLE Input) was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings..
         /// </summary>
         public static string ProcessingVirtualStillDefault {
             get {
                 return ResourceManager.GetString("ProcessingVirtualStillDefault", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The Windows sound output was not restored.
+        /// </summary>
+        public static string RestoreErrorTitle {
+            get {
+                return ResourceManager.GetString("RestoreErrorTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is off, but Windows is still sending sound to the silent virtual audio device. The sound returns automatically as soon as this device is available again. If you do not want to wait, select another output device in Windows sound settings..
+        /// </summary>
+        public static string RestorePending {
+            get {
+                return ResourceManager.GetString("RestorePending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Waiting for the output device: {0}.
+        /// </summary>
+        public static string RestorePendingTitle {
+            get {
+                return ResourceManager.GetString("RestorePendingTitle", resourceCulture);
             }
         }
         
@@ -417,6 +750,15 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string StopCapture {
             get {
                 return ResourceManager.GetString("StopCapture", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to unknown device.
+        /// </summary>
+        public static string UnknownDevice {
+            get {
+                return ResourceManager.GetString("UnknownDevice", resourceCulture);
             }
         }
     }

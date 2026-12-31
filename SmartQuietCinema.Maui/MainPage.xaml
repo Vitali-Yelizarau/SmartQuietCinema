@@ -3,16 +3,95 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:viewModels="clr-namespace:SmartQuietCinema.Maui.ViewModels"
              xmlns:uiModels="clr-namespace:SmartQuietCinema.Maui.Models"
+             xmlns:services="clr-namespace:SmartQuietCinema.Maui.Services"
              xmlns:models="clr-namespace:SmartQuietCinema.Core.Models;assembly=SmartQuietCinema.Core"
              x:Class="SmartQuietCinema.Maui.MainPage"
              x:DataType="viewModels:MainPageViewModel">
 
     <Grid
-        RowDefinitions="*,Auto">
+        RowDefinitions="Auto,*,Auto">
+
+        <!-- Notification about a lost output device or a Windows output that was not restored yet. The border color repeats what the title says:
+             waiting, failed, or ready for a decision of the user. The notification stays above the scrollable content, so it is always visible and never covers a control.
+             The buttons for turning off are placed diagonally: a double click on the first one hits Cancel and does not confirm the warning. -->
+        <Border
+            Grid.Row="0"
+            IsVisible="{Binding IsNoticeVisible}"
+            Margin="30,15,30,0"
+            Padding="15,10"
+            BackgroundColor="{AppThemeBinding Light={StaticResource Gray100}, Dark=#303035}"
+            StrokeThickness="2"
+            StrokeShape="RoundRectangle 10">
+
+            <Border.Style>
+                <Style TargetType="Border">
+                    <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Warning}, Dark={StaticResource WarningDark}}" />
+                    <Style.Triggers>
+                        <DataTrigger TargetType="Border" Binding="{Binding NoticeTone}" Value="{x:Static services:ProcessingNoticeTone.Error}">
+                            <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Error}, Dark={StaticResource ErrorDark}}" />
+                        </DataTrigger>
+                        <!-- The colors of the primary buttons: the notification waits for one of them. -->
+                        <DataTrigger TargetType="Border" Binding="{Binding NoticeTone}" Value="{x:Static services:ProcessingNoticeTone.Action}">
+                            <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource PrimaryDark}}" />
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Border.Style>
+
+            <VerticalStackLayout
+                Spacing="8">
+
+                <Label
+                    Text="{Binding NoticeTitle}"
+                    FontAttributes="Bold" />
+
+                <Label
+                    Text="{Binding NoticeDetails}"
+                    FontSize="14" />
+
+                <!-- Continue on another device or turn processing off -->
+                <Grid
+                    IsVisible="{Binding IsOutputLossChoiceVisible}"
+                    ColumnDefinitions="*,*"
+                    ColumnSpacing="10">
+
+                    <Button
+                        Grid.Column="0"
+                        Text="{Binding Localization[OutputLossContinue]}"
+                        Command="{Binding ContinueProcessingCommand}" />
+
+                    <Button
+                        Grid.Column="1"
+                        Text="{Binding Localization[OutputLossTurnOff]}"
+                        Command="{Binding TurnOffProcessingCommand}" />
+
+                </Grid>
+
+                <!-- Confirmation before sound returns to another device -->
+                <Grid
+                    IsVisible="{Binding IsTurnOffWarningVisible}"
+                    ColumnDefinitions="*,*"
+                    ColumnSpacing="10">
+
+                    <Button
+                        Grid.Column="0"
+                        Text="{Binding Localization[OutputLossTurnOff]}"
+                        Command="{Binding TurnOffProcessingCommand}" />
+
+                    <Button
+                        Grid.Column="1"
+                        Text="{Binding Localization[OutputLossCancel]}"
+                        Command="{Binding KeepProcessingCommand}" />
+
+                </Grid>
+
+            </VerticalStackLayout>
+
+        </Border>
 
         <!-- Main scrollable content -->
         <ScrollView
-            Grid.Row="0">
+            Grid.Row="1">
 
             <VerticalStackLayout
                 Padding="30,30,30,5"
@@ -136,7 +215,7 @@
              The minimum height is the height of the open language menu (65 + 2 * 5 padding + 2 * 1 border), so opening the menu
              does not move the row either. -->
         <Grid
-            Grid.Row="1"
+            Grid.Row="2"
             Margin="30,0,30,4"
             MinimumHeightRequest="77"
             ColumnDefinitions="*,Auto"

@@ -139,19 +139,19 @@
     <value>Крыніца захопу: {0}</value>
   </data>
   <data name="CaptureStartAndCleanupError" xml:space="preserve">
-    <value>Не атрымалася пачаць захоп: {0}. Не атрымалася вызваліць рэсурсы: {1}</value>
+    <value>Не атрымалася пачаць захоп, і аўдыяпрылада вызвалена з памылкай. Перазапусціце праграму і паўтарыце спробу.</value>
   </data>
   <data name="CaptureStarted" xml:space="preserve">
     <value>Захоп пачаты. Частата дыскрэтызацыі: {0:N0} Гц, каналаў: {1}</value>
   </data>
   <data name="CaptureStartError" xml:space="preserve">
-    <value>Не атрымалася пачаць захоп: {0}</value>
+    <value>Не атрымалася пачаць захоп. Праверце, ці падключана прылада, і паўтарыце спробу.</value>
   </data>
   <data name="CaptureStarting" xml:space="preserve">
     <value>Пачынаецца захоп...</value>
   </data>
   <data name="CaptureStopError" xml:space="preserve">
-    <value>Не ўдалося спыніць захоп: {0}</value>
+    <value>Захоп спынены з памылкай. Запіс можа быць няпоўным.</value>
   </data>
   <data name="CaptureStopped" xml:space="preserve">
     <value>Захоп спынены</value>
@@ -161,6 +161,105 @@
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Інтэнсіўнасць карэкцыі</value>
+  </data>
+  <data name="ExitApply" xml:space="preserve">
+    <value>Прымяніць і выйсці</value>
+  </data>
+  <data name="ExitApplyError" xml:space="preserve">
+    <value>Не атрымалася пераключыць Windows на выбраную прыладу. Паўтарыце спробу або выберыце іншую прыладу.</value>
+  </data>
+  <data name="ExitChangedDetails" xml:space="preserve">
+    <value>Апрацоўка гуку выключана. Калі гуку няма, выберыце прыладу вываду ў параметрах гуку Windows.</value>
+  </data>
+  <data name="ExitChangedMessage" xml:space="preserve">
+    <value>Магчыма, Windows зараз выводзіць гук на іншую прыладу. Зыходная прылада вываду: {0}.</value>
+  </data>
+  <data name="ExitChangedTitle" xml:space="preserve">
+    <value>Праверце вывад гуку Windows</value>
+  </data>
+  <data name="ExitClose" xml:space="preserve">
+    <value>Закрыць праграму</value>
+  </data>
+  <data name="ExitConsequence" xml:space="preserve">
+    <value>Калі выйсці, не выбраўшы прылады, гуку ў Windows можа не быць. Каб вярнуць ранейшы вывад гуку пазней, зноў запусціце Smart Quiet Cinema, калі прылада стане даступнай.</value>
+  </data>
+  <data name="ExitDeviceUnavailable" xml:space="preserve">
+    <value>Выбраная прылада больш недаступная. Выберыце іншую прыладу.</value>
+  </data>
+  <data name="ExitMessage" xml:space="preserve">
+    <value>Зыходная прылада вываду зараз недаступная: {0}. Windows усё яшчэ выводзіць гук на бязгучную віртуальную аўдыяпрыладу.</value>
+  </data>
+  <data name="ExitMessageRejected" xml:space="preserve">
+    <value>Не атрымалася вярнуць вывад гуку Windows на гэтую прыладу: {0}. Windows усё яшчэ выводзіць гук на бязгучную віртуальную аўдыяпрыладу.</value>
+  </data>
+  <data name="ExitNoDevices" xml:space="preserve">
+    <value>Іншых даступных прылад вываду няма. Падключыце прыладу і выберыце яе тут.</value>
+  </data>
+  <data name="ExitQuestion" xml:space="preserve">
+    <value>Вы ўсё яшчэ хочаце закрыць Smart Quiet Cinema?</value>
+  </data>
+  <data name="ExitRestoredDetails" xml:space="preserve">
+    <value>Ранейшыя параметры гуку Windows адноўлены. Апрацоўка гуку выключана.</value>
+  </data>
+  <data name="ExitRestoredMessage" xml:space="preserve">
+    <value>Аўдыяпрылада «{0}» зноў падключана.</value>
+  </data>
+  <data name="ExitRestoredTitle" xml:space="preserve">
+    <value>Зыходная прылада вываду зноў даступная</value>
+  </data>
+  <data name="ExitSelectDevice" xml:space="preserve">
+    <value>Прылада вываду Windows пасля закрыцця Smart Quiet Cinema</value>
+  </data>
+  <data name="ExitStay" xml:space="preserve">
+    <value>Застацца ў праграме</value>
+  </data>
+  <data name="ExitTitle" xml:space="preserve">
+    <value>Зыходная прылада вываду недаступная</value>
+  </data>
+  <data name="ExitWithoutRestoring" xml:space="preserve">
+    <value>Выйсці без аднаўлення гуку</value>
+  </data>
+  <data name="OutputLossCancel" xml:space="preserve">
+    <value>Скасаваць</value>
+  </data>
+  <data name="OutputLossContinue" xml:space="preserve">
+    <value>Працягнуць на выбранай прыладзе</value>
+  </data>
+  <data name="OutputLossContinueErrorTitle" xml:space="preserve">
+    <value>Не атрымалася аднавіць апрацоўку гуку</value>
+  </data>
+  <data name="OutputLossOtherDevice" xml:space="preserve">
+    <value>Апрацоўка гуку застаецца прыпыненай. Націсніце «{0}», каб аднавіць яе на гэтай прыладзе.</value>
+  </data>
+  <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
+    <value>Апрацоўка гуку прыпынена. Націсніце «{0}», каб аднавіць яе на гэтай прыладзе. Калі раней вернецца папярэдняя прылада, апрацоўка аўтаматычна адновіцца на ёй. Засталося часу: {1} с.</value>
+  </data>
+  <data name="OutputLossOtherDeviceTitle" xml:space="preserve">
+    <value>Выбрана іншая прылада вываду: {0}</value>
+  </data>
+  <data name="OutputLossReconnecting" xml:space="preserve">
+    <value>Апрацоўка гуку прыпынена. Яна адновіцца аўтаматычна, як толькі гэтая прылада зноў стане даступнай. Засталося часу: {0} с. Можна таксама выбраць іншую прыладу вываду і працягнуць на ёй.</value>
+  </data>
+  <data name="OutputLossResuming" xml:space="preserve">
+    <value>Апрацоўка гуку пакуль прыпынена. Хутка яна адновіцца аўтаматычна.</value>
+  </data>
+  <data name="OutputLossReturned" xml:space="preserve">
+    <value>Апрацоўка гуку застаецца прыпыненай. Націсніце «{0}», каб аднавіць яе.</value>
+  </data>
+  <data name="OutputLossReturnedTitle" xml:space="preserve">
+    <value>Прылада вываду зноў даступная: {0}</value>
+  </data>
+  <data name="OutputLossTimeout" xml:space="preserve">
+    <value>Прылада не падключылася за адведзены час. Апрацоўка гуку застаецца прыпыненай. Выберыце прыладу вываду і працягніце на ёй або выключыце апрацоўку гуку.</value>
+  </data>
+  <data name="OutputLossTitle" xml:space="preserve">
+    <value>Прылада вываду недаступная: {0}</value>
+  </data>
+  <data name="OutputLossTurnOff" xml:space="preserve">
+    <value>Выключыць апрацоўку гуку</value>
+  </data>
+  <data name="OutputLossTurnOffWarning" xml:space="preserve">
+    <value>Калі выключыць апрацоўку гуку, Windows зноў будзе прайграваць гук праз іншую прыладу: {0}. Выключыць апрацоўку гуку?</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
     <value>Выберыце фізічную прыладу вываду (HDA, USB або Bluetooth).</value>
@@ -175,16 +274,16 @@
     <value>Апрацоўка гуку выключана</value>
   </data>
   <data name="ProcessingOutputError" xml:space="preserve">
-    <value>Выбраная прылада не змагла прайграць апрацаваны гук. Выберыце іншую прыладу вываду. Падрабязнасці: {0}</value>
+    <value>Выбраная прылада не змагла прайграць апрацаваны гук. Выберыце іншую прыладу вываду.</value>
   </data>
   <data name="ProcessingRecoveryInvalid" xml:space="preserve">
-    <value>Захаваныя налады вываду Windows пашкоджаныя, таму аднавіць іх аўтаматычна нельга. Праверце ў параметрах гуку Windows (mmsys.cpl), ці выбрана ваша прылада вываду. Падрабязнасці: {0}</value>
+    <value>Захаваныя налады вываду Windows пашкоджаныя, таму аднавіць іх аўтаматычна нельга. Праверце ў параметрах гуку Windows, ці выбрана ваша прылада вываду.</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Апрацоўка гуку выключана, але Windows усё яшчэ выводзіць гук на бязгучную віртуальную аўдыяпрыладу (SmartQuietCinema або CABLE Input). Выберыце сваю прыладу вываду ў параметрах гуку Windows (mmsys.cpl). Падрабязнасці: {0}</value>
+    <value>Апрацоўка гуку выключана, але вывад гуку Windows не атрымалася вярнуць на гэтую прыладу: {0}. Праграма паўторыць спробу аўтаматычна. Калі гуку ўсё яшчэ няма, выберыце сваю прыладу вываду ў параметрах гуку Windows.</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
-    <value>Апрацоўка гуку спынена з-за памылкі: {0}</value>
+    <value>Апрацоўка гуку спынена з-за нечаканай памылкі. Уключыце яе зноў. Калі памылка паўторыцца, перазапусціце праграму.</value>
   </data>
   <data name="ProcessingRoutingInUse" xml:space="preserve">
     <value>Вывадам гуку Windows ужо кіруе іншае акно SmartQuietCinema. Выключыце апрацоўку ў ім або закрыйце яго і паўтарыце спробу.</value>
@@ -193,31 +292,43 @@
     <value>Апрацоўка гуку ўключана. Вывад: {0}</value>
   </data>
   <data name="ProcessingStartError" xml:space="preserve">
-    <value>Не атрымалася пачаць апрацоўку гуку: {0}</value>
+    <value>Не атрымалася пачаць апрацоўку гуку. Праверце, ці падключана прылада вываду, і паўтарыце спробу. Калі гэта не дапаможа, перазапусціце праграму.</value>
   </data>
   <data name="ProcessingStarting" xml:space="preserve">
     <value>Пачынаецца апрацоўка гуку...</value>
   </data>
   <data name="ProcessingStopError" xml:space="preserve">
-    <value>Апрацоўка гуку выключана, але аўдыяпрылада вызвалена з памылкай: {0}</value>
+    <value>Апрацоўка гуку выключана, але аўдыяпрылада вызвалена з памылкай. Калі гуку няма, перазапусціце праграму.</value>
   </data>
   <data name="ProcessingStopping" xml:space="preserve">
     <value>Спыненне апрацоўкі гуку...</value>
   </data>
+  <data name="ProcessingSuspended" xml:space="preserve">
+    <value>Апрацоўка гуку прыпынена</value>
+  </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Не атрымалася аўтаматычна пераключыць Windows на віртуальную аўдыяпрыладу (SmartQuietCinema або CABLE Input), таму апрацоўка гуку не ўключана. Можна выбраць гэтую прыладу ўручную ў параметрах гуку Windows (mmsys.cpl) і зноў уключыць апрацоўку, а пасля яе выключэння вярнуць сваю прыладу вываду. Падрабязнасці: {0}</value>
+    <value>Не атрымалася аўтаматычна пераключыць Windows на віртуальную аўдыяпрыладу (SmartQuietCinema або CABLE Input), таму апрацоўка гуку не ўключана. Можна выбраць гэтую прыладу ўручную ў параметрах гуку Windows і зноў уключыць апрацоўку, а пасля яе выключэння вярнуць сваю прыладу вываду.</value>
   </data>
   <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
-    <value>Віртуальная аўдыяпрылада выкарыстоўвае фармат, які не падтрымліваецца. Выберыце для яе 2 каналы і 48000 Гц у параметрах гуку Windows (mmsys.cpl). Падрабязнасці: {0}</value>
+    <value>Віртуальная аўдыяпрылада выкарыстоўвае фармат, які не падтрымліваецца. Выберыце для яе 2 каналы і 48000 Гц у параметрах гуку Windows.</value>
   </data>
   <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
-    <value>Іншая праграма запісвае гук з VB-CABLE (CABLE Output) і атрымала б увесь гук Windows, таму апрацоўка гуку не ўключана. Спыніце запіс у гэтай праграме і паўтарыце спробу. Падрабязнасці: {0}</value>
+    <value>Іншая праграма запісвае гук з VB-CABLE (CABLE Output) і атрымала б увесь гук Windows, таму апрацоўка гуку не ўключана. Спыніце запіс у гэтай праграме і паўтарыце спробу. Праграмы: {0}</value>
   </data>
   <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
-    <value>Усталяваны драйвер VB-CABLE не падтрымліваецца. Усталюйце актуальную версію з сайта VB-Audio. Падрабязнасці: {0}</value>
+    <value>Усталяваны драйвер VB-CABLE не падтрымліваецца. Усталюйце актуальную версію з сайта VB-Audio.</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Апрацоўка гуку выключана. Віртуальная аўдыяпрылада (SmartQuietCinema або CABLE Input) была выбрана ў Windows яшчэ да ўключэння апрацоўкі, таму гуку зараз няма. Выберыце сваю прыладу вываду ў параметрах гуку Windows (mmsys.cpl).</value>
+    <value>Апрацоўка гуку выключана. Віртуальная аўдыяпрылада (SmartQuietCinema або CABLE Input) была выбрана ў Windows яшчэ да ўключэння апрацоўкі, таму гуку зараз няма. Выберыце сваю прыладу вываду ў параметрах гуку Windows.</value>
+  </data>
+  <data name="RestoreErrorTitle" xml:space="preserve">
+    <value>Вывад гуку Windows не адноўлены</value>
+  </data>
+  <data name="RestorePending" xml:space="preserve">
+    <value>Апрацоўка гуку выключана, але Windows усё яшчэ выводзіць гук на бязгучную віртуальную аўдыяпрыладу. Гук вернецца аўтаматычна, як толькі гэтая прылада зноў стане даступнай. Калі не хочаце чакаць, выберыце іншую прыладу вываду ў параметрах гуку Windows.</value>
+  </data>
+  <data name="RestorePendingTitle" xml:space="preserve">
+    <value>Чаканне прылады вываду: {0}</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Выберыце аўдыяпрыладу</value>
@@ -236,5 +347,8 @@
   </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Спыніць захоп</value>
+  </data>
+  <data name="UnknownDevice" xml:space="preserve">
+    <value>невядомая прылада</value>
   </data>
 </root>

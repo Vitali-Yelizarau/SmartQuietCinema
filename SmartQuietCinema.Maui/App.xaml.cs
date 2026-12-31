@@ -46,14 +46,23 @@ namespace SmartQuietCinema.Maui
         private static readonly TimeSpan AudioShutdownTimeout = TimeSpan.FromSeconds(5);
 
         /// <summary>
-        /// Longest time a shutdown error stays on screen, so an unattended message cannot keep the application open.
+        /// Longest time the application spends on the audio devices when Windows shuts down or the user signs out. Windows ends an application that
+        /// does not answer for about five seconds and tells the user that it prevents the shutdown.
         /// </summary>
-        private static readonly TimeSpan ShutdownErrorDisplayTime = TimeSpan.FromSeconds(30);
+        private static readonly TimeSpan SessionEndTimeout = TimeSpan.FromSeconds(3);
+
+        /// <summary>Win32 message WM_QUERYENDSESSION: Windows asks whether the session can end. The default answer is yes.</summary>
+        private const uint QueryEndSessionMessage = 0x0011;
+
+        /// <summary>Win32 message WM_ENDSESSION: the session ends now, or it does not end after all when the first parameter is zero.</summary>
+        private const uint EndSessionMessage = 0x0016;
 
         private bool _isClosing;
+        private bool _isSessionEnding;
 
         /// <summary>
-        /// Subscribes to the native close request and accepts activation requests from later starts as soon as the native window exists.
+        /// Subscribes to the native close request and to the loss of the output device, and accepts activation requests from later starts as soon as
+        /// the native window exists.
         /// </summary>
         /// <param name="sender">The MAUI window.</param>
         /// <param name="e">Event arguments.</param>
@@ -70,41 +79,81 @@ namespace SmartQuietCinema.Maui
             {
                 if (!_isClosing) WinUI.SingleInstance.NativeWindowActivator.BringToFront(nativeWindow);
             }));
+
+            // The page shows the notification, but the window can be minimized or covered when the sound stops.
+            if (IPlatformApplication.Current?.Services.GetService<ViewModels.MainPageViewModel>() is not ViewModels.MainPageViewModel viewModel) return;
+            bool isLossVisible = false;
+            viewModel.PropertyChanged += (_, args) =>
+            {
+                if (args.PropertyName != nameof(viewModel.IsOutputLossVisible) || isLossVisible == viewModel.IsOutputLossVisible) return;
+                isLossVisible = viewModel.IsOutputLossVisible;
+                if (isLossVisible && !_isClosing) WinUI.SingleInstance.NativeWindowActivator.RequestAttention(nativeWindow);
+            };
         }
 
         /// <summary>
-        /// Postpones closing until the Windows default outputs are restored and the audio sessions are released, then closes the window.
-        /// The UI thread stays responsive meanwhile. A start during this time waits for the end of this process.
+        /// Postpones closing until the Windows default outputs are restored and the audio sessions are released, then closes the window. If the
+        /// outputs cannot be restored, the user decides in a dialog first and can also keep the application open.
         /// </summary>
         /// <param name="nativeWindow">The window being closed.</param>
         /// <param name="args">The close request, which is canceled while audio is being released.</param>
         /// <remarks>
+        /// <para>
         /// Page events cannot be awaited during shutdown, so the process could end before they finish. Closing the window from code
         /// does not raise this event again; the flag also covers repeated close requests from the user. If the time limit ends first, the
         /// stored recovery state lets the next application start restore the outputs.
+        /// </para>
+        /// <para>
+        /// Until the decision is final, the application is still operating and a later start activates this window, which then also shows the open
+        /// dialog. Only after that does it announce that it closes, and a later start waits for the end of this process. No dialog appears while the
+        /// Windows session ends.
+        /// </para>
         /// </remarks>
         private async void OnNativeWindowClosing(Microsoft.UI.Xaml.Window nativeWindow, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
         {
             args.Cancel = true;
             if (_isClosing) return;
-            _isClosing = true;
-            WinUI.Program.BeginClosing();
 
+            IServiceProvider? services = IPlatformApplication.Current?.Services;
             try
             {
-                var viewModel = IPlatformApplication.Current?.Services.GetService<ViewModels.MainPageViewModel>();
-                string? error = viewModel is null ? null : await viewModel.ShutdownAsync().WaitAsync(AudioShutdownTimeout);
+                if (!_isSessionEnding && services?.GetService<Services.ExitCoordinator>() is Services.ExitCoordinator coordinator)
+                {
+                    Services.LocalizationService localization = services.GetRequiredService<Services.LocalizationService>();
+                    if (!await coordinator.RequestExitAsync(prompt => WinUI.ExitDialog.ShowAsync(nativeWindow, prompt, localization)) || _isClosing) return;
+                }
+
+                _isClosing = true;
+                WinUI.Program.BeginClosing();
+                if (services?.GetService<ViewModels.MainPageViewModel>() is ViewModels.MainPageViewModel viewModel) await viewModel.ShutdownAsync().WaitAsync(AudioShutdownTimeout);
                 WinUI.Program.ConfirmAudioReleased();
-                if (error is not null && Windows.FirstOrDefault()?.Page is Page page) await page.DisplayAlertAsync(page.Window?.Title, error, "OK").WaitAsync(ShutdownErrorDisplayTime);
             }
             catch (Exception exception)
             {
                 // The application is closing: Windows releases the streams with the process, and an unrestored output stays in the recovery
                 // state, so an error must not keep the window open.
-                System.Diagnostics.Debug.WriteLine($"[SmartQuietCinema] Audio shutdown failed: {exception}");
+                services?.GetService<Core.Interfaces.IDiagnosticLog>()?.Write("Releasing the audio devices before closing failed.", exception);
             }
 
             nativeWindow.Close();
+        }
+
+        /// <summary>
+        /// Releases the audio devices when the Windows session ends. Windows then does not close the window but sends these messages and ends the
+        /// process after the last one was handled.
+        /// </summary>
+        /// <param name="message">A message for the native window.</param>
+        /// <remarks>
+        /// The question is only noted, so the application never delays or prevents the end of the session. The final message is the last chance to
+        /// restore the default outputs, so it is handled synchronously, but not longer than <see cref="SessionEndTimeout"/>. Everything that is not done
+        /// by then is in the recovery state and follows at the next start, as after a crash.
+        /// </remarks>
+        internal void OnPlatformMessage(Microsoft.Maui.Platform.WindowsPlatformMessageEventArgs message)
+        {
+            if (message.MessageId == QueryEndSessionMessage) _isSessionEnding = true;
+            if (message.MessageId != EndSessionMessage) return;
+            _isSessionEnding = message.WParam != 0;
+            if (_isSessionEnding) IPlatformApplication.Current?.Services.GetService<ViewModels.MainPageViewModel>()?.EndSession(SessionEndTimeout);
         }
 #endif
     }

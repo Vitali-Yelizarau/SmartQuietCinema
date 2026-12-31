@@ -132,7 +132,8 @@ public sealed class VirtualEndpointSelectorTests
         IReadOnlyList<string> Find() { queries++; return ["Discord", "obs64"]; }
         AudioEndpointSnapshot cable = VirtualEndpointSelector.CreateSnapshot([Cable, Cable16], [Output], OutputId, Find);
         Assert.Equal((AudioProcessingFailure.VirtualEndpointInUse, 1), (cable.VirtualEndpointProblem, queries));
-        Assert.Contains("Discord, obs64", cable.VirtualEndpointError!.Message);
+        Assert.Equal("Discord, obs64", cable.VirtualEndpointError!.Detail);
+        Assert.Contains("Discord, obs64", cable.VirtualEndpointError.Message);
 
         Assert.Null(VirtualEndpointSelector.CreateSnapshot([SysVad, Cable], [Output], OutputId, Find).VirtualEndpointProblem);
         Assert.Equal(1, queries);
@@ -233,7 +234,8 @@ public sealed class VirtualEndpointSelectorTests
         await fixture.Controller.StartAsync(OutputId).WaitAsync(Timeout);
         fixture.Defaults.Disconnected.Add(OriginalId);
         await fixture.Controller.StopAsync().WaitAsync(Timeout);
-        Assert.Equal((AudioProcessingFailure.RestoreFailed, CableId), (fixture.Controller.Status.Failure, fixture.Defaults.Current.MultimediaId));
+        Assert.NotNull(fixture.Controller.Status.Restoration);
+        Assert.Equal(CableId, fixture.Defaults.Current.MultimediaId);
 
         fixture.Endpoints = Select(SysVad, Cable);
         await fixture.Controller.StartAsync(OutputId).WaitAsync(Timeout);

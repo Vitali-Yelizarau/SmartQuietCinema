@@ -5,6 +5,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
+    <!-- MSBuild does not recognize be-Latn as a culture, so it is assigned below as in the MAUI project. -->
+    <RespectAlreadyAssignedItemCulture>true</RespectAlreadyAssignedItemCulture>
   </PropertyGroup>
 
   <ItemGroup>
@@ -28,11 +30,16 @@
     <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\StartupErrorText.cs" Link="StartupErrorText.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Resources\Localization\AppResources.Designer.cs" Link="AppResources.Designer.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\CorrectionIntensitySettings.cs" Link="CorrectionIntensitySettings.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ExitCoordinator.cs" Link="ExitCoordinator.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ExitPrompt.cs" Link="ExitPrompt.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ICorrectionIntensityStore.cs" Link="ICorrectionIntensityStore.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ILanguagePreferenceStore.cs" Link="ILanguagePreferenceStore.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\LocalizationService.cs" Link="LocalizationService.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ProcessingMessages.cs" Link="ProcessingMessages.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ProcessingNotice.cs" Link="ProcessingNotice.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Capture\WindowsSampleStorage.cs" Link="WindowsSampleStorage.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\EndpointIdentity.cs" Link="EndpointIdentity.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\WindowsDiagnosticLog.cs" Link="WindowsDiagnosticLog.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Routing\RouteRenderProvider.cs" Link="RouteRenderProvider.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Routing\WindowsRoutingRecoveryStore.cs" Link="WindowsRoutingRecoveryStore.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RoutePreflight.cs" Link="RoutePreflight.cs" />
@@ -45,6 +52,12 @@
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteRunOptions.cs" Link="RouteRunOptions.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteStartup.cs" Link="RouteStartup.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RouteContent.cs" Link="RouteContent.cs" />
+  </ItemGroup>
+
+  <!-- The real application texts under the name that AppResources.Designer.cs looks for, so tests can format them in every language. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\SmartQuietCinema.Maui\Resources\Localization\AppResources*.resx" Link="Localization\%(Filename)%(Extension)" LogicalName="SmartQuietCinema.Maui.Resources.Localization.%(Filename).resources" />
+    <EmbeddedResource Update="..\SmartQuietCinema.Maui\Resources\Localization\AppResources.be-Latn.resx" Culture="be-Latn" WithCulture="true" />
   </ItemGroup>
 
 </Project>

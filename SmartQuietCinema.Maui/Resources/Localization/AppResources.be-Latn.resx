@@ -139,19 +139,19 @@
     <value>Krynica zachopu: {0}</value>
   </data>
   <data name="CaptureStartAndCleanupError" xml:space="preserve">
-    <value>Nie atrymałasia pačać zachop: {0}. Nie atrymałasia vyzvalić resursy: {1}</value>
+    <value>Nie atrymałasia pačać zachop, i aŭdyjapryłada vyzvalena z pamyłkaj. Pierazapuścicie prahramu i paŭtarycie sprobu.</value>
   </data>
   <data name="CaptureStarted" xml:space="preserve">
     <value>Zachop pačaty. Častata dyskretyzacyi: {0:N0} Hz, kanałaŭ: {1}</value>
   </data>
   <data name="CaptureStartError" xml:space="preserve">
-    <value>Nie atrymałasia pačać zachop: {0}</value>
+    <value>Nie atrymałasia pačać zachop. Praviercie, ci padklučana pryłada, i paŭtarycie sprobu.</value>
   </data>
   <data name="CaptureStarting" xml:space="preserve">
     <value>Pačynajecca zachop...</value>
   </data>
   <data name="CaptureStopError" xml:space="preserve">
-    <value>Nie ŭdałosia spynić zachop: {0}</value>
+    <value>Zachop spynieny z pamyłkaj. Zapis moža być niapoŭnym.</value>
   </data>
   <data name="CaptureStopped" xml:space="preserve">
     <value>Zachop spynieny</value>
@@ -161,6 +161,105 @@
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Intensiŭnaść karekcyi</value>
+  </data>
+  <data name="ExitApply" xml:space="preserve">
+    <value>Prymianić i vyjści</value>
+  </data>
+  <data name="ExitApplyError" xml:space="preserve">
+    <value>Nie atrymałasia pieraklučyć Windows na vybranuju pryładu. Paŭtarycie sprobu abo vybierycie inšuju pryładu.</value>
+  </data>
+  <data name="ExitChangedDetails" xml:space="preserve">
+    <value>Apracoŭka huku vyklučana. Kali huku niama, vybierycie pryładu vyvadu ŭ paramietrach huku Windows.</value>
+  </data>
+  <data name="ExitChangedMessage" xml:space="preserve">
+    <value>Mahčyma, Windows zaraz vyvodzić huk na inšuju pryładu. Zychodnaja pryłada vyvadu: {0}.</value>
+  </data>
+  <data name="ExitChangedTitle" xml:space="preserve">
+    <value>Praviercie vyvad huku Windows</value>
+  </data>
+  <data name="ExitClose" xml:space="preserve">
+    <value>Zakryć prahramu</value>
+  </data>
+  <data name="ExitConsequence" xml:space="preserve">
+    <value>Kali vyjści, nie vybraŭšy pryłady, huku ŭ Windows moža nie być. Kab viarnuć raniejšy vyvad huku paźniej, znoŭ zapuścicie Smart Quiet Cinema, kali pryłada stanie dastupnaj.</value>
+  </data>
+  <data name="ExitDeviceUnavailable" xml:space="preserve">
+    <value>Vybranaja pryłada bolš niedastupnaja. Vybierycie inšuju pryładu.</value>
+  </data>
+  <data name="ExitMessage" xml:space="preserve">
+    <value>Zychodnaja pryłada vyvadu zaraz niedastupnaja: {0}. Windows usio jašče vyvodzić huk na biazhučnuju virtualnuju aŭdyjapryładu.</value>
+  </data>
+  <data name="ExitMessageRejected" xml:space="preserve">
+    <value>Nie atrymałasia viarnuć vyvad huku Windows na hetuju pryładu: {0}. Windows usio jašče vyvodzić huk na biazhučnuju virtualnuju aŭdyjapryładu.</value>
+  </data>
+  <data name="ExitNoDevices" xml:space="preserve">
+    <value>Inšych dastupnych pryład vyvadu niama. Padklučycie pryładu i vybierycie jaje tut.</value>
+  </data>
+  <data name="ExitQuestion" xml:space="preserve">
+    <value>Vy ŭsio jašče chočacie zakryć Smart Quiet Cinema?</value>
+  </data>
+  <data name="ExitRestoredDetails" xml:space="preserve">
+    <value>Raniejšyja paramietry huku Windows adnoŭleny. Apracoŭka huku vyklučana.</value>
+  </data>
+  <data name="ExitRestoredMessage" xml:space="preserve">
+    <value>Aŭdyjapryłada «{0}» znoŭ padklučana.</value>
+  </data>
+  <data name="ExitRestoredTitle" xml:space="preserve">
+    <value>Zychodnaja pryłada vyvadu znoŭ dastupnaja</value>
+  </data>
+  <data name="ExitSelectDevice" xml:space="preserve">
+    <value>Pryłada vyvadu Windows paśla zakryćcia Smart Quiet Cinema</value>
+  </data>
+  <data name="ExitStay" xml:space="preserve">
+    <value>Zastacca ŭ prahramie</value>
+  </data>
+  <data name="ExitTitle" xml:space="preserve">
+    <value>Zychodnaja pryłada vyvadu niedastupnaja</value>
+  </data>
+  <data name="ExitWithoutRestoring" xml:space="preserve">
+    <value>Vyjści biez adnaŭleńnia huku</value>
+  </data>
+  <data name="OutputLossCancel" xml:space="preserve">
+    <value>Skasavać</value>
+  </data>
+  <data name="OutputLossContinue" xml:space="preserve">
+    <value>Praciahnuć na vybranaj pryładzie</value>
+  </data>
+  <data name="OutputLossContinueErrorTitle" xml:space="preserve">
+    <value>Nie atrymałasia adnavić apracoŭku huku</value>
+  </data>
+  <data name="OutputLossOtherDevice" xml:space="preserve">
+    <value>Apracoŭka huku zastajecca prypynienaj. Naciśnicie «{0}», kab adnavić jaje na hetaj pryładzie.</value>
+  </data>
+  <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
+    <value>Apracoŭka huku prypyniena. Naciśnicie «{0}», kab adnavić jaje na hetaj pryładzie. Kali raniej vierniecca papiaredniaja pryłada, apracoŭka aŭtamatyčna adnovicca na joj. Zastałosia času: {1} s.</value>
+  </data>
+  <data name="OutputLossOtherDeviceTitle" xml:space="preserve">
+    <value>Vybrana inšaja pryłada vyvadu: {0}</value>
+  </data>
+  <data name="OutputLossReconnecting" xml:space="preserve">
+    <value>Apracoŭka huku prypyniena. Jana adnovicca aŭtamatyčna, jak tolki hetaja pryłada znoŭ stanie dastupnaj. Zastałosia času: {0} s. Možna taksama vybrać inšuju pryładu vyvadu i praciahnuć na joj.</value>
+  </data>
+  <data name="OutputLossResuming" xml:space="preserve">
+    <value>Apracoŭka huku pakul prypyniena. Chutka jana adnovicca aŭtamatyčna.</value>
+  </data>
+  <data name="OutputLossReturned" xml:space="preserve">
+    <value>Apracoŭka huku zastajecca prypynienaj. Naciśnicie «{0}», kab adnavić jaje.</value>
+  </data>
+  <data name="OutputLossReturnedTitle" xml:space="preserve">
+    <value>Pryłada vyvadu znoŭ dastupnaja: {0}</value>
+  </data>
+  <data name="OutputLossTimeout" xml:space="preserve">
+    <value>Pryłada nie padklučyłasia za adviedzieny čas. Apracoŭka huku zastajecca prypynienaj. Vybierycie pryładu vyvadu i praciahnicie na joj abo vyklučycie apracoŭku huku.</value>
+  </data>
+  <data name="OutputLossTitle" xml:space="preserve">
+    <value>Pryłada vyvadu niedastupnaja: {0}</value>
+  </data>
+  <data name="OutputLossTurnOff" xml:space="preserve">
+    <value>Vyklučyć apracoŭku huku</value>
+  </data>
+  <data name="OutputLossTurnOffWarning" xml:space="preserve">
+    <value>Kali vyklučyć apracoŭku huku, Windows znoŭ budzie prajhravać huk praz inšuju pryładu: {0}. Vyklučyć apracoŭku huku?</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
     <value>Vybierycie fizičnuju pryładu vyvadu (HDA, USB abo Bluetooth).</value>
@@ -175,16 +274,16 @@
     <value>Apracoŭka huku vyklučana</value>
   </data>
   <data name="ProcessingOutputError" xml:space="preserve">
-    <value>Vybranaja pryłada nie zmahła prajhrać apracavany huk. Vybierycie inšuju pryładu vyvadu. Padrabiaznaści: {0}</value>
+    <value>Vybranaja pryłada nie zmahła prajhrać apracavany huk. Vybierycie inšuju pryładu vyvadu.</value>
   </data>
   <data name="ProcessingRecoveryInvalid" xml:space="preserve">
-    <value>Zachavanyja nałady vyvadu Windows paškodžanyja, tamu adnavić ich aŭtamatyčna nielha. Praviercie ŭ paramietrach huku Windows (mmsys.cpl), ci vybrana vaša pryłada vyvadu. Padrabiaznaści: {0}</value>
+    <value>Zachavanyja nałady vyvadu Windows paškodžanyja, tamu adnavić ich aŭtamatyčna nielha. Praviercie ŭ paramietrach huku Windows, ci vybrana vaša pryłada vyvadu.</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Apracoŭka huku vyklučana, ale Windows usio jašče vyvodzić huk na biazhučnuju virtualnuju aŭdyjapryładu (SmartQuietCinema abo CABLE Input). Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl). Padrabiaznaści: {0}</value>
+    <value>Apracoŭka huku vyklučana, ale vyvad huku Windows nie atrymałasia viarnuć na hetuju pryładu: {0}. Prahrama paŭtoryć sprobu aŭtamatyčna. Kali huku ŭsio jašče niama, vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows.</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
-    <value>Apracoŭka huku spyniena z-za pamyłki: {0}</value>
+    <value>Apracoŭka huku spyniena z-za niečakanaj pamyłki. Uklučycie jaje znoŭ. Kali pamyłka paŭtorycca, pierazapuścicie prahramu.</value>
   </data>
   <data name="ProcessingRoutingInUse" xml:space="preserve">
     <value>Vyvadam huku Windows užo kiruje inšaje akno SmartQuietCinema. Vyklučycie apracoŭku ŭ im abo zakryjcie jaho i paŭtarycie sprobu.</value>
@@ -193,31 +292,43 @@
     <value>Apracoŭka huku ŭklučana. Vyvad: {0}</value>
   </data>
   <data name="ProcessingStartError" xml:space="preserve">
-    <value>Nie atrymałasia pačać apracoŭku huku: {0}</value>
+    <value>Nie atrymałasia pačać apracoŭku huku. Praviercie, ci padklučana pryłada vyvadu, i paŭtarycie sprobu. Kali heta nie dapamoža, pierazapuścicie prahramu.</value>
   </data>
   <data name="ProcessingStarting" xml:space="preserve">
     <value>Pačynajecca apracoŭka huku...</value>
   </data>
   <data name="ProcessingStopError" xml:space="preserve">
-    <value>Apracoŭka huku vyklučana, ale aŭdyjapryłada vyzvalena z pamyłkaj: {0}</value>
+    <value>Apracoŭka huku vyklučana, ale aŭdyjapryłada vyzvalena z pamyłkaj. Kali huku niama, pierazapuścicie prahramu.</value>
   </data>
   <data name="ProcessingStopping" xml:space="preserve">
     <value>Spyniennie apracoŭki huku...</value>
   </data>
+  <data name="ProcessingSuspended" xml:space="preserve">
+    <value>Apracoŭka huku prypyniena</value>
+  </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Nie atrymałasia aŭtamatyčna pieraklučyć Windows na virtualnuju aŭdyjapryładu (SmartQuietCinema abo CABLE Input), tamu apracoŭka huku nie ŭklučana. Možna vybrać hetuju pryładu ŭručnuju ŭ paramietrach huku Windows (mmsys.cpl) i znoŭ uklučyć apracoŭku, a paśla jaje vyklučeńnia viarnuć svaju pryładu vyvadu. Padrabiaznaści: {0}</value>
+    <value>Nie atrymałasia aŭtamatyčna pieraklučyć Windows na virtualnuju aŭdyjapryładu (SmartQuietCinema abo CABLE Input), tamu apracoŭka huku nie ŭklučana. Možna vybrać hetuju pryładu ŭručnuju ŭ paramietrach huku Windows i znoŭ uklučyć apracoŭku, a paśla jaje vyklučeńnia viarnuć svaju pryładu vyvadu.</value>
   </data>
   <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
-    <value>Virtualnaja aŭdyjapryłada vykarystoŭvaje farmat, jaki nie padtrymlivajecca. Vybierycie dla jaje 2 kanały i 48000 Hz u paramietrach huku Windows (mmsys.cpl). Padrabiaznaści: {0}</value>
+    <value>Virtualnaja aŭdyjapryłada vykarystoŭvaje farmat, jaki nie padtrymlivajecca. Vybierycie dla jaje 2 kanały i 48000 Hz u paramietrach huku Windows.</value>
   </data>
   <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
-    <value>Inšaja prahrama zapisvaje huk z VB-CABLE (CABLE Output) i atrymała b uvieś huk Windows, tamu apracoŭka huku nie ŭklučana. Spynicie zapis u hetaj prahramie i paŭtarycie sprobu. Padrabiaznaści: {0}</value>
+    <value>Inšaja prahrama zapisvaje huk z VB-CABLE (CABLE Output) i atrymała b uvieś huk Windows, tamu apracoŭka huku nie ŭklučana. Spynicie zapis u hetaj prahramie i paŭtarycie sprobu. Prahramy: {0}</value>
   </data>
   <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
-    <value>Ustalavany drajvier VB-CABLE nie padtrymlivajecca. Ustalujcie aktualnuju viersiju z sajta VB-Audio. Padrabiaznaści: {0}</value>
+    <value>Ustalavany drajvier VB-CABLE nie padtrymlivajecca. Ustalujcie aktualnuju viersiju z sajta VB-Audio.</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Apracoŭka huku vyklučana. Virtualnaja aŭdyjapryłada (SmartQuietCinema abo CABLE Input) była vybrana ŭ Windows jašče da ŭklučeńnia apracoŭki, tamu huku zaraz niama. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows (mmsys.cpl).</value>
+    <value>Apracoŭka huku vyklučana. Virtualnaja aŭdyjapryłada (SmartQuietCinema abo CABLE Input) była vybrana ŭ Windows jašče da ŭklučeńnia apracoŭki, tamu huku zaraz niama. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows.</value>
+  </data>
+  <data name="RestoreErrorTitle" xml:space="preserve">
+    <value>Vyvad huku Windows nie adnoŭleny</value>
+  </data>
+  <data name="RestorePending" xml:space="preserve">
+    <value>Apracoŭka huku vyklučana, ale Windows usio jašče vyvodzić huk na biazhučnuju virtualnuju aŭdyjapryładu. Huk vierniecca aŭtamatyčna, jak tolki hetaja pryłada znoŭ stanie dastupnaj. Kali nie chočacie čakać, vybierycie inšuju pryładu vyvadu ŭ paramietrach huku Windows.</value>
+  </data>
+  <data name="RestorePendingTitle" xml:space="preserve">
+    <value>Čakannie pryłady vyvadu: {0}</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Vybierycie aŭdyjapryładu</value>
@@ -236,5 +347,8 @@
   </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Spynić zachop</value>
+  </data>
+  <data name="UnknownDevice" xml:space="preserve">
+    <value>nieviadomaja pryłada</value>
   </data>
 </root>

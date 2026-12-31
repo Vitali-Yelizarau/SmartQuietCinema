@@ -12,8 +12,9 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     /// The instance owns the <see cref="MMDevice"/> and the NAudio player. The player pulls float frames from a provider whose
     /// read callback forwards to the session; after stop or before start the provider returns silence. The provider always
     /// returns the full requested length, because a short read would end NAudio playback. A player failure, including device
-    /// invalidation, is forwarded once to the failure handler unless a stop was already requested. Returning a buffer to NAudio
-    /// means it was submitted to WASAPI, not that the device presented it.
+    /// invalidation, is forwarded once to the failure handler unless a stop was already requested. It is always an
+    /// <see cref="AudioRoutePlaybackException"/>, so the application can tell a lost output from every other failure. Returning a
+    /// buffer to NAudio means it was submitted to WASAPI, not that the device presented it.
     /// <para>
     /// The application stream always has the internal route format. In standard shared mode NAudio 3.3.0 initializes the client with
     /// that format and the <c>AUTOCONVERTPCM</c> and <c>SRC_DEFAULT_QUALITY</c> flags, so the Windows audio engine converts the sample
@@ -187,7 +188,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             try
             {
                 if (Volatile.Read(ref _stopRequested) == 0)
-                    _onFailure?.Invoke(args.Exception ?? new InvalidOperationException("WASAPI playback ended unexpectedly."));
+                    _onFailure?.Invoke(new AudioRoutePlaybackException(args.Exception ?? new InvalidOperationException("WASAPI playback ended unexpectedly.")));
             }
             finally { _gate.Exit(); }
         }

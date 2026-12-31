@@ -148,17 +148,17 @@ public sealed class AudioProcessingControllerTests
     }
 
     /// <summary>
-    /// A stream failure while running, such as device removal, must turn processing off, report the cause, release both streams, and
-    /// allow a new activation. Prevents a toggle that shows ON without audio.
+    /// A failure of the virtual device or the processor while running must turn processing off, report the cause, release both streams, and
+    /// allow a new activation. Waiting would not help here, unlike after the loss of the output. Prevents a toggle that shows ON without audio.
     /// </summary>
     [Fact]
     public async Task RuntimeFailureTurnsProcessingOffAndAllowsRestart()
     {
-        var error = new IOException("The device was removed.");
+        var error = new IOException("The virtual device was removed.");
         var fixture = new Fixture();
         await fixture.Controller.StartAsync(OutputId).WaitAsync(Timeout);
         Task off = fixture.WaitForOffAsync();
-        fixture.Routes[0].Playback.Fail(error);
+        fixture.Routes[0].Capture.Fail(error);
         await off.WaitAsync(Timeout);
 
         Assert.Equal(new AudioProcessingStatus(AudioProcessingState.Off, AudioProcessingFailure.RouteFailed, error), fixture.Controller.Status);

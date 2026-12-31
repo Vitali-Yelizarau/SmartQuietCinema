@@ -1,0 +1,98 @@
+using SmartQuietCinema.Core.Models;
+using SmartQuietCinema.Core.Routing;
+
+namespace SmartQuietCinema.Maui.Services
+{
+    /// <summary>What the notification on the main page is about.</summary>
+    public enum ProcessingNoticeKind
+    {
+        /// <summary>Nothing needs attention, so no notification is shown.</summary>
+        None,
+
+        /// <summary>The output is missing and the application waits for it.</summary>
+        Reconnecting,
+
+        /// <summary>The missing output is listed again and the application is about to continue on it.</summary>
+        Resuming,
+
+        /// <summary>The waiting period is over and no usable output is selected.</summary>
+        TimedOut,
+
+        /// <summary>The lost output is available again after the waiting period, and the user decides whether to continue.</summary>
+        OutputReturned,
+
+        /// <summary>The user selected another output but has not confirmed it yet.</summary>
+        OtherOutputSelected,
+
+        /// <summary>Processing could not continue although an output is selected.</summary>
+        ContinueFailed,
+
+        /// <summary>Processing is off and the default outputs wait for a missing device.</summary>
+        RestorePending,
+
+        /// <summary>Processing is off and the default outputs could not be returned to an available device.</summary>
+        RestoreFailed,
+    }
+
+    /// <summary>How urgent the notification is. It decides the color of the border, which only supports the text.</summary>
+    public enum ProcessingNoticeTone
+    {
+        /// <summary>The application waits for a device and continues by itself.</summary>
+        Warning,
+
+        /// <summary>The wait or an attempt failed.</summary>
+        Error,
+
+        /// <summary>A usable device is selected and the application waits for the user.</summary>
+        Action,
+    }
+
+    /// <summary>
+    /// Decides what the notification shows. The decision depends on the processing status and on the currently listed devices, because a device
+    /// can return without a new status: nothing starts by itself after the waiting period.
+    /// </summary>
+    public static class ProcessingNotice
+    {
+        /// <summary>Selects the content of the notification.</summary>
+        /// <param name="status">The current processing status.</param>
+        /// <param name="selectedOutput">The output selected in the device list, or null.</param>
+        /// <param name="hasOutputReturned">
+        /// Whether the device list has lacked the lost output since the loss. A list from before the loss, or a device whose stream failed while Windows
+        /// still lists it, does not mean that the device is available again.
+        /// </param>
+        /// <returns>The content.</returns>
+        public static ProcessingNoticeKind Select(AudioProcessingStatus status, AudioOutputDevice? selectedOutput, bool hasOutputReturned)
+        {
+            if (!status.IsOutputLost)
+            {
+                if (status.State != AudioProcessingState.Off || status.Restoration is not PendingRestoration restoration) return ProcessingNoticeKind.None;
+                return restoration.IsFailed ? ProcessingNoticeKind.RestoreFailed : ProcessingNoticeKind.RestorePending;
+            }
+
+            bool isUsable = selectedOutput is { IsRouteTarget: true };
+            bool isLostOutput = isUsable && string.Equals(selectedOutput!.Id, status.Output?.Id, StringComparison.OrdinalIgnoreCase);
+            if (status.State == AudioProcessingState.Reconnecting)
+            {
+                if (!isLostOutput) return isUsable ? ProcessingNoticeKind.OtherOutputSelected : ProcessingNoticeKind.Reconnecting;
+                return hasOutputReturned ? ProcessingNoticeKind.Resuming : ProcessingNoticeKind.Reconnecting;
+            }
+
+            // An error of the output itself concerns only that device. It says nothing about another one that is selected now, and a device that
+            // disappeared after the attempt is simply unavailable. Every other error also prevents processing on another output.
+            bool isOutputError = status.Failure is AudioProcessingFailure.OutputFailed or AudioProcessingFailure.InvalidOutput;
+            if (status.Failure is not null && (!isOutputError || isLostOutput)) return ProcessingNoticeKind.ContinueFailed;
+            if (!isUsable) return ProcessingNoticeKind.TimedOut;
+            return isLostOutput ? ProcessingNoticeKind.OutputReturned : ProcessingNoticeKind.OtherOutputSelected;
+        }
+
+        /// <summary>Gets the urgency of a notification.</summary>
+        /// <param name="kind">The content of the notification.</param>
+        /// <returns>The tone. It has no meaning while no notification is shown.</returns>
+        public static ProcessingNoticeTone GetTone(ProcessingNoticeKind kind) => kind switch
+        {
+            ProcessingNoticeKind.TimedOut or ProcessingNoticeKind.ContinueFailed or ProcessingNoticeKind.RestoreFailed => ProcessingNoticeTone.Error,
+            ProcessingNoticeKind.OutputReturned or ProcessingNoticeKind.OtherOutputSelected => ProcessingNoticeTone.Action,
+            _ => ProcessingNoticeTone.Warning,
+        };
+    }
+}

@@ -62,7 +62,9 @@ namespace SmartQuietCinema.Core.Routing
             try
             {
                 IReadOnlyList<string> applications = findRecordingApplications();
-                return applications.Count == 0 ? null : new(AudioProcessingFailure.VirtualEndpointInUse, $"Recording applications: {string.Join(", ", applications)}.");
+                if (applications.Count == 0) return null;
+                string names = string.Join(", ", applications);
+                return new(AudioProcessingFailure.VirtualEndpointInUse, $"Recording applications: {names}.", detail: names);
             }
             catch (Exception exception)
             {

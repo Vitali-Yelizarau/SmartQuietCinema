@@ -18,6 +18,12 @@
     <Color x:Key="MidnightBlue">#190649</Color>
     <Color x:Key="OffBlack">#1f1f1f</Color>
 
+    <!-- State colors of notifications. Each pair has a contrast of at least 3:1 to the notification and to the page of its theme. -->
+    <Color x:Key="Warning">#B35C00</Color>
+    <Color x:Key="WarningDark">#FFB454</Color>
+    <Color x:Key="Error">#C42B1C</Color>
+    <Color x:Key="ErrorDark">#FF6B6B</Color>
+
     <Color x:Key="Gray100">#E1E1E1</Color>
     <Color x:Key="Gray200">#C8C8C8</Color>
     <Color x:Key="Gray300">#ACACAC</Color>

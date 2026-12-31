@@ -139,19 +139,19 @@
     <value>Джерело захоплення: {0}</value>
   </data>
   <data name="CaptureStartAndCleanupError" xml:space="preserve">
-    <value>Помилка запуску захоплення: {0}. Помилка звільнення ресурсів: {1}</value>
+    <value>Не вдалося запустити захоплення, і аудіопристрій звільнено з помилкою. Перезапустіть програму й повторіть спробу.</value>
   </data>
   <data name="CaptureStarted" xml:space="preserve">
     <value>Захоплення розпочато. Частота дискретизації: {0:N0} Гц, каналів: {1}</value>
   </data>
   <data name="CaptureStartError" xml:space="preserve">
-    <value>Помилка запуску захоплення: {0}</value>
+    <value>Не вдалося запустити захоплення. Перевірте, чи підключено пристрій, і повторіть спробу.</value>
   </data>
   <data name="CaptureStarting" xml:space="preserve">
     <value>Запуск захоплення...</value>
   </data>
   <data name="CaptureStopError" xml:space="preserve">
-    <value>Помилка зупинки захоплення: {0}</value>
+    <value>Захоплення зупинено з помилкою. Запис може бути неповним.</value>
   </data>
   <data name="CaptureStopped" xml:space="preserve">
     <value>Захоплення зупинено</value>
@@ -161,6 +161,105 @@
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Інтенсивність корекції</value>
+  </data>
+  <data name="ExitApply" xml:space="preserve">
+    <value>Застосувати й вийти</value>
+  </data>
+  <data name="ExitApplyError" xml:space="preserve">
+    <value>Не вдалося перемкнути Windows на вибраний пристрій. Повторіть спробу або виберіть інший пристрій.</value>
+  </data>
+  <data name="ExitChangedDetails" xml:space="preserve">
+    <value>Обробку звуку вимкнено. Якщо звуку немає, виберіть пристрій виведення в параметрах звуку Windows.</value>
+  </data>
+  <data name="ExitChangedMessage" xml:space="preserve">
+    <value>Можливо, Windows зараз виводить звук на інший пристрій. Початковий пристрій виведення: {0}.</value>
+  </data>
+  <data name="ExitChangedTitle" xml:space="preserve">
+    <value>Перевірте виведення звуку Windows</value>
+  </data>
+  <data name="ExitClose" xml:space="preserve">
+    <value>Закрити програму</value>
+  </data>
+  <data name="ExitConsequence" xml:space="preserve">
+    <value>Якщо вийти, не вибравши пристрою, звуку у Windows може не бути. Щоб повернути попереднє виведення звуку пізніше, знову запустіть Smart Quiet Cinema, коли пристрій стане доступним.</value>
+  </data>
+  <data name="ExitDeviceUnavailable" xml:space="preserve">
+    <value>Вибраний пристрій більше недоступний. Виберіть інший пристрій.</value>
+  </data>
+  <data name="ExitMessage" xml:space="preserve">
+    <value>Початковий пристрій виведення зараз недоступний: {0}. Windows досі виводить звук на беззвучний віртуальний аудіопристрій.</value>
+  </data>
+  <data name="ExitMessageRejected" xml:space="preserve">
+    <value>Не вдалося повернути виведення звуку Windows на цей пристрій: {0}. Windows досі виводить звук на беззвучний віртуальний аудіопристрій.</value>
+  </data>
+  <data name="ExitNoDevices" xml:space="preserve">
+    <value>Інших доступних пристроїв виведення немає. Підключіть пристрій і виберіть його тут.</value>
+  </data>
+  <data name="ExitQuestion" xml:space="preserve">
+    <value>Ви досі хочете закрити Smart Quiet Cinema?</value>
+  </data>
+  <data name="ExitRestoredDetails" xml:space="preserve">
+    <value>Попередні параметри звуку Windows відновлено. Обробку звуку вимкнено.</value>
+  </data>
+  <data name="ExitRestoredMessage" xml:space="preserve">
+    <value>Аудіопристрій «{0}» знову підключено.</value>
+  </data>
+  <data name="ExitRestoredTitle" xml:space="preserve">
+    <value>Початковий пристрій виведення знову доступний</value>
+  </data>
+  <data name="ExitSelectDevice" xml:space="preserve">
+    <value>Пристрій виведення Windows після закриття Smart Quiet Cinema</value>
+  </data>
+  <data name="ExitStay" xml:space="preserve">
+    <value>Залишитися в програмі</value>
+  </data>
+  <data name="ExitTitle" xml:space="preserve">
+    <value>Початковий пристрій виведення недоступний</value>
+  </data>
+  <data name="ExitWithoutRestoring" xml:space="preserve">
+    <value>Вийти без відновлення звуку</value>
+  </data>
+  <data name="OutputLossCancel" xml:space="preserve">
+    <value>Скасувати</value>
+  </data>
+  <data name="OutputLossContinue" xml:space="preserve">
+    <value>Продовжити на вибраному пристрої</value>
+  </data>
+  <data name="OutputLossContinueErrorTitle" xml:space="preserve">
+    <value>Не вдалося відновити обробку звуку</value>
+  </data>
+  <data name="OutputLossOtherDevice" xml:space="preserve">
+    <value>Обробка звуку залишається призупиненою. Натисніть «{0}», щоб відновити її на цьому пристрої.</value>
+  </data>
+  <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
+    <value>Обробку звуку призупинено. Натисніть «{0}», щоб відновити її на цьому пристрої. Якщо раніше повернеться попередній пристрій, обробку буде автоматично відновлено на ньому. Залишилося часу: {1} с.</value>
+  </data>
+  <data name="OutputLossOtherDeviceTitle" xml:space="preserve">
+    <value>Вибрано інший пристрій виведення: {0}</value>
+  </data>
+  <data name="OutputLossReconnecting" xml:space="preserve">
+    <value>Обробку звуку призупинено. Її буде автоматично відновлено, щойно цей пристрій знову стане доступним. Залишилося часу: {0} с. Можна також вибрати інший пристрій виведення й продовжити на ньому.</value>
+  </data>
+  <data name="OutputLossResuming" xml:space="preserve">
+    <value>Обробку звуку поки що призупинено. Незабаром її буде відновлено автоматично.</value>
+  </data>
+  <data name="OutputLossReturned" xml:space="preserve">
+    <value>Обробка звуку залишається призупиненою. Натисніть «{0}», щоб відновити її.</value>
+  </data>
+  <data name="OutputLossReturnedTitle" xml:space="preserve">
+    <value>Пристрій виведення знову доступний: {0}</value>
+  </data>
+  <data name="OutputLossTimeout" xml:space="preserve">
+    <value>Пристрій не підключився за відведений час. Обробка звуку залишається призупиненою. Виберіть пристрій виведення й продовжте на ньому або вимкніть обробку звуку.</value>
+  </data>
+  <data name="OutputLossTitle" xml:space="preserve">
+    <value>Пристрій виведення недоступний: {0}</value>
+  </data>
+  <data name="OutputLossTurnOff" xml:space="preserve">
+    <value>Вимкнути обробку звуку</value>
+  </data>
+  <data name="OutputLossTurnOffWarning" xml:space="preserve">
+    <value>Якщо вимкнути обробку звуку, Windows знову відтворюватиме звук через інший пристрій: {0}. Вимкнути обробку звуку?</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
     <value>Виберіть фізичний пристрій виведення (HDA, USB або Bluetooth).</value>
@@ -175,16 +274,16 @@
     <value>Обробку звуку вимкнено</value>
   </data>
   <data name="ProcessingOutputError" xml:space="preserve">
-    <value>Вибраний пристрій не зміг відтворити оброблений звук. Виберіть інший пристрій виведення. Подробиці: {0}</value>
+    <value>Вибраний пристрій не зміг відтворити оброблений звук. Виберіть інший пристрій виведення.</value>
   </data>
   <data name="ProcessingRecoveryInvalid" xml:space="preserve">
-    <value>Збережені налаштування виведення Windows пошкоджено, тому відновити їх автоматично неможливо. Перевірте в параметрах звуку Windows (mmsys.cpl), чи вибрано ваш пристрій виведення. Подробиці: {0}</value>
+    <value>Збережені налаштування виведення Windows пошкоджено, тому відновити їх автоматично неможливо. Перевірте в параметрах звуку Windows, чи вибрано ваш пристрій виведення.</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Обробку звуку вимкнено, але Windows досі виводить звук на беззвучний віртуальний аудіопристрій (SmartQuietCinema або CABLE Input). Виберіть свій пристрій виведення в параметрах звуку Windows (mmsys.cpl). Подробиці: {0}</value>
+    <value>Обробку звуку вимкнено, але виведення звуку Windows не вдалося повернути на цей пристрій: {0}. Програма повторить спробу автоматично. Якщо звуку досі немає, виберіть свій пристрій виведення в параметрах звуку Windows.</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
-    <value>Обробку звуку зупинено через помилку: {0}</value>
+    <value>Обробку звуку зупинено через неочікувану помилку. Увімкніть її знову. Якщо помилка повториться, перезапустіть програму.</value>
   </data>
   <data name="ProcessingRoutingInUse" xml:space="preserve">
     <value>Інше вікно SmartQuietCinema вже керує виведенням звуку Windows. Вимкніть у ньому обробку звуку або закрийте його й повторіть спробу.</value>
@@ -193,31 +292,43 @@
     <value>Обробку звуку ввімкнено. Виведення: {0}</value>
   </data>
   <data name="ProcessingStartError" xml:space="preserve">
-    <value>Не вдалося запустити обробку звуку: {0}</value>
+    <value>Не вдалося запустити обробку звуку. Перевірте, чи підключено пристрій виведення, і повторіть спробу. Якщо це не допоможе, перезапустіть програму.</value>
   </data>
   <data name="ProcessingStarting" xml:space="preserve">
     <value>Запуск обробки звуку...</value>
   </data>
   <data name="ProcessingStopError" xml:space="preserve">
-    <value>Обробку звуку вимкнено, але аудіопристрій звільнено з помилкою: {0}</value>
+    <value>Обробку звуку вимкнено, але аудіопристрій звільнено з помилкою. Якщо звуку немає, перезапустіть програму.</value>
   </data>
   <data name="ProcessingStopping" xml:space="preserve">
     <value>Зупинення обробки звуку...</value>
   </data>
+  <data name="ProcessingSuspended" xml:space="preserve">
+    <value>Обробку звуку призупинено</value>
+  </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Не вдалося автоматично перемкнути Windows на віртуальний аудіопристрій (SmartQuietCinema або CABLE Input), тому обробку звуку не ввімкнено. Можна вибрати цей пристрій вручну в параметрах звуку Windows (mmsys.cpl) і знову ввімкнути обробку, а після її вимкнення повернути свій пристрій виведення. Подробиці: {0}</value>
+    <value>Не вдалося автоматично перемкнути Windows на віртуальний аудіопристрій (SmartQuietCinema або CABLE Input), тому обробку звуку не ввімкнено. Можна вибрати цей пристрій вручну в параметрах звуку Windows і знову ввімкнути обробку, а після її вимкнення повернути свій пристрій виведення.</value>
   </data>
   <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
-    <value>Віртуальний аудіопристрій використовує непідтримуваний формат. Виберіть для нього 2 канали й 48000 Гц у параметрах звуку Windows (mmsys.cpl). Подробиці: {0}</value>
+    <value>Віртуальний аудіопристрій використовує непідтримуваний формат. Виберіть для нього 2 канали й 48000 Гц у параметрах звуку Windows.</value>
   </data>
   <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
-    <value>Інша програма записує звук із VB-CABLE (CABLE Output) і отримала б увесь звук Windows, тому обробку звуку не ввімкнено. Зупиніть запис у цій програмі й повторіть спробу. Подробиці: {0}</value>
+    <value>Інша програма записує звук із VB-CABLE (CABLE Output) і отримала б увесь звук Windows, тому обробку звуку не ввімкнено. Зупиніть запис у цій програмі й повторіть спробу. Програми: {0}</value>
   </data>
   <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
-    <value>Установлений драйвер VB-CABLE не підтримується. Установіть актуальну версію із сайту VB-Audio. Подробиці: {0}</value>
+    <value>Установлений драйвер VB-CABLE не підтримується. Установіть актуальну версію із сайту VB-Audio.</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Обробку звуку вимкнено. Віртуальний аудіопристрій (SmartQuietCinema або CABLE Input) було вибрано у Windows ще до ввімкнення обробки, тому звуку зараз немає. Виберіть свій пристрій виведення в параметрах звуку Windows (mmsys.cpl).</value>
+    <value>Обробку звуку вимкнено. Віртуальний аудіопристрій (SmartQuietCinema або CABLE Input) було вибрано у Windows ще до ввімкнення обробки, тому звуку зараз немає. Виберіть свій пристрій виведення в параметрах звуку Windows.</value>
+  </data>
+  <data name="RestoreErrorTitle" xml:space="preserve">
+    <value>Виведення звуку Windows не відновлено</value>
+  </data>
+  <data name="RestorePending" xml:space="preserve">
+    <value>Обробку звуку вимкнено, але Windows досі виводить звук на беззвучний віртуальний аудіопристрій. Звук повернеться автоматично, щойно цей пристрій знову стане доступним. Якщо не хочете чекати, виберіть інший пристрій виведення в параметрах звуку Windows.</value>
+  </data>
+  <data name="RestorePendingTitle" xml:space="preserve">
+    <value>Очікування пристрою виведення: {0}</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Виберіть аудіопристрій</value>
@@ -236,5 +347,8 @@
   </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Зупинити захоплення</value>
+  </data>
+  <data name="UnknownDevice" xml:space="preserve">
+    <value>невідомий пристрій</value>
   </data>
 </root>

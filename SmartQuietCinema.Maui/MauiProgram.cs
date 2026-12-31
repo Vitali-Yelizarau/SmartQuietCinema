@@ -5,7 +5,9 @@ using SmartQuietCinema.Platform.Windows.Devices;
 using SmartQuietCinema.Maui.ViewModels;
 using SmartQuietCinema.Platform.Windows.Capture;
 using SmartQuietCinema.Core.Routing;
+using SmartQuietCinema.Platform.Windows.Diagnostics;
 using SmartQuietCinema.Platform.Windows.Routing;
+using Microsoft.Maui.LifecycleEvents;
 #endif
 
 using System.Globalization;
@@ -37,11 +39,20 @@ namespace SmartQuietCinema.Maui
             builder.Services.AddSingleton<ICorrectionIntensityStore, CorrectionIntensityStore>();
             builder.Services.AddSingleton(services => new CorrectionIntensitySettings(services.GetRequiredService<CorrectionIntensity>(), services.GetRequiredService<ICorrectionIntensityStore>(), TimeProvider.System));
 
+            // Register the log of technical details that the interface does not show.
+            builder.Services.AddSingleton<IDiagnosticLog, WindowsDiagnosticLog>();
+
             // Register the production audio route and the controller behind the processing toggle.
             builder.Services.AddSingleton<IAudioRouteSessionFactory, WindowsAudioRouteSessionFactory>();
             builder.Services.AddSingleton<IDefaultRenderEndpoints, WindowsDefaultRenderEndpoints>();
             builder.Services.AddSingleton<IRoutingRecoveryStore, WindowsRoutingRecoveryStore>();
+            builder.Services.AddSingleton<IAudioEndpointMonitor, WindowsAudioEndpointMonitor>();
+            builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<AudioProcessingController>();
+
+            // Register the decision whether the application may close, and forward the end of the Windows session.
+            builder.Services.AddSingleton<ExitCoordinator>();
+            builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnPlatformMessage((_, message) => (Application.Current as App)?.OnPlatformMessage(message))));
 
             // Register the main page ViewModel. The window shutdown handler must reach the instance that owns the audio sessions.
             builder.Services.AddSingleton<MainPageViewModel>();

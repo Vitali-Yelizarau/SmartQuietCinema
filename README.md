@@ -16,7 +16,9 @@ render endpoint of a virtual audio device: SmartQuietCinema, or CABLE Input of V
 
 | Project | Type | Responsibility |
 | --- | --- | --- |
-| Core | `AudioProcessingController` | Turns the MAUI processing toggle into one new `AudioRouteSession` per activation, moves the Windows default outputs to it, reports state and failures, and undoes both on stop, failure and shutdown. |
+| Core | `AudioProcessingController` | Turns the MAUI processing toggle into one new `AudioRouteSession` per activation, moves the Windows default outputs to it, reports state and failures, and undoes both on stop, failure and shutdown. Suspends and continues processing around a [lost output device](#lost-output-device), [returns the default outputs later](#deferred-restoration) when their device is missing, and prepares [closing the application](#closing-the-application). |
+| Core | `EndpointWatch`, `OutputReconnection`, `IAudioEndpointMonitor` | A wait for device changes without a time limit, one waiting period of 30 seconds for a lost output, and the signal that audio endpoints or default outputs may have changed. |
+| Core | `IDiagnosticLog` | Receives the technical reasons of failures, which the user interface does not show. |
 | Core | `VirtualEndpointSelector`, `VirtualAudioEndpoint` | Choice of the [virtual audio device](#virtual-audio-devices) and the reasons for rejecting it. |
 | Core | `DefaultRenderRouting`, `RoutingRecoveryState` | Takeover, verification, restoration and crash recovery of the Console and Multimedia default outputs. |
 | Core | `AudioRouteSession` | Lifecycle, capture callback (process and enqueue), playback callback (dequeue or silence), counters. |
@@ -28,6 +30,10 @@ render endpoint of a virtual audio device: SmartQuietCinema, or CABLE Input of V
 | Platform.Windows | `WindowsAudioRouteFactory` | Resolves and validates both endpoints, checks mix formats, and creates the session. |
 | Platform.Windows | `WasapiRouteCapture`, `WasapiRoutePlayback` | NAudio WASAPI streams with a callback gate that guarantees no callback after stop. |
 | Platform.Windows | `WindowsDefaultRenderEndpoints`, `PolicyConfigClient` | Reads the default outputs through MMDevice and changes them through the undocumented `IPolicyConfig`. |
+| Platform.Windows | `Devices/WindowsAudioEndpointMonitor` | Forwards the MMDevice notifications about endpoint states, new and removed endpoints, and default outputs. |
+| Platform.Windows | `Diagnostics/WindowsDiagnosticLog` | Writes `%LOCALAPPDATA%\SmartQuietCinema\Logs\application.log`. It is limited to 512 KB plus one previous file, and a failure to write is ignored. |
+| Maui | `ProcessingNotice`, `ProcessingMessages` | Decide which notification belongs to a status and build its localized texts. |
+| Maui | `ExitCoordinator`, `ExitPrompt`, `ExitDialog` | Decide whether the application may close, hold the state of the dialog without a window, and show it. |
 | Platform.Windows | `WindowsRoutingRecoveryStore` | Atomic recovery file and the ownership lock between application instances. |
 | Platform.Windows | `Devices/EndpointIdentity` | PnP hardware ancestry checks and the VB-CABLE driver version, shared by production code and the Probe. |
 | Platform.Windows | `Devices/VirtualEndpointReader` | Reads form factor, driver version and mix format of virtual endpoints, and the applications that record from VB-CABLE. |
@@ -136,9 +142,9 @@ Limitations:
 The processing toggle moves the Windows **Console** and **Multimedia** default outputs to the virtual endpoint and returns them afterwards. The Communications role is read for verification and never written; `RoutedRenderRole` has no value for it. Capture endpoints and the per-application volume mixer are not touched. Applications assigned to a fixed output there keep that output and bypass processing. A possible solution is recorded as [a future requirement](APPLICATION-ROUTING-REQUIREMENTS.md) and is not implemented.
 
 - **Activation:** take the routing ownership, start the route, read the original output of each role, store the recovery state, switch both roles, and verify all three roles through MMDevice. The toggle reports processing as active only after that. A failure at any step restores the changed roles and releases the route.
-- **Deactivation, route failure and closing the window:** restore each role to its own original output, verify it, then stop the route. A role is restored only while it still names the virtual endpoint. Any other output is treated as the user's choice and kept.
+- **Deactivation, a failure other than a lost output, and closing the window:** restore each role to its own original output, verify it, then stop the route. A role is restored only while it still names the virtual endpoint. Any other output is treated as the user's choice and kept.
 - **Verification:** a successful HRESULT is not trusted. A requested change must become visible within one second, otherwise it counts as failed.
-- **Original output missing:** no replacement is guessed. The role stays on the virtual endpoint, the application says so, and the recovery state is kept. The next activation keeps the same original output, also when it uses the other virtual device. Restoration is tried again on the next deactivation, when the application closes, and at the next application start.
+- **Original output missing:** no replacement is guessed. The role stays on the virtual endpoint, the application says so, the recovery state is kept, and the role returns as soon as the device is back: see [Deferred restoration](#deferred-restoration). The next activation keeps the same original output, also when it uses the other virtual device.
 - **Crash recovery:** `%LOCALAPPDATA%\SmartQuietCinema\Routing\routing-recovery.json` is written to a temporary file, flushed and renamed before the first role changes. It holds the original output and a pending flag per role, the virtual endpoint and the owning process. The next application start restores pending roles before it offers the toggle. An unusable file is renamed to `routing-recovery.invalid-<time>.json` and reported; no output is changed from it.
 - **Several instances:** the open handle of `routing-recovery.lock` is the ownership. A second instance cannot activate processing or run the recovery meanwhile. Windows closes the handle when the process ends, also after a crash. The [single application instance](#single-application-instance) does not replace this lease, because application versions without that rule do not take part in it.
 - **Manual fallback:** if Windows rejects the switch, processing stays off and the application names the alternative: select the virtual endpoint in the Windows sound settings, then turn processing on. Roles that already name the virtual endpoint need no change. They are not restored either, and the application says that sound stays silent after processing is turned off.
@@ -146,9 +152,102 @@ The processing toggle moves the Windows **Console** and **Multimedia** default o
 Limitations:
 
 - `IPolicyConfig` is undocumented. Microsoft documents reading the default endpoints, not setting them, and any Windows update can break the interface. It is isolated in `PolicyConfigClient`. An unknown layout under another interface ID is rejected before any call.
-- Closing the window waits at most five seconds for the audio devices. If Windows ends the process earlier, for example at sign-out, the restoration happens at the next application start. No watchdog process exists, so sound is silent until then.
+- Closing the window waits at most five seconds for the audio devices, and the end of a Windows session at most three. What is not restored by then follows at the next application start. By decision of the project owner no service, helper process or scheduled task exists, so sound is silent until then.
 - After a crash, the recovery cannot distinguish a role that the application switched from one that the user moved to the virtual endpoint manually afterwards. It restores both.
-- A device that is unplugged or added while processing is active is not monitored.
+- **Windows can select the silent virtual device by itself after processing has ended.** On December 31, 2026 all roles had been returned to the Bluetooth speaker, the application was closed and no recovery state existed. After the speaker was switched off, Console and Multimedia named CABLE Input. When the speaker was connected again, Windows returned both roles to it by itself, still without the application: 10:41:47 MIDDLETON, 10:42:41 CABLE Input, 10:44:15 MIDDLETON. The cause is not established. An undocumented device order of Windows, raised by every assignment, is a possible explanation that has not been verified. The application does not notice this situation and shows no message. It is recorded for a separate investigation, Task #014.2.4 (Windows audio endpoint fallback priorities), which has not started; a solution needs a decision of the project owner, because it could change the order of other devices.
+
+### Lost output device
+
+When the output of active processing disappears, the application suspends processing and waits. It never continues on another device by itself. The state is part of `AudioProcessingState`:
+
+| State | Meaning | Ends by |
+| --- | --- | --- |
+| `Running` | A session plays to the selected output. | A lost output leads to `Reconnecting`. Every other failure turns processing off, as before. |
+| `Reconnecting` | No session exists. For 30 seconds the application continues by itself when the same output returns. | Reconnection, a selection of the user, turning off, or the end of the period. |
+| `Suspended` | No session exists and nothing happens by itself. | A selection of the user or turning off. |
+
+- **Detection:** an error of the playback stream (`AudioRoutePlaybackException`), or an endpoint notification after which the selected output is no longer active. The second case matters because disabling a device in the Windows sound settings does not have to end its streams. Changes of other devices are ignored.
+- **Routing while waiting:** Console and Multimedia keep naming the virtual endpoint, which nobody plays. This silence is what prevents sound from other speakers. The ownership and the recovery state are kept, and no default output is written. A role that the user changes meanwhile stays changed.
+- **Reconnection:** the output is recognized by its endpoint ID only. A device with the same name and another ID is not used. Every attempt repeats the checks of an activation (hardware identity, format, use of the virtual device) and creates a new session with a new FIFO and new DSP state, so nothing recorded earlier is played. The correction intensity is shared and stays as selected.
+- **Attempts:** notifications wake the wait; there is no fast polling. An attempt begins one second after a notification, because one returning device causes several notifications and can be listed before it accepts a stream. A present output that fails is tried again every second. While the output is absent, a check every five seconds covers a lost notification. One last attempt takes place when the period ends. `TimeProvider` timestamps measure the period, so changing the system clock has no effect.
+- **Unstable connections:** a loss within five seconds after a reconnection continues the earlier period instead of starting a new one.
+- **Selection by the user:** possible at any time. It ends the wait for the old output, also when that output returns at the same moment. Unlike the automatic reconnection, it takes default outputs again that were changed meanwhile, and restores those later.
+- **Turning off:** performs the normal restoration. If another device was the default output before, sound returns to it, so the application names that device and asks for a confirmation first. If the original output is the missing device, no other device plays: see *Original output missing* above.
+- **Closing the application:** see [below](#closing-the-application). **After a crash** the next start restores the default outputs, or waits for their device; processing does not start by itself.
+- **Concurrency:** all transitions hold the lifecycle semaphore of `AudioProcessingController`. Stop, shutdown and a selection cancel the current `OutputReconnection` before they wait for the semaphore, and an attempt checks under the semaphore that its period is still the current one. Notifications arrive on a Windows thread and only signal or schedule.
+- **Notification:** a panel above the page content names the device, shows the remaining seconds and offers both actions. The taskbar button is highlighted without activating the window. The texts are built when they are displayed, so they follow a language change.
+
+`ProcessingNotice` selects the content from the status and from the currently listed devices, because a device can return without a new status. The border color comes from the theme resources in `Colors.xaml` and only supports the text:
+
+| Situation | Border |
+| --- | --- |
+| The output is missing and the countdown runs, or the output is back and processing is about to continue | Orange |
+| The period is over and the output is still missing | Red |
+| The output returned after the period, or another usable output is selected: the application waits for the user | Purple, the color of the primary buttons |
+| Processing could not continue, or a default output could not be returned to an available device | Red |
+| Processing is off and a default output waits for its device | Orange |
+| Processing continued, or all default outputs were returned | No notification |
+
+- **Processing off:** the device list follows device changes. Nothing starts and no default output changes. A selected device that disappears leaves the selection empty and is selected again when it returns.
+
+Limitations:
+
+- Verified on one computer with one Bluetooth speaker only; see [the acceptance record](#lost-output-device-on-the-physical-host-december-31-2026). All other transitions are covered by tests with simulated devices, notifications and time, and the page was checked in a simulation without audio.
+- Windows and other applications can change the default outputs or open a device directly at any time. The application cannot prevent that and does not promise silence.
+- If a default output no longer names the virtual endpoint after an automatic reconnection, for example because Windows chose the returned device, the affected sound bypasses processing until the user turns processing off and on.
+- Microsoft states that an endpoint ID survives a restart and, for USB, plugging the device in again, but names no such rule for Bluetooth, and says that the ID changes when the driver is reinstalled. With a changed ID the wait ends without a reconnection and the user has to select the device.
+- Closing the application or a crash recovery can return sound to another device that was the default output before.
+- Loss of the virtual device, and sleep and resume of the computer, are not handled as a temporary interruption. Sleep and resume are reserved for Task #014.2.3.
+
+### Deferred restoration
+
+Reconnecting processing and restoring the default outputs are separate operations. The first resumes processing within 30 seconds. The second only returns the normal Windows routing and never starts processing. It begins when processing ends, or an application start finds a recovery state, while an original output is missing.
+
+- **Waiting:** there is no time limit and no polling. The watch sleeps until Windows reports a device change or a changed default output, then tries one second later. The recovery state stays stored during the whole wait, and the ownership lock is held only during an attempt.
+- **Ownership:** every attempt reads the stored state and the current outputs. A role is written only while its recovery flag is pending and it still names the virtual endpoint. If the user selected another output in Windows, that role is resolved without a change, and its flag is cleared for good.
+- **Partial restoration:** Console and Multimedia are resolved independently. With different original outputs, each returns with its own device, and the notification names only what is still missing.
+- **Rejected requests:** a device can be listed before Windows accepts it. A rejected change is repeated every second, at most ten times, and again after the next device change. A device that disappears during the request counts as missing, not as an error.
+- **End:** everything restored, a new activation, which takes over the unfinished restoration, or the end of the application.
+
+Limitations:
+
+- Without endpoint notifications, which Windows can refuse, the restoration happens only at the next activation, when the application closes, or at the next start.
+- If the original endpoint ID does not exist anymore, for example after its driver was reinstalled, the wait does not end by itself. The user can select another output in Windows or in the dialog before closing.
+- While the application is closed, nothing can restore the outputs. The dialog before closing exists for this reason.
+
+### Closing the application
+
+When the user closes the window, `ExitCoordinator` first returns the default outputs. If that succeeds, the application closes as before, without a question. If an original output is missing or was rejected, a dialog inside the window explains that Windows would stay silent:
+
+| Decision | Effect |
+| --- | --- |
+| **Apply and exit** | The user selects a physical output; nothing is preselected and virtual devices are not listed. The output is checked again, assigned to the roles that still wait, and verified. Its selection replaces the original output, so no later start returns to the missing device. The application closes only after a success. After a failure the dialog stays open with an explanation, and the recovery state is kept. |
+| **Exit without restoring audio** | Nothing is written. The recovery state stays for the next start. |
+| **Cancel**, Escape | Nothing is written. The application continues, including a countdown that is still running. |
+
+While the dialog is open, only a decision of the user closes the application. No device change, restoration or time limit does. Package v9 closed by itself when the original output returned; the project owner rejected this, because it looks like a crash. Now the same dialog changes its content instead, without a second dialog or a countdown (`ExitPromptState`):
+
+| State | Shown when | Buttons |
+| --- | --- | --- |
+| `Pending` | Default outputs still wait for a device or were rejected. | The three decisions above |
+| `Restored` | The restoration finished, and reading the outputs back confirmed that every role names its original output and that this output is active. | **Close application**, **Stay in application** (also Escape) |
+| `Changed` | Nothing is left to restore, but this check failed: the user or Windows selected another output, the restored device disappeared again, or the outputs could not be read. The text asks the user to check the output in Windows and claims no success. | The same two buttons |
+
+- **After the restoration** the recovery state and the ownership are gone and processing is off. The check is repeated after every device change, so the dialog can move between `Restored` and `Changed`, but it only reads. Neither the dialog nor the exit writes a role again, so a later selection of the user is kept. **Close application** ends the application normally. **Stay in application** withdraws the exit request; processing stays off until the user turns it on.
+- **While the dialog is open** the device list follows the devices. Processing does not start or continue. The countdown keeps running, but makes no attempts.
+- **A decision at the moment of the return** keeps its meaning: cancel stays, and exit closes. Only a selected output that is confirmed after the original one was restored is not used; the dialog then asks again.
+- **Keyboard:** when the content changes, an open device list is closed and **Stay in application** receives the focus, so a key pressed for the previous content cannot close the application.
+- **Active processing** is only ended by a decision, not by the question. If Windows rejects a selected output, processing is turned off and its default outputs wait, because one role may already have changed.
+- **Repeated requests** are ignored while one is being decided. A second application start brings the window with the dialog to the foreground. The application announces its end to later starts only after the decision, so the [single instance protocol](#single-application-instance) is unchanged.
+- **End of the Windows session:** Windows asks with `WM_QUERYENDSESSION` and announces with `WM_ENDSESSION` instead of closing the window. The application answers the question at once, shows no dialog, and uses the announcement to restore what is possible within three seconds. An open dialog does not delay it. An unfinished restoration is in the recovery state, as after a crash.
+- **Forced termination and crashes** run none of this. They rely only on the recovery state, which is stored before the first change.
+- If the dialog cannot be shown, or a device does not respond for five seconds, the application closes and leaves the recovery state.
+
+### Error messages
+
+The interface shows only localized texts. Each `AudioProcessingFailure` has its own text, and an unexpected error has a general one. Exception messages, role names and error codes go to the diagnostic log. The only inserted values are device names, which come from Windows in its own language, and the names of applications that record from VB-CABLE (`AudioRoutingException.Detail`).
+
+The log (`%LOCALAPPDATA%\SmartQuietCinema\Logs\application.log`, at most about one megabyte with its previous file) contains the local time, the process ID, device names, state changes and exceptions, no audio, and is never sent anywhere.
 
 ### Validation status
 
@@ -159,9 +258,10 @@ Limitations:
 - **Automatic Windows routing manually accepted (December 28, 2026).** In the VMware guest without BusyVcpu, the application switched and restored the Console and Multimedia outputs, recovered them after a forced termination, and kept a second instance from taking over; Communications stayed unchanged. Different original outputs, a disconnected original output, user changes while processing is active, rejected switches and damaged recovery files are covered only by deterministic tests with simulated outputs. Shutdown duration was not measured. See [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#automatic-windows-routing-manual-acceptance-december-28-2026).
 - **VB-CABLE support manually accepted (December 29, 2026).** The project owner accepted the application with VB-CABLE on the physical computer by subjective listening, including the default output switching, its restoration and the recovery after a forced termination. Device selection, rejections and the check for recording applications are covered by automated tests with simulated devices. See [the acceptance record](#application-acceptance-on-the-physical-host-december-29-2026) and [the transport measurements](#vb-cable-transport-validation).
 - **Single application instance manually accepted (December 31, 2026).** On the physical computer with VB-CABLE and MIDDLETON, the project owner accepted repeated starts during active processing, the recovery after a forced termination by a start from another folder, and an immediate restart. See [the acceptance record](#manual-acceptance-on-the-physical-host-december-31-2026).
-- **Not yet validated:** device removal under controlled conditions, long-run drift, end-to-end latency, playback above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
+- **Lost output device manually accepted for the primary scenarios (December 31, 2026, Task #014.2.2).** On one physical computer with VB-CABLE and MIDDLETON, the project owner accepted the reconnection, the deferred restoration, the notifications and the dialog before closing with application package v9, and the question after a restoration behind the open dialog with application package v10. See [the record](#lost-output-device-on-the-physical-host-december-31-2026), which also lists what was covered only by automated tests or by the simulation of the window, and [what remains open](#remaining-limitations-and-investigations).
+- **Not yet validated:** the selection of another physical device in the dialog, a manual output change in Windows while outputs wait, a real shutdown or sign-out of Windows while an output is missing, long-run drift, end-to-end latency, playback above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
 - **Correction intensity manually accepted (December 29, 2026).** Automated tests cover it with synthetic signals at 48 kHz stereo. The project owner accepted the unchanged DSP parameters for the current prototype in the VMware guest without BusyVcpu, by subjective listening to the test clip and to the short film Sintel. This does not measure audio quality or latency. Intermittent crackling occurred in the guest, also in Windows test sounds with the application closed; its cause is unconfirmed. On the same day the owner also accepted the live adjustment on the physical computer; see [the acceptance record](#application-acceptance-on-the-physical-host-december-29-2026). For the guest, see [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#correction-intensity-manual-acceptance-december-29-2026).
-- **Not implemented:** hot-plug monitoring, automatic reconnection, and background output warm-up.
+- **Not implemented:** background output warm-up.
 
 ### VB-CABLE transport validation
 
@@ -223,6 +323,89 @@ The project owner accepted the application with VB-CABLE on a physical computer.
 **Incident during the acceptance:** Windows Media Player had an explicit per-application output assignment to MIDDLETON in Windows, so its playback bypassed the processing. Setting the assignment back to Default resolved it. The application neither detects nor changes such assignments.
 
 The evidence is stored outside the repository in `F:\SQC\sqc-maui-v5-20261229\evidence`.
+
+### Lost output device on the physical host (December 31, 2026)
+
+The project owner tested application package v8 with VB-CABLE and the Bluetooth speaker MIDDLETON, the default Console and Multimedia output. `Check-Roles.ps1` recorded all six default roles.
+
+Confirmed: normal processing, the automatic reconnection within 30 seconds, the silent routing during the loss, the manual continuation after the period, an unchanged correction intensity of 70 percent, and the restoration when the application was closed or started while the speaker was available. After the automatic reconnection the two roles still named CABLE Input, so Windows did not select the returned speaker by itself in this test.
+
+Failed: in three situations the roles stayed on CABLE Input after the speaker had returned, so the computer had no sound.
+
+| Situation | Recorded result | Cause |
+| --- | --- | --- |
+| Processing turned off during the countdown | 03:19:06 `OK: waiting`, 03:20:12 `ERROR: off`, 03:21:28 `OK: off` after closing the application | The restoration was tried once when processing ended. Afterwards nothing observed the devices. |
+| Application closed during the countdown | 03:22:44 `OK: waiting`, 03:23:57 `ERROR: off`, 03:24:35 `OK: off` after the next start | The process ended with an unfinished restoration and without telling the user. |
+| Application terminated, started again before the speaker returned | 03:25:54 `OK: waiting`, 03:26:55 `ERROR: off`, 03:27:36 `OK: off` after closing | The crash recovery ran once at the start. |
+
+Two further defects: the notification still called the speaker unavailable after it had returned, and an English exception message appeared in the Belarusian interface. The corrected behavior is described in [Lost output device](#lost-output-device), [Deferred restoration](#deferred-restoration) and [Closing the application](#closing-the-application).
+
+#### Acceptance of the correction (application package v9)
+
+On the same day the project owner accepted application package v9 for the primary scenarios, on the same computer with VB-CABLE and MIDDLETON. `Check-Roles.ps1` recorded all six default roles; the number of application processes was read with a separate command. Local time:
+
+| Time | Result | Situation |
+| --- | --- | --- |
+| 10:16:39 | `OK: before` | Before the test |
+| 10:17:45 | `OK: on` | Processing active |
+| 10:20:27 | `OK: waiting` | Speaker disconnected |
+| 10:20:58 | `OK: on` | Automatic reconnection |
+| 10:25:13 | `OK: on` | Processing active again |
+| 10:27:38 | `OK: off` | Outputs restored |
+| 10:30:24 | `OK: waiting` | Speaker disconnected |
+| 10:31:51 | `OK: off` | Outputs restored |
+| 10:36:24 | `OK: off` | Outputs restored |
+| 10:39:28 | `OK: waiting` | Speaker disconnected |
+| 10:40:22 | `ERROR: off` | Expected: the owner had chosen to exit without restoring |
+| 10:41:04 | `OK: off` | Restored by the next start |
+| 10:41:47 | `OK: off` | Application closed, no process left |
+| 10:42:41 | `OK: waiting` | Application closed, speaker disconnected |
+| 10:44:15 | `OK: off` | Speaker connected again, application still closed |
+
+Confirmed by the owner:
+
+- Normal processing, the automatic reconnection within 30 seconds without audible clicks, and the manual continuation after the period.
+- The orange, red and purple borders of the notification, and its text after the device returned.
+- The deferred restoration after processing was turned off, and after a forced termination and a start, both while the speaker was unavailable.
+- Belarusian (Cyrillic) messages without English technical text.
+- The dialog before closing: no automatically selected device, **Apply and exit** disabled without a selection, cancel with the button and with Escape, the restoration when the speaker returned behind the open dialog, the exit without restoring, and the recovery by the next start.
+- A normal exit without remaining processes, and all six original roles at the end.
+
+**Rejected:** the application closed by itself when the speaker returned behind the open dialog. The replacement is described in [Closing the application](#closing-the-application) and was accepted with [application package v10](#acceptance-of-the-question-after-a-restoration-application-package-v10).
+
+Not performed: the selection of another physical device, output changes in Windows during the test, and a shutdown or sign-out of Windows. The last two rows of the table are a separate observation about Windows itself; see the limitations of [Automatic Windows routing](#automatic-windows-routing).
+
+The evidence is stored outside the repository in `F:\SQC\sqc-maui-v9-20261231\evidence`.
+
+#### Acceptance of the question after a restoration (application package v10)
+
+On the same day the project owner accepted application package v10 in a focused test of the changed behavior, on the same computer with VB-CABLE and MIDDLETON. The archive has the SHA-256 `63D7CA3D7864362E4EE52E62E110C7A55380A0325DE26FFC3A4928086E0473E7`. Local time:
+
+| Time | Roles | Processes | Situation reported by the owner |
+| --- | --- | --- | --- |
+| 11:33:00 | `OK: before` | 0 | Before the test |
+| 11:34:30 | `OK: off` | 1 | The speaker returned behind the open dialog. The dialog changed to the confirmation, the sound returned, and the application stayed open. |
+| 11:35:21 | `OK: on` | | **Stay in application**, then processing was turned on again |
+| 11:36:28 | `OK: off` | 1 | Escape closed the confirmation. The application stayed open with processing off. |
+| 11:38:22 | `OK: off` | 0 | **Close application** after another restoration |
+| 11:39:35 | `OK: off` | 0 | Normal exit at the end. All six roles were the same as before the test. |
+
+What supports these results:
+
+- **Recorded:** the default roles, by `Check-Roles.ps1`. The owner read the number of processes with a separate command. The application log of that computer agrees: one process (ID 49684) handled all three losses from 11:33:37 to 11:38:06, each ended with processing off, and a new process followed at 11:39.
+- **Observed by the owner only:** the content of the dialog, the buttons, the Escape key and the returning sound. The evidence contains no screenshot and no sound measurement.
+- **Automated tests and simulation of the window only:** the `Changed` state of the dialog, a second loss behind the confirmation, rejected and partial restorations, a decision at the same moment as the return, repeated requests, a second application start during the question, the announcements of a Windows session end, and the new texts in all six languages and both themes.
+
+The evidence is stored outside the repository in `F:\SQC\sqc-maui-v10-20261231\evidence`.
+
+#### Remaining limitations and investigations
+
+Task #014.2.2 is complete. Its physical acceptance covers one computer, one Bluetooth speaker (MIDDLETON) and VB-CABLE. The following is open, and no work on it has started:
+
+- **Not verified on a physical computer:** the selection of another physical output, in the notification or in the dialog; output changes that the user makes in Windows during a recovery; a shutdown or sign-out of Windows.
+- **Task #014.2.3:** sleep and resume of Windows.
+- **Task #014.2.4:** the order in which Windows selects outputs by itself, including the silent virtual device; see [Automatic Windows routing](#automatic-windows-routing).
+- **WinUI hang in a simulation:** while several simulated application windows ran at the same time and UI Automation opened the device list of the main page, that window stopped responding. The scenario stopped at the same place with the sources of package v9. A memory dump shows an endless loop inside WinUI (`CPendingMessages`), entered from the MAUI `PickerHandler` while the list was opening. With one window at a time the list opened normally, by keyboard and by UI Automation. The trigger is not established, and whether it can happen in normal use is unknown.
 
 ### Opt-in route telemetry
 

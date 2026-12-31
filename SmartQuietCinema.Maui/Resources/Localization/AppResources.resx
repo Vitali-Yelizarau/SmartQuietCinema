@@ -139,19 +139,19 @@
     <value>Capture source: {0}</value>
   </data>
   <data name="CaptureStartAndCleanupError" xml:space="preserve">
-    <value>Capture failed: {0}. Cleanup failed: {1}</value>
+    <value>Capture could not be started, and an audio device was not released correctly. Restart the application and try again.</value>
   </data>
   <data name="CaptureStarted" xml:space="preserve">
     <value>Capture started. Sample rate: {0:N0} Hz, channels: {1}</value>
   </data>
   <data name="CaptureStartError" xml:space="preserve">
-    <value>Failed to start capture: {0}</value>
+    <value>Capture could not be started. Check that the device is connected and try again.</value>
   </data>
   <data name="CaptureStarting" xml:space="preserve">
     <value>Starting capture...</value>
   </data>
   <data name="CaptureStopError" xml:space="preserve">
-    <value>Failed to stop capture: {0}</value>
+    <value>Capture stopped with an error. The recording may be incomplete.</value>
   </data>
   <data name="CaptureStopped" xml:space="preserve">
     <value>Capture stopped</value>
@@ -161,6 +161,105 @@
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Correction intensity</value>
+  </data>
+  <data name="ExitApply" xml:space="preserve">
+    <value>Apply and exit</value>
+  </data>
+  <data name="ExitApplyError" xml:space="preserve">
+    <value>Windows did not switch to the selected device. Try again or select another device.</value>
+  </data>
+  <data name="ExitChangedDetails" xml:space="preserve">
+    <value>Audio processing is disabled. If you do not hear any sound, select an output device in Windows sound settings.</value>
+  </data>
+  <data name="ExitChangedMessage" xml:space="preserve">
+    <value>Windows may now be sending sound to another device. The original output device is: {0}.</value>
+  </data>
+  <data name="ExitChangedTitle" xml:space="preserve">
+    <value>Check the Windows sound output</value>
+  </data>
+  <data name="ExitClose" xml:space="preserve">
+    <value>Close application</value>
+  </data>
+  <data name="ExitConsequence" xml:space="preserve">
+    <value>If you exit without selecting a device, you may not hear any sound from Windows. To restore the original output later, start Smart Quiet Cinema again when the device is available.</value>
+  </data>
+  <data name="ExitDeviceUnavailable" xml:space="preserve">
+    <value>The selected device is no longer available. Select another device.</value>
+  </data>
+  <data name="ExitMessage" xml:space="preserve">
+    <value>The original output device is currently unavailable: {0}. Windows is still sending sound to the silent virtual audio device.</value>
+  </data>
+  <data name="ExitMessageRejected" xml:space="preserve">
+    <value>The Windows sound output could not be returned to this device: {0}. Windows is still sending sound to the silent virtual audio device.</value>
+  </data>
+  <data name="ExitNoDevices" xml:space="preserve">
+    <value>No other output device is available. Connect a device, then select it here.</value>
+  </data>
+  <data name="ExitQuestion" xml:space="preserve">
+    <value>Do you still want to close Smart Quiet Cinema?</value>
+  </data>
+  <data name="ExitRestoredDetails" xml:space="preserve">
+    <value>Your previous Windows audio settings have been restored. Audio processing is disabled.</value>
+  </data>
+  <data name="ExitRestoredMessage" xml:space="preserve">
+    <value>The audio device “{0}” has been successfully reconnected.</value>
+  </data>
+  <data name="ExitRestoredTitle" xml:space="preserve">
+    <value>Original audio output device is available again</value>
+  </data>
+  <data name="ExitSelectDevice" xml:space="preserve">
+    <value>Windows output device after Smart Quiet Cinema closes</value>
+  </data>
+  <data name="ExitStay" xml:space="preserve">
+    <value>Stay in application</value>
+  </data>
+  <data name="ExitTitle" xml:space="preserve">
+    <value>Original output device unavailable</value>
+  </data>
+  <data name="ExitWithoutRestoring" xml:space="preserve">
+    <value>Exit without restoring audio</value>
+  </data>
+  <data name="OutputLossCancel" xml:space="preserve">
+    <value>Cancel</value>
+  </data>
+  <data name="OutputLossContinue" xml:space="preserve">
+    <value>Continue on the selected device</value>
+  </data>
+  <data name="OutputLossContinueErrorTitle" xml:space="preserve">
+    <value>Audio processing could not be resumed</value>
+  </data>
+  <data name="OutputLossOtherDevice" xml:space="preserve">
+    <value>Audio processing remains suspended. Press “{0}” to resume it on this device.</value>
+  </data>
+  <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
+    <value>Audio processing is suspended. Press “{0}” to resume it on this device. If the previous device returns first, processing resumes on it automatically. Time remaining: {1} s.</value>
+  </data>
+  <data name="OutputLossOtherDeviceTitle" xml:space="preserve">
+    <value>Another output device is selected: {0}</value>
+  </data>
+  <data name="OutputLossReconnecting" xml:space="preserve">
+    <value>Audio processing is suspended. It resumes automatically as soon as this device is available again. Time remaining: {0} s. You can also select another output device and continue on it.</value>
+  </data>
+  <data name="OutputLossResuming" xml:space="preserve">
+    <value>Audio processing is still suspended. It resumes automatically in a moment.</value>
+  </data>
+  <data name="OutputLossReturned" xml:space="preserve">
+    <value>Audio processing remains suspended. Press “{0}” to resume it.</value>
+  </data>
+  <data name="OutputLossReturnedTitle" xml:space="preserve">
+    <value>Output device available again: {0}</value>
+  </data>
+  <data name="OutputLossTimeout" xml:space="preserve">
+    <value>The device did not reconnect in time. Audio processing remains suspended. Select an output device and continue on it, or turn audio processing off.</value>
+  </data>
+  <data name="OutputLossTitle" xml:space="preserve">
+    <value>Output device unavailable: {0}</value>
+  </data>
+  <data name="OutputLossTurnOff" xml:space="preserve">
+    <value>Turn off audio processing</value>
+  </data>
+  <data name="OutputLossTurnOffWarning" xml:space="preserve">
+    <value>If you turn off audio processing, Windows will play sound through another device again: {0}. Turn off audio processing?</value>
   </data>
   <data name="ProcessingInvalidOutput" xml:space="preserve">
     <value>Select a physical output device (HDA, USB or Bluetooth).</value>
@@ -175,16 +274,16 @@
     <value>Audio processing is off</value>
   </data>
   <data name="ProcessingOutputError" xml:space="preserve">
-    <value>The selected device could not play the processed audio. Select another output device. Details: {0}</value>
+    <value>The selected device could not play the processed audio. Select another output device.</value>
   </data>
   <data name="ProcessingRecoveryInvalid" xml:space="preserve">
-    <value>The saved Windows output settings are damaged, so they could not be restored automatically. Check in Windows sound settings (mmsys.cpl) that your output device is selected. Details: {0}</value>
+    <value>The saved Windows output settings are damaged, so they could not be restored automatically. Check in Windows sound settings that your output device is selected.</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Audio processing is off, but Windows still plays to the silent virtual audio device (SmartQuietCinema or CABLE Input). Select your output device in Windows sound settings (mmsys.cpl). Details: {0}</value>
+    <value>Audio processing is off, but the Windows sound output could not be returned to this device: {0}. The application tries again automatically. If there is still no sound, select your output device in Windows sound settings.</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
-    <value>Audio processing stopped because of an error: {0}</value>
+    <value>Audio processing stopped because of an unexpected error. Turn it on again. If the error repeats, restart the application.</value>
   </data>
   <data name="ProcessingRoutingInUse" xml:space="preserve">
     <value>Another SmartQuietCinema window is already controlling the Windows output. Turn off processing there or close it, then try again.</value>
@@ -193,31 +292,43 @@
     <value>Audio processing is on. Output: {0}</value>
   </data>
   <data name="ProcessingStartError" xml:space="preserve">
-    <value>Failed to start audio processing: {0}</value>
+    <value>Audio processing could not be started. Check that the output device is connected and try again. If this does not help, restart the application.</value>
   </data>
   <data name="ProcessingStarting" xml:space="preserve">
     <value>Starting audio processing...</value>
   </data>
   <data name="ProcessingStopError" xml:space="preserve">
-    <value>Audio processing is off, but an audio device was not released correctly: {0}</value>
+    <value>Audio processing is off, but an audio device was not released correctly. If there is no sound, restart the application.</value>
   </data>
   <data name="ProcessingStopping" xml:space="preserve">
     <value>Stopping audio processing...</value>
   </data>
+  <data name="ProcessingSuspended" xml:space="preserve">
+    <value>Audio processing is suspended</value>
+  </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Windows could not be switched to the virtual audio device (SmartQuietCinema or CABLE Input) automatically, so audio processing stays off. You can select that device in Windows sound settings (mmsys.cpl) and turn processing on again. After you turn processing off, select your own output device again. Details: {0}</value>
+    <value>Windows could not be switched to the virtual audio device (SmartQuietCinema or CABLE Input) automatically, so audio processing stays off. You can select that device in Windows sound settings and turn processing on again. After you turn processing off, select your own output device again.</value>
   </data>
   <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
-    <value>The virtual audio device uses an unsupported format. Select 2 channels and 48000 Hz for it in Windows sound settings (mmsys.cpl). Details: {0}</value>
+    <value>The virtual audio device uses an unsupported format. Select 2 channels and 48000 Hz for it in Windows sound settings.</value>
   </data>
   <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
-    <value>Another application is recording from VB-CABLE (CABLE Output) and would receive all sound played by Windows, so audio processing stays off. Stop the recording in that application and try again. Details: {0}</value>
+    <value>Another application is recording from VB-CABLE (CABLE Output) and would receive all sound played by Windows, so audio processing stays off. Stop the recording in that application and try again. Applications: {0}</value>
   </data>
   <data name="ProcessingVirtualDeviceUnsupported" xml:space="preserve">
-    <value>The installed VB-CABLE driver is not supported. Install the current version from the VB-Audio website. Details: {0}</value>
+    <value>The installed VB-CABLE driver is not supported. Install the current version from the VB-Audio website.</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Audio processing is off. The virtual audio device (SmartQuietCinema or CABLE Input) was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings (mmsys.cpl).</value>
+    <value>Audio processing is off. The virtual audio device (SmartQuietCinema or CABLE Input) was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings.</value>
+  </data>
+  <data name="RestoreErrorTitle" xml:space="preserve">
+    <value>The Windows sound output was not restored</value>
+  </data>
+  <data name="RestorePending" xml:space="preserve">
+    <value>Audio processing is off, but Windows is still sending sound to the silent virtual audio device. The sound returns automatically as soon as this device is available again. If you do not want to wait, select another output device in Windows sound settings.</value>
+  </data>
+  <data name="RestorePendingTitle" xml:space="preserve">
+    <value>Waiting for the output device: {0}</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Select an audio device</value>
@@ -236,5 +347,8 @@
   </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Stop capture</value>
+  </data>
+  <data name="UnknownDevice" xml:space="preserve">
+    <value>unknown device</value>
   </data>
 </root>

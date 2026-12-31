@@ -91,8 +91,9 @@ public sealed partial class LocalizationResourceTests
     }
 
     /// <summary>
-    /// Every message about the virtual device must name all supported devices in every language. Prevents telling a VB-CABLE user to look for
-    /// the SmartQuietCinema device in the Windows settings.
+    /// Every message that asks the user to look for the virtual device must name all supported devices in every language. Prevents telling a
+    /// VB-CABLE user to look for the SmartQuietCinema device in the Windows settings. The message about a failed restoration names the original
+    /// output instead, because that is the device the user needs.
     /// </summary>
     /// <param name="culture">The checked language.</param>
     [Theory]
@@ -101,10 +102,11 @@ public sealed partial class LocalizationResourceTests
     {
         Dictionary<string, string> strings = new(Load(culture));
 
-        Assert.All([nameof(AppResources.ProcessingRestoreError), nameof(AppResources.ProcessingSwitchError), nameof(AppResources.ProcessingVirtualStillDefault)], key => Assert.Matches(@"\(SmartQuietCinema \S+ CABLE Input\)", strings[key]));
+        Assert.All([nameof(AppResources.ProcessingSwitchError), nameof(AppResources.ProcessingVirtualStillDefault)], key => Assert.Matches(@"\(SmartQuietCinema \S+ CABLE Input\)", strings[key]));
         Assert.All(["SmartQuietCinema", "VB-CABLE"], device => Assert.Contains(device, strings[nameof(AppResources.ProcessingNoVirtualDevice)]));
         Assert.DoesNotContain("SmartQuietCinema", strings[nameof(AppResources.ProcessingMultipleVirtualDevices)]);
         Assert.Contains("CABLE Output", strings[nameof(AppResources.ProcessingVirtualDeviceInUse)]);
+        Assert.Contains(": {0}", strings[nameof(AppResources.ProcessingRestoreError)]);
     }
 
     /// <summary>

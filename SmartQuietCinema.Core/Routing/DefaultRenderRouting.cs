@@ -4,13 +4,14 @@ using SmartQuietCinema.Core.Models;
 namespace SmartQuietCinema.Core.Routing
 {
     /// <summary>
-    /// Moves the console and multimedia default outputs to the virtual endpoint while processing runs, and returns them afterwards or
-    /// after a crash.
+    /// Moves the console and multimedia default outputs to the virtual endpoint while processing is active, and returns them afterwards or
+    /// after a crash. Processing that waits for a lost output is still active: the outputs stay where they are and the ownership is kept.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A role is restored only while it still names the virtual endpoint. Any other endpoint means that the user or the operating
-    /// system chose a new one, and that choice is kept.
+    /// A role is changed only while it still names the virtual endpoint, which is checked directly before every change. Any other endpoint
+    /// means that the user or the operating system chose a new one, and that choice is kept. Each role is resolved independently, so one can
+    /// return to its original output while the other still waits for a missing device.
     /// </para>
     /// <para>
     /// Not thread-safe: <see cref="AudioProcessingController"/> calls it while holding its lifecycle semaphore. Every wait is bounded, so
@@ -30,6 +31,11 @@ namespace SmartQuietCinema.Core.Routing
         private readonly IRoutingRecoveryStore _store = store ?? throw new ArgumentNullException(nameof(store));
         private IRoutingRecoveryLease? _lease;
         private RoutingRecoveryState? _state;
+        // The last state without pending roles. Only for reading the result: it gives no ownership, and nothing is restored from it.
+        private RoutingRecoveryState? _completedState;
+
+        /// <summary>Gets whether this instance owns the routing, which is the case from an activation until the outputs are given back.</summary>
+        public bool IsOwned => _lease is not null;
 
         /// <summary>Takes the routing ownership for a new activation. The caller must end it with <see cref="RestoreAsync"/>, also after an exception.</summary>
         /// <exception cref="AudioRoutingException">Another instance owns the routing, or the stored recovery state is unusable.</exception>
@@ -37,6 +43,7 @@ namespace SmartQuietCinema.Core.Routing
         {
             _lease = _store.TryAcquire() ?? throw new AudioRoutingException(AudioProcessingFailure.RoutingInUse, "Another application instance owns the default output routing.");
             _state = ReadState(_lease);
+            _completedState = null;
         }
 
         /// <summary>Stores the recovery state, assigns both roles to the virtual endpoint, and verifies the result.</summary>
@@ -45,7 +52,8 @@ namespace SmartQuietCinema.Core.Routing
         /// <returns>A task that completes when both roles name the virtual endpoint.</returns>
         /// <remarks>
         /// The original endpoints are read immediately before they are stored, so a default output that the user changed while the route was
-        /// starting is not lost. After any exception the caller must roll back with <see cref="RestoreAsync"/>.
+        /// starting is not lost. After any exception the caller must roll back with <see cref="RestoreAsync"/>, now or when processing ends.
+        /// It can be called again during the ownership: roles that kept the virtual endpoint keep their recorded original and are not written.
         /// </remarks>
         /// <exception cref="AudioRoutingException">The state could not be stored, or the system did not make the requested change.</exception>
         public async Task SwitchAsync(string virtualEndpointId, CancellationToken cancellationToken)
@@ -78,32 +86,106 @@ namespace SmartQuietCinema.Core.Routing
             }
         }
 
-        /// <summary>Returns the roles that still name the virtual endpoint and ends the ownership. Has no effect without ownership.</summary>
-        /// <returns>
-        /// Null when nothing is left to do; otherwise why sound may stay silent. After <see cref="AudioProcessingFailure.RestoreFailed"/> the
-        /// recovery state stays stored for the next activation or application start.
-        /// </returns>
-        public async Task<AudioRoutingException?> RestoreAsync()
+        /// <summary>Returns the roles that still name the virtual endpoint to their original outputs and ends the ownership. Has no effect without ownership.</summary>
+        /// <returns>What is left to do. The recovery state of an unrestored role stays stored for the next attempt, activation or application start.</returns>
+        public Task<RestoreResult> RestoreAsync() => ResolveAsync(role => MoveToOriginalAsync(role, _state!));
+
+        /// <summary>
+        /// Assigns an output that the user selected to every role that still waits for its original output, and ends the ownership. The selection
+        /// replaces the original output, so a later start cannot return the role to it. Also takes over a state that an earlier attempt left behind.
+        /// </summary>
+        /// <param name="outputId">The opaque ID of an active physical output.</param>
+        /// <returns>What is left to do. An unassigned role keeps its recovery state.</returns>
+        public async Task<RestoreResult> AssignAsync(string outputId)
+        {
+            if (!IsOwned && TryOpenState() is AudioRoutingException problem) return new(new([], IsFailed: true, problem));
+            return await ResolveAsync(async role =>
+            {
+                await MoveAsync(role, _state!.VirtualEndpointId, outputId).ConfigureAwait(false);
+                return true;
+            }).ConfigureAwait(false);
+        }
+
+        /// <summary>Undoes an activation whose process ended without restoring the default outputs, or continues an incomplete restoration.</summary>
+        /// <returns>What is left to do. Nothing when no state is stored, everything was restored, or another running instance owns the routing.</returns>
+        public async Task<RestoreResult> RecoverAsync()
+        {
+            AudioRoutingException? problem = TryOpenState();
+            // Without a state this only ends the ownership.
+            RestoreResult result = await RestoreAsync().ConfigureAwait(false);
+            return problem is null ? result : new(Problem: problem);
+        }
+
+        /// <summary>Finds the original outputs that <see cref="RestoreAsync"/> could assign now. Reads the system and changes nothing.</summary>
+        /// <returns>The distinct opaque IDs of the active original outputs whose roles still name the virtual endpoint.</returns>
+        public IReadOnlyList<string> FindRestorableOutputs() => [.. FindWaitingOriginals().Where(_endpoints.IsActive)];
+
+        /// <summary>Checks before a restoration whether an original output is missing. Reads the system and changes nothing.</summary>
+        /// <returns>The missing outputs, or null when every role can be tried. Also null when the system cannot be read: the attempt then reports the error.</returns>
+        public PendingRestoration? FindMissingOutputs()
         {
             try
             {
-                if (_lease is null || _state is null) return null;
+                string[] missing = [.. FindWaitingOriginals().Where(id => !_endpoints.IsActive(id))];
+                return missing.Length == 0 ? null : new(GetNames(missing));
+            }
+            catch (Exception) { return null; }
+        }
 
+        /// <summary>
+        /// Checks whether the last restoration is complete and still in effect. It can be complete without that, because a role that the user changed is
+        /// not restored. Reads the system and changes nothing, also when an original output has disappeared again.
+        /// </summary>
+        /// <returns>Whether every role names its original output and that output is active. False when no restoration was completed.</returns>
+        public bool IsRestorationInEffect()
+            => _completedState is RoutingRecoveryState state && Roles.All(role => IsAssigned(role, state[role].OriginalEndpointId) && _endpoints.IsActive(state[role].OriginalEndpointId));
+
+        /// <summary>Takes the ownership to continue a stored state, unless another running instance has it.</summary>
+        /// <returns>Null, also when nothing is stored; otherwise why the stored state is unusable.</returns>
+        private AudioRoutingException? TryOpenState()
+        {
+            try
+            {
+                _lease = _store.TryAcquire();
+                if (_lease is not null) _state = ReadState(_lease);
+                return null;
+            }
+            catch (AudioRoutingException exception) { return exception; }
+            catch (Exception exception) { return new(AudioProcessingFailure.RecoveryStateInvalid, exception.Message, exception); }
+        }
+
+        /// <summary>Resolves every pending role, stores the progress, and ends the ownership.</summary>
+        /// <param name="moveAsync">Moves one role away from the virtual endpoint. Returns false when its original output is missing.</param>
+        /// <returns>What is left to do.</returns>
+        private async Task<RestoreResult> ResolveAsync(Func<RoutedRenderRole, Task<bool>> moveAsync)
+        {
+            try
+            {
+                if (_lease is null || _state is null) return default;
+
+                List<string> missing = [], failed = [];
                 Exception? error = null;
                 foreach (RoutedRenderRole role in Roles)
                 {
                     if (!_state[role].RestorePending) continue;
+                    string originalId = _state[role].OriginalEndpointId;
                     try
                     {
-                        await RestoreRoleAsync(role, _state).ConfigureAwait(false);
-                        _state = _state.WithResolved(role);
+                        if (!IsAssigned(role, _state.VirtualEndpointId) || await moveAsync(role).ConfigureAwait(false)) _state = _state.WithResolved(role);
+                        else missing.Add(originalId);
                     }
-                    catch (Exception exception) { error ??= exception; }
+                    catch (Exception exception)
+                    {
+                        error ??= exception;
+                        failed.Add(originalId);
+                    }
                 }
 
                 SaveProgress(_lease, _state);
-                if (error is not null) return new(AudioProcessingFailure.RestoreFailed, error.Message, error);
-                return IsAnyRoleAssigned(_state.VirtualEndpointId) ? new(AudioProcessingFailure.VirtualStillDefault, "A default output already named the virtual endpoint before activation.") : null;
+                _completedState = _state.HasPendingRoles ? null : _state;
+                if (failed.Count > 0) return new(new(GetNames(failed), IsFailed: true, error));
+                if (missing.Count > 0) return new(new(GetNames(missing)));
+                return IsAnyRoleAssigned(_state.VirtualEndpointId) ? new(Problem: new(AudioProcessingFailure.VirtualStillDefault, "A default output already named the virtual endpoint before activation.")) : default;
             }
             finally
             {
@@ -112,21 +194,26 @@ namespace SmartQuietCinema.Core.Routing
             }
         }
 
-        /// <summary>Undoes an activation whose process ended without restoring the default outputs.</summary>
-        /// <returns>Null when nothing is pending, everything was restored, or another running instance owns the routing; otherwise the problem.</returns>
-        public async Task<AudioRoutingException?> RecoverAsync()
+        /// <summary>Finds the original outputs of the roles that still name the virtual endpoint.</summary>
+        /// <returns>The distinct opaque IDs, or nothing without a state.</returns>
+        private IEnumerable<string> FindWaitingOriginals()
         {
-            AudioRoutingException? problem = null;
-            try
-            {
-                _lease = _store.TryAcquire();
-                if (_lease is not null) _state = ReadState(_lease);
-            }
-            catch (AudioRoutingException exception) { problem = exception; }
-            catch (Exception exception) { problem = new(AudioProcessingFailure.RestoreFailed, exception.Message, exception); }
+            if (_state is not RoutingRecoveryState state) return [];
+            return Roles.Where(role => state[role].RestorePending && IsAssigned(role, state.VirtualEndpointId)).Select(role => state[role].OriginalEndpointId).Distinct(StringComparer.OrdinalIgnoreCase);
+        }
 
-            // Without a state this only ends the ownership.
-            return await RestoreAsync().ConfigureAwait(false) ?? problem;
+        /// <summary>Reads the names of original outputs for messages.</summary>
+        /// <param name="endpointIds">The opaque IDs. Two roles usually have the same output.</param>
+        /// <returns>The distinct known names. An unknown or unreadable name is left out, because the restoration does not depend on it.</returns>
+        private string[] GetNames(IEnumerable<string> endpointIds)
+        {
+            string? GetName(string id)
+            {
+                try { return _endpoints.GetName(id); }
+                catch (Exception) { return null; }
+            }
+
+            return [.. endpointIds.Distinct(StringComparer.OrdinalIgnoreCase).Select(GetName).OfType<string>().Distinct()];
         }
 
         /// <summary>Reads the stored state. Unusable content is kept under another name, so it is reported once and does not block processing forever.</summary>
@@ -159,18 +246,36 @@ namespace SmartQuietCinema.Core.Routing
             return new(originalId, RestorePending: !AudioEndpointSnapshot.IsSameEndpoint(originalId, virtualEndpointId));
         }
 
-        /// <summary>Restores one role if it still names the virtual endpoint, and confirms that it no longer does.</summary>
-        /// <param name="role">The role to restore.</param>
+        /// <summary>Returns one role to its original output.</summary>
+        /// <param name="role">The role to restore. It names the virtual endpoint.</param>
         /// <param name="state">The recovery state that contains the original endpoint.</param>
-        /// <returns>A task that completes when the role is resolved. An exception means that it still names the virtual endpoint.</returns>
-        private async Task RestoreRoleAsync(RoutedRenderRole role, RoutingRecoveryState state)
+        /// <returns>Whether the role is resolved. False means that the output is not available, so no request was made or it had no effect.</returns>
+        private async Task<bool> MoveToOriginalAsync(RoutedRenderRole role, RoutingRecoveryState state)
         {
-            if (!IsAssigned(role, state.VirtualEndpointId)) return;
             string originalId = state[role].OriginalEndpointId;
             // Assigning an unplugged endpoint would only store a preference and leave the role on the virtual endpoint.
-            if (!_endpoints.IsActive(originalId)) throw new InvalidOperationException($"The previous {role} output is disconnected or disabled.");
-            _endpoints.SetDefault(role, originalId);
-            if (!await WaitUntilAsync(() => !IsAssigned(role, state.VirtualEndpointId)).ConfigureAwait(false))
+            if (!_endpoints.IsActive(originalId)) return false;
+            try
+            {
+                await MoveAsync(role, state.VirtualEndpointId, originalId).ConfigureAwait(false);
+                return true;
+            }
+            // A device that disappears during the request is missing again. That is no error, and it is restored when it returns.
+            catch (Exception) when (!_endpoints.IsActive(originalId)) { return false; }
+        }
+
+        /// <summary>Assigns one role from the virtual endpoint to another one and confirms the change.</summary>
+        /// <param name="role">The role to change. It names the virtual endpoint.</param>
+        /// <param name="virtualEndpointId">The virtual endpoint.</param>
+        /// <param name="targetId">The new endpoint.</param>
+        /// <returns>
+        /// A task that completes when the role no longer names the virtual endpoint. That includes a third endpoint, which another program or the user
+        /// assigned at the same moment. An exception means that the role still names the virtual endpoint.
+        /// </returns>
+        private async Task MoveAsync(RoutedRenderRole role, string virtualEndpointId, string targetId)
+        {
+            _endpoints.SetDefault(role, targetId);
+            if (!await WaitUntilAsync(() => IsAssigned(role, targetId)).ConfigureAwait(false) && IsAssigned(role, virtualEndpointId))
                 throw new InvalidOperationException($"Windows accepted the request, but the {role} output is still the virtual device.");
         }
 
@@ -219,5 +324,10 @@ namespace SmartQuietCinema.Core.Routing
             try { return Roles.Any(role => IsAssigned(role, endpointId)); }
             catch (Exception) { return false; }
         }
+
+        /// <summary>What a restoration left to do.</summary>
+        /// <param name="Pending">The roles whose recovery state is kept, or null when none is.</param>
+        /// <param name="Problem">Why sound can stay silent although nothing is pending, or null.</param>
+        internal readonly record struct RestoreResult(PendingRestoration? Pending = null, AudioRoutingException? Problem = null);
     }
 }

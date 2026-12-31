@@ -30,6 +30,11 @@ namespace SmartQuietCinema.Core.Models
             return targets.FirstOrDefault(device => IsSameEndpoint(device.Id, DefaultOutputId)) ?? (targets.Length == 1 ? targets[0] : null);
         }
 
+        /// <summary>Finds a listed output by its opaque ID, whether or not it can play processed audio.</summary>
+        /// <param name="outputId">The requested endpoint ID, or null.</param>
+        /// <returns>The output, or null when it is absent or inactive.</returns>
+        public AudioOutputDevice? FindOutput(string? outputId) => OutputDevices.FirstOrDefault(device => IsSameEndpoint(device.Id, outputId));
+
         /// <summary>Finds a compatible output by its opaque ID.</summary>
         /// <param name="outputId">The requested endpoint ID, or null.</param>
         /// <returns>The output, or null when it is absent, inactive, or cannot play processed audio.</returns>

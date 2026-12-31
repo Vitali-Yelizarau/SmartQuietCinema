@@ -27,7 +27,7 @@ namespace SmartQuietCinema.Core.Interfaces
 
         /// <summary>Starts requesting buffers.</summary>
         /// <param name="fill">Fills each playback buffer.</param>
-        /// <param name="onFailure">Receives a stream failure that ended playback.</param>
+        /// <param name="onFailure">Receives a stream failure that ended playback, as an <see cref="AudioRoutePlaybackException"/>.</param>
         void Start(AudioRenderCallback fill, Action<Exception> onFailure);
 
         /// <summary>Stops playback and waits until callbacks have ended.</summary>

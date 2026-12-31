@@ -191,8 +191,8 @@ public sealed class AudioProcessingRoutingTests
     }
 
     /// <summary>
-    /// A route that fails while running, for example after a device reconfiguration, must restore the default outputs, release its streams,
-    /// and report the original cause. Prevents a silent computer after an unexpected route failure.
+    /// A route whose virtual device fails while running, for example after a reconfiguration, must restore the default outputs, release its
+    /// streams, and report the original cause. Prevents a silent computer after a failure that waiting for the output cannot repair.
     /// </summary>
     [Fact]
     public async Task RuntimeFailureRestoresOutputs()
@@ -201,7 +201,7 @@ public sealed class AudioProcessingRoutingTests
         var fixture = new Fixture(new() { Current = Originals });
         await fixture.Controller.StartAsync(OutputId).WaitAsync(Timeout);
         Task off = fixture.WaitForOffAsync();
-        fixture.Routes[0].Playback.Fail(error);
+        fixture.Routes[0].Capture.Fail(error);
         await off.WaitAsync(Timeout);
 
         Assert.Equal(new AudioProcessingStatus(AudioProcessingState.Off, AudioProcessingFailure.RouteFailed, error), fixture.Controller.Status);
@@ -211,7 +211,7 @@ public sealed class AudioProcessingRoutingTests
     }
 
     /// <summary>
-    /// When a route fails together with the original output, the unrestored role must be reported with both causes and stay in the recovery
+    /// When a route fails together with the original output, both problems must be reported and the unrestored role must stay in the recovery
     /// state. The next activation must keep the true original instead of recording the virtual endpoint, and restore it once the device is
     /// back. Prevents losing the user's output after a device was unplugged.
     /// </summary>
@@ -222,12 +222,12 @@ public sealed class AudioProcessingRoutingTests
         await fixture.Controller.StartAsync(OutputId).WaitAsync(Timeout);
         fixture.Defaults.Disconnected.Add(MultimediaId);
         Task off = fixture.WaitForOffAsync();
-        fixture.Routes[0].Playback.Fail(new IOException("The device was removed."));
+        fixture.Routes[0].Capture.Fail(new IOException("The device was removed."));
         await off.WaitAsync(Timeout);
 
-        Assert.Equal(AudioProcessingFailure.RestoreFailed, fixture.Controller.Status.Failure);
-        Assert.Contains("Multimedia", fixture.Controller.Status.Error!.Message);
-        Assert.Contains("The device was removed.", fixture.Controller.Status.Error.Message);
+        Assert.Equal(AudioProcessingFailure.RouteFailed, fixture.Controller.Status.Failure);
+        Assert.Equal("The device was removed.", fixture.Controller.Status.Error!.Message);
+        Assert.False(fixture.Controller.Status.Restoration!.IsFailed);
         Assert.Equal(Originals with { MultimediaId = VirtualId }, fixture.Defaults.Current);
         AssertPending(fixture, isConsolePending: false, isMultimediaPending: true);
         Assert.True(fixture.Routes[0].IsReleased);
@@ -255,7 +255,8 @@ public sealed class AudioProcessingRoutingTests
         await fixture.Controller.StartAsync(OutputId).WaitAsync(Timeout);
         fixture.Defaults.OnSet = (role, _) => role != RoutedRenderRole.Console || (throws ? throw new COMException("Rejected.") : false);
         await fixture.Controller.StopAsync().WaitAsync(Timeout);
-        Assert.Equal(AudioProcessingFailure.RestoreFailed, fixture.Controller.Status.Failure);
+        Assert.True(fixture.Controller.Status.Restoration!.IsFailed);
+        Assert.Equal(throws ? typeof(COMException) : typeof(InvalidOperationException), fixture.Controller.Status.Restoration.Error!.GetType());
         Assert.Equal(Originals with { ConsoleId = VirtualId }, fixture.Defaults.Current);
         AssertPending(fixture, isConsolePending: true, isMultimediaPending: false);
         Assert.True(fixture.Routes[0].IsReleased);
@@ -347,7 +348,7 @@ public sealed class AudioProcessingRoutingTests
         Fixture restarted = await RestartAfterCrashAsync(Switched);
         restarted.Defaults.Disconnected.Add(ConsoleId);
         await restarted.Controller.RecoverAsync().WaitAsync(Timeout);
-        Assert.Equal(AudioProcessingFailure.RestoreFailed, restarted.Controller.Status.Failure);
+        Assert.Equal((AudioProcessingState.Off, null, false), (restarted.Controller.Status.State, restarted.Controller.Status.Failure, restarted.Controller.Status.Restoration!.IsFailed));
         Assert.Equal([(RoutedRenderRole.Multimedia, MultimediaId)], restarted.Defaults.Requests);
         AssertPending(restarted, isConsolePending: true, isMultimediaPending: false);
 

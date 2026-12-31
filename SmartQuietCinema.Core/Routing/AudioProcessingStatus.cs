@@ -1,3 +1,5 @@
+using SmartQuietCinema.Core.Models;
+
 namespace SmartQuietCinema.Core.Routing
 {
     /// <summary>What the processing toggle currently does, independent of the one-shot sessions behind it.</summary>
@@ -11,6 +13,15 @@ namespace SmartQuietCinema.Core.Routing
 
         /// <summary>The default outputs name the virtual endpoint, and its audio is processed and played on the selected output.</summary>
         Running,
+
+        /// <summary>
+        /// The selected output disappeared while processing was running, and the application waits a limited time for it. No route exists and the
+        /// default outputs keep naming the silent virtual endpoint, so nothing plays on another device.
+        /// </summary>
+        Reconnecting,
+
+        /// <summary>As <see cref="Reconnecting"/>, but the automatic attempts ended. The user has to select an output or turn processing off.</summary>
+        Suspended,
 
         /// <summary>Restoring the default outputs, stopping the session, and releasing its devices.</summary>
         Stopping,
@@ -55,19 +66,55 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>The operating system did not move the default outputs to the virtual endpoint. Processing was not activated.</summary>
         SwitchFailed,
 
-        /// <summary>A default output still names the virtual endpoint because it could not be restored. The recovery state is kept.</summary>
-        RestoreFailed,
-
         /// <summary>Processing stopped normally, but a default output named the virtual endpoint before activation, so there is nothing to restore it to.</summary>
         VirtualStillDefault,
 
-        /// <summary>The stored recovery state is damaged, so an interrupted activation cannot be undone automatically.</summary>
+        /// <summary>The stored recovery state is damaged or cannot be read, so an interrupted activation cannot be undone automatically.</summary>
         RecoveryStateInvalid,
+    }
+
+    /// <summary>
+    /// Default outputs that still name the silent virtual endpoint because their original outputs could not get them back. The recovery state is
+    /// kept, and the application tries again when the devices change.
+    /// </summary>
+    /// <param name="OutputNames">The distinct display names of the original outputs. Empty when the system does not know them.</param>
+    /// <param name="IsFailed">
+    /// Whether an original output is available, but the restoration failed nevertheless. Otherwise the original outputs are unavailable.
+    /// </param>
+    /// <param name="Error">The technical reason of a failed restoration.</param>
+    public sealed record PendingRestoration(IReadOnlyList<string> OutputNames, bool IsFailed = false, Exception? Error = null);
+
+    /// <summary>What happened to an output that the user selected for the time after the application closes.</summary>
+    public enum ExitOutputResult
+    {
+        /// <summary>Every default output that still waited names the selected output now, so the application can close.</summary>
+        Applied,
+
+        /// <summary>No default output waited anymore, for example because the original device returned just before. The selected output was not used.</summary>
+        NotNeeded,
+
+        /// <summary>The output is not available anymore or is not physical hardware. Nothing was changed.</summary>
+        OutputUnavailable,
+
+        /// <summary>The system did not assign the output. The recovery state is kept.</summary>
+        Failed,
     }
 
     /// <summary>An immutable view of the processing state and the last failure.</summary>
     /// <param name="State">The current state.</param>
-    /// <param name="Failure">The reason processing is off, or null after a normal stop or while no failure occurred.</param>
+    /// <param name="Failure">
+    /// The reason processing is off, or null after a normal stop or while no failure occurred. While processing is suspended, the reason a present
+    /// output could not be used, or null when the output did not return in time.
+    /// </param>
     /// <param name="Error">The exception behind <paramref name="Failure"/>, when one exists.</param>
-    public sealed record AudioProcessingStatus(AudioProcessingState State, AudioProcessingFailure? Failure = null, Exception? Error = null);
+    /// <param name="Output">The output that is missing while processing waits or is suspended; null in every other state.</param>
+    /// <param name="Restoration">
+    /// The default outputs that should have been given back, or null. Independent of <paramref name="Failure"/>: a normal stop can leave one behind. While
+    /// processing is active it is set only if the application was asked to close.
+    /// </param>
+    public sealed record AudioProcessingStatus(AudioProcessingState State, AudioProcessingFailure? Failure = null, Exception? Error = null, AudioOutputDevice? Output = null, PendingRestoration? Restoration = null)
+    {
+        /// <summary>Gets whether processing was requested but has no output, so the user has to be told about it.</summary>
+        public bool IsOutputLost => State is AudioProcessingState.Reconnecting or AudioProcessingState.Suspended;
+    }
 }

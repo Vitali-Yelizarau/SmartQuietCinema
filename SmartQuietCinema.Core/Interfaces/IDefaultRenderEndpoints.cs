@@ -14,6 +14,11 @@ namespace SmartQuietCinema.Core.Interfaces
         /// <returns>Whether the endpoint is an active render endpoint; false when it is disabled, unplugged, or unknown.</returns>
         bool IsActive(string endpointId);
 
+        /// <summary>Reads the display name of an endpoint, which the system also knows while the device is disconnected.</summary>
+        /// <param name="endpointId">The opaque endpoint ID.</param>
+        /// <returns>The name for messages, or null when the system does not know the endpoint. It must not be used to recognize a device.</returns>
+        string? GetName(string endpointId);
+
         /// <summary>Asks the operating system to assign one role to an endpoint.</summary>
         /// <param name="role">The role to change.</param>
         /// <param name="endpointId">The opaque ID of an active render endpoint.</param>

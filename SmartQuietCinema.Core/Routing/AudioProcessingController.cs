@@ -4,13 +4,15 @@ using SmartQuietCinema.Core.Models;
 namespace SmartQuietCinema.Core.Routing
 {
     /// <summary>
-    /// Turns the processing toggle into routing sessions: discovers the endpoints, creates one <see cref="AudioRouteSession"/>
-    /// per activation, moves the default outputs to the virtual endpoint, and undoes both on stop, failure, or shutdown.
+    /// Turns the processing toggle into routing sessions: discovers the endpoints, creates an <see cref="AudioRouteSession"/>,
+    /// moves the default outputs to the virtual endpoint, and undoes both on stop, failure, or shutdown. When the selected output
+    /// disappears, it suspends processing and continues on the same output, or on another one the user selects.
     /// </summary>
     /// <remarks>
     /// <para>
-    /// A session can be started only once, so every activation creates a new one. All transitions hold one asynchronous semaphore:
-    /// overlapping requests run one after another and at most one session exists at any time.
+    /// A session can be started only once, so every activation and every continuation creates a new one. Buffered audio and the DSP state
+    /// end with the old session, so nothing recorded before an interruption is played after it. All transitions hold one asynchronous
+    /// semaphore: overlapping requests run one after another and at most one session exists at any time.
     /// </para>
     /// <para>
     /// Device discovery, session creation, start and disposal run on thread-pool threads. They can block in Core Audio, and without a
@@ -18,29 +20,96 @@ namespace SmartQuietCinema.Core.Routing
     /// controller itself adds no audio thread.
     /// </para>
     /// <para>
-    /// The default outputs name the virtual endpoint only while a started session processes it: they change after the session started and
-    /// are restored before it stops. The order matters, because the virtual endpoint is silent without a session.
+    /// The default outputs change after a session started and are restored before it stops. The order matters, because the virtual endpoint
+    /// is silent without a session. A lost output is the exception: the default outputs keep naming the virtual endpoint without a session,
+    /// because that silence is what prevents unexpected playback on another device. Restoring them then takes a decision of the user or the
+    /// end of the application.
     /// </para>
     /// <para>
-    /// The virtual endpoint is chosen once per activation. A device that appears later is considered by the next activation, and a device
-    /// that disappears ends the route instead of moving it to another one.
+    /// The virtual endpoint is chosen once per activation. A device that appears later is considered by the next activation. A route never
+    /// moves to another output by itself.
+    /// </para>
+    /// <para>
+    /// A waiting period belongs to one <see cref="OutputReconnection"/>. Only the current one may open a route, and it checks that while it
+    /// holds the semaphore. Stop, shutdown and a selection by the user cancel it before they wait for the semaphore, so a late reconnection
+    /// can neither turn processing on again nor replace a newer selection.
+    /// </para>
+    /// <para>
+    /// Giving the default outputs back is a separate operation with its own <see cref="EndpointWatch"/>. When processing is off but an original
+    /// output is missing, the watch waits without a time limit and returns the outputs as soon as the device is back. It never starts
+    /// processing. The recovery state is read again for every attempt, so roles that the user changed meanwhile are left alone.
+    /// </para>
+    /// <para>
+    /// A request to close the application runs through <see cref="RequestExitAsync"/>. Until it is canceled or the controller is disposed, no
+    /// processing can start or continue, and the same watch gives the default outputs back when that becomes possible. Processing is off
+    /// afterwards, and the application stays open: only the user decides whether it closes.
     /// </para>
     /// </remarks>
-    /// <param name="endpointProvider">Supplies the active endpoints; queried again for every activation.</param>
-    /// <param name="sessionFactory">Creates one session per activation.</param>
-    /// <param name="defaultEndpoints">Reads and changes the default outputs.</param>
-    /// <param name="recoveryStore">Keeps the original default outputs until they are restored.</param>
-    public sealed class AudioProcessingController(IAudioOutputDeviceProvider endpointProvider, IAudioRouteSessionFactory sessionFactory, IDefaultRenderEndpoints defaultEndpoints, IRoutingRecoveryStore recoveryStore)
-        : IAsyncDisposable
+    public sealed class AudioProcessingController : IAsyncDisposable
     {
-        private readonly IAudioOutputDeviceProvider _endpointProvider = endpointProvider ?? throw new ArgumentNullException(nameof(endpointProvider));
-        private readonly IAudioRouteSessionFactory _sessionFactory = sessionFactory ?? throw new ArgumentNullException(nameof(sessionFactory));
+        /// <summary>
+        /// How long a reconnected route must run before another loss begins a new waiting period. An earlier loss continues the previous period,
+        /// so a device that connects and fails in quick succession cannot keep the application waiting without end.
+        /// </summary>
+        private static readonly TimeSpan StableRunTime = TimeSpan.FromSeconds(5);
+
+        /// <summary>
+        /// How often a rejected restoration is repeated after one device change. More attempts cannot help with a permanent error; the next device
+        /// change allows the same number again.
+        /// </summary>
+        private const int MaximumRestoreAttempts = 10;
+
+        private readonly IAudioOutputDeviceProvider _endpointProvider;
+        private readonly IAudioRouteSessionFactory _sessionFactory;
+        private readonly IDefaultRenderEndpoints _defaultEndpoints;
+        private readonly IAudioEndpointMonitor _endpointMonitor;
+        private readonly IDiagnosticLog _log;
+        private readonly TimeProvider _time;
         private readonly SemaphoreSlim _lifecycle = new(1, 1);
         private readonly CancellationTokenSource _shutdown = new();
         private AudioProcessingStatus _status = new(AudioProcessingState.Off);
-        // Guarded by _lifecycle.
-        private readonly DefaultRenderRouting _routing = new(defaultEndpoints, recoveryStore);
+        // The number of stop requests that have not finished yet.
+        private int _stopRequests;
+        // Whether a check of the running output is already scheduled, so a burst of notifications causes one check.
+        private int _isOutputCheckScheduled;
+        // Written while holding _lifecycle; read without it to signal or cancel the wait.
+        private OutputReconnection? _reconnection;
+        // As _reconnection, for the default outputs. Exists exactly while _restoration is set and the controller is not disposed.
+        private EndpointWatch? _restorationWatch;
+        // Set outside the semaphore, so an attempt that is waiting for it does not start a route anymore.
+        private bool _isExitRequested;
+
+        // Guarded by _lifecycle. The output and the virtual endpoint are set from a successful activation until processing is off, also while
+        // no session exists because the output is lost.
+        private readonly DefaultRenderRouting _routing;
         private AudioRouteSession? _session;
+        private AudioOutputDevice? _output;
+        private string? _virtualEndpointId;
+        private PendingRestoration? _restoration;
+        // The last logged status, because device changes publish the same one repeatedly.
+        private AudioProcessingStatus? _loggedStatus;
+        // Set when the running session was opened by an automatic reconnection.
+        private (long PeriodStartedAt, long ReconnectedAt)? _lastReconnection;
+
+        /// <summary>Creates the controller and starts listening for endpoint changes. It opens no device.</summary>
+        /// <param name="endpointProvider">Supplies the active endpoints; queried again for every activation and reconnection attempt.</param>
+        /// <param name="sessionFactory">Creates the sessions.</param>
+        /// <param name="defaultEndpoints">Reads and changes the default outputs.</param>
+        /// <param name="recoveryStore">Keeps the original default outputs until they are restored.</param>
+        /// <param name="endpointMonitor">Reports endpoint changes. The controller does not dispose it.</param>
+        /// <param name="time">The clock of the waiting periods.</param>
+        /// <param name="log">Receives every status with its technical details.</param>
+        public AudioProcessingController(IAudioOutputDeviceProvider endpointProvider, IAudioRouteSessionFactory sessionFactory, IDefaultRenderEndpoints defaultEndpoints, IRoutingRecoveryStore recoveryStore, IAudioEndpointMonitor endpointMonitor, TimeProvider time, IDiagnosticLog log)
+        {
+            _endpointProvider = endpointProvider ?? throw new ArgumentNullException(nameof(endpointProvider));
+            _sessionFactory = sessionFactory ?? throw new ArgumentNullException(nameof(sessionFactory));
+            _defaultEndpoints = defaultEndpoints ?? throw new ArgumentNullException(nameof(defaultEndpoints));
+            _endpointMonitor = endpointMonitor ?? throw new ArgumentNullException(nameof(endpointMonitor));
+            _time = time ?? throw new ArgumentNullException(nameof(time));
+            _log = log ?? throw new ArgumentNullException(nameof(log));
+            _routing = new(defaultEndpoints, recoveryStore);
+            _endpointMonitor.Changed += OnEndpointsChanged;
+        }
 
         /// <summary>
         /// Occurs after <see cref="Status"/> changed. It is raised on a thread-pool thread while a transition is in progress, so handlers
@@ -51,9 +120,16 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>Gets the current state and the last failure.</summary>
         public AudioProcessingStatus Status => Volatile.Read(ref _status);
 
+        /// <summary>Gets how long the application still waits for the lost output, or zero when it does not wait.</summary>
+        public TimeSpan ReconnectionTimeRemaining => Volatile.Read(ref _reconnection)?.Remaining ?? TimeSpan.Zero;
+
+        /// <summary>Gets whether a stop or the shutdown was requested, so a lost output is not worth reporting anymore.</summary>
+        private bool IsEnding => _shutdown.IsCancellationRequested || Volatile.Read(ref _stopRequests) > 0;
+
         /// <summary>
         /// Restores default outputs that a previous application run left on the virtual endpoint. Must run before the first activation is
-        /// offered. Has no effect while processing is running.
+        /// offered. If an original output is missing, the restoration continues by itself when the device returns. Has no effect while
+        /// processing is active.
         /// </summary>
         /// <returns>A task that completes when the outputs were checked. An unresolved problem is published in <see cref="Status"/>, not thrown.</returns>
         public async Task RecoverAsync()
@@ -61,7 +137,7 @@ namespace SmartQuietCinema.Core.Routing
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (_session is null) await Task.Run(RecoverRoutingAsync).ConfigureAwait(false);
+                if (_output is null) await Task.Run(RecoverRoutingAsync).ConfigureAwait(false);
             }
             finally
             {
@@ -70,7 +146,7 @@ namespace SmartQuietCinema.Core.Routing
         }
 
         /// <summary>
-        /// Starts processing into the selected output. Has no effect while processing is already running or after shutdown began.
+        /// Starts processing into the selected output. Has no effect while processing is already active or after shutdown began.
         /// </summary>
         /// <param name="outputId">The opaque ID of the selected output, or null when nothing is selected.</param>
         /// <returns>A task that completes when the route runs and receives the default outputs, or when the failure was published in <see cref="Status"/>. Start failures are not thrown.</returns>
@@ -79,8 +155,8 @@ namespace SmartQuietCinema.Core.Routing
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (_session is not null || _shutdown.IsCancellationRequested) return;
-                await Task.Run(() => OpenSessionAsync(outputId)).ConfigureAwait(false);
+                if (_output is not null || _shutdown.IsCancellationRequested || Volatile.Read(ref _isExitRequested)) return;
+                await Task.Run(() => ActivateAsync(outputId)).ConfigureAwait(false);
             }
             finally
             {
@@ -88,14 +164,102 @@ namespace SmartQuietCinema.Core.Routing
             }
         }
 
-        /// <summary>Restores the default outputs, stops processing, and releases both devices. Has no effect when processing is off.</summary>
+        /// <summary>
+        /// Continues suspended processing on an output the user selected, which can be another one or the lost one. Ends the automatic
+        /// reconnection. Has no effect when processing was turned off meanwhile.
+        /// </summary>
+        /// <param name="outputId">The opaque ID of the selected output, or null when nothing is selected.</param>
+        /// <returns>A task that completes when the route runs, or when the failure was published in <see cref="Status"/>. Failures are not thrown and leave processing suspended.</returns>
+        /// <remarks>
+        /// The selection wins over an automatic reconnection that finished just before: a route to another output is replaced. Unlike the
+        /// automatic reconnection, this request takes the default outputs again if they were changed during the interruption, because the user
+        /// asked for processing now. The outputs selected meanwhile are recorded and restored later.
+        /// </remarks>
+        public async Task ResumeAsync(string? outputId)
+        {
+            if (Volatile.Read(ref _isExitRequested)) return;
+            Volatile.Read(ref _reconnection)?.Cancel();
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (_output is null || IsEnding) return;
+                if (_session is not null && AudioEndpointSnapshot.IsSameEndpoint(_output.Id, outputId)) return;
+                await Task.Run(() => ContinueOnSelectedOutputAsync(outputId)).ConfigureAwait(false);
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>
+        /// Finds other devices that would play sound again if suspended processing were turned off now, because they were the default outputs
+        /// before. Lets the UI warn the user before that happens. Changes nothing.
+        /// </summary>
+        /// <returns>The display names, without the lost output itself. Empty when processing is not suspended or when the devices cannot be read.</returns>
+        public async Task<IReadOnlyList<string>> FindOutputsRestoredByStopAsync()
+        {
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (_session is not null || _output is not AudioOutputDevice lost) return [];
+                return await Task.Run(() =>
+                {
+                    IReadOnlyList<string> restorable = _routing.FindRestorableOutputs();
+                    return restorable.Count == 0 ? [] : _endpointProvider.GetActiveEndpoints().OutputDevices
+                        .Where(device => restorable.Contains(device.Id, StringComparer.OrdinalIgnoreCase) && !AudioEndpointSnapshot.IsSameEndpoint(device.Id, lost.Id))
+                        .Select(device => device.Name).ToArray();
+                }).ConfigureAwait(false);
+            }
+            catch (Exception)
+            {
+                // The restoration needs the same queries, so it would not reach another device either.
+                return [];
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>Restores the default outputs, stops processing, and releases both devices, also while processing is suspended. Has no effect when processing is off.</summary>
         /// <returns>A task that completes when the devices are released. Stop failures are published in <see cref="Status"/>, not thrown.</returns>
         public async Task StopAsync()
         {
+            Interlocked.Increment(ref _stopRequests);
+            Volatile.Read(ref _reconnection)?.Cancel();
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (_session is not null) await Task.Run(CloseSessionAsync).ConfigureAwait(false);
+                if (_output is not null) await Task.Run(DeactivateAsync).ConfigureAwait(false);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _stopRequests);
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>
+        /// Prepares closing the application: gives the default outputs back, or finds out why that is not possible now. Can be called repeatedly.
+        /// </summary>
+        /// <returns>
+        /// Null when the application can close with <see cref="DisposeAsync"/>. Otherwise what prevents it. <see cref="Status"/> then contains the same
+        /// information. Its restoration becomes null as soon as the obstacle is gone, for example because the device returned; processing is off then.
+        /// </returns>
+        /// <remarks>
+        /// Active processing is not touched while an original output is missing, so the user can still cancel. From this call on nothing starts or
+        /// continues processing until <see cref="CancelExitAsync"/>. The waiting period of a lost output keeps running.
+        /// </remarks>
+        public async Task<PendingRestoration?> RequestExitAsync()
+        {
+            Volatile.Write(ref _isExitRequested, true);
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (_shutdown.IsCancellationRequested) return null;
+                await Task.Run(ReleaseRoutingAsync).ConfigureAwait(false);
+                return _restoration;
             }
             finally
             {
@@ -104,17 +268,97 @@ namespace SmartQuietCinema.Core.Routing
         }
 
         /// <summary>
-        /// Cancels a start in progress, restores the default outputs, releases an active route, and rejects later activations. Can be
-        /// called repeatedly. Without an active route it retries a restoration that failed earlier.
+        /// Gives the default outputs to an output that the user selected and confirmed for the time after closing. Only roles that this application
+        /// still has to return are changed. Processing ends, because its default outputs are gone.
         /// </summary>
-        /// <returns>A task that completes when no route remains.</returns>
+        /// <param name="outputId">The opaque ID of the selected output, or null.</param>
+        /// <returns>Whether the selected output was assigned, so the application can close now.</returns>
+        public async Task<ExitOutputResult> AssignExitOutputAsync(string? outputId)
+        {
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (_restoration is null) return ExitOutputResult.NotNeeded;
+                return await Task.Run(async () =>
+                {
+                    // Checked again, because the device can have disappeared since it was displayed.
+                    if (_endpointProvider.GetActiveEndpoints().FindRouteTarget(outputId) is not AudioOutputDevice output) return ExitOutputResult.OutputUnavailable;
+                    DefaultRenderRouting.RestoreResult result = await _routing.AssignAsync(output.Id).ConfigureAwait(false);
+                    await EndProcessingAsync(result).ConfigureAwait(false);
+                    return _restoration is null ? ExitOutputResult.Applied : ExitOutputResult.Failed;
+                }).ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                _log.Write("The output selected for the time after closing could not be checked.", exception);
+                return ExitOutputResult.Failed;
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>
+        /// Checks whether Windows uses the original outputs now, after a pending restoration has ended. It can also have ended because the user selected
+        /// another output, and a restored device can disappear again. Changes nothing and does not take the outputs back.
+        /// </summary>
+        /// <returns>Whether every restored role names its original output and that output is available.</returns>
+        public async Task<bool> IsRestorationInEffectAsync()
+        {
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                return _restoration is null && await Task.Run(_routing.IsRestorationInEffect).ConfigureAwait(false);
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>
+        /// Withdraws <see cref="RequestExitAsync"/>. A lost output is reconnected again if its waiting period is not over, and a pending restoration goes
+        /// on. Changes no default output.
+        /// </summary>
+        /// <returns>A task that completes when the application can be used again.</returns>
+        public async Task CancelExitAsync()
+        {
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                Volatile.Write(ref _isExitRequested, false);
+                if (_output is null || _shutdown.IsCancellationRequested) return;
+                if (_routing.IsOwned)
+                {
+                    TrackRestoration(null);
+                    Publish(Status);
+                    OnEndpointsChanged(); // Checks what the request to close has postponed.
+                }
+                // The outputs were given back at the same moment, so processing would run without receiving any sound.
+                else await Task.Run(() => EndProcessingAsync(default)).ConfigureAwait(false);
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>
+        /// Cancels a start, a reconnection or a restoration in progress, restores the default outputs, releases an active route, and rejects later
+        /// activations. Can be called repeatedly. Without active processing it retries a restoration that failed earlier.
+        /// </summary>
+        /// <returns>A task that completes when no route remains. An unrestored output stays in the recovery state for the next application start.</returns>
         public async ValueTask DisposeAsync()
         {
+            _endpointMonitor.Changed -= OnEndpointsChanged;
             await _shutdown.CancelAsync().ConfigureAwait(false);
+            Volatile.Read(ref _reconnection)?.Cancel();
+            Volatile.Read(ref _restorationWatch)?.Cancel();
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                await Task.Run(_session is null ? RecoverRoutingAsync : CloseSessionAsync).ConfigureAwait(false);
+                await Task.Run(_output is null ? RecoverRoutingAsync : DeactivateAsync).ConfigureAwait(false);
             }
             finally
             {
@@ -123,15 +367,119 @@ namespace SmartQuietCinema.Core.Routing
         }
 
         /// <summary>
-        /// Restores what an interrupted activation left behind and publishes a problem, or withdraws an earlier restoration error that no
-        /// longer applies. The caller holds the lifecycle semaphore.
+        /// Restores what an interrupted activation or an incomplete restoration left behind, and publishes the result. The caller holds the
+        /// lifecycle semaphore and has checked that processing is off.
         /// </summary>
         /// <returns>A task that completes when the outcome was published.</returns>
         private async Task RecoverRoutingAsync()
         {
-            AudioRoutingException? problem = await _routing.RecoverAsync().ConfigureAwait(false);
-            if (problem is not null) Publish(new(AudioProcessingState.Off, problem.Failure, problem));
-            else if (Status.Failure == AudioProcessingFailure.RestoreFailed) Publish(new(AudioProcessingState.Off));
+            PendingRestoration? before = _restoration;
+            DefaultRenderRouting.RestoreResult result = await _routing.RecoverAsync().ConfigureAwait(false);
+            if (before is not null && result.Problem?.Failure == AudioProcessingFailure.RecoveryStateInvalid)
+            {
+                // The state was readable before, so another program probably uses the file at this moment. Giving up would leave the computer silent.
+                result = new(before with { IsFailed = true, Error = result.Problem });
+            }
+
+            TrackRestoration(result.Pending);
+            if (result.Problem is AudioRoutingException problem) Publish(new(AudioProcessingState.Off, problem.Failure, problem));
+            else if (before is not null || result.Pending is not null) Publish(Status);
+        }
+
+        /// <summary>
+        /// Gives the default outputs back for an application that is about to close. The caller holds the lifecycle semaphore.
+        /// </summary>
+        /// <returns>A task that completes when the outcome was published. <see cref="_restoration"/> contains what is left to do.</returns>
+        /// <remarks>
+        /// While processing is active, nothing is changed as long as an original output is missing, because the user can still cancel. After a
+        /// success at the first attempt a running route is left to <see cref="DisposeAsync"/>, so the application announces its end before the slow release
+        /// of the devices. If the user was asked meanwhile, the application may stay open, so processing ends here together with its default outputs.
+        /// </remarks>
+        private async Task ReleaseRoutingAsync()
+        {
+            if (_output is null)
+            {
+                await RecoverRoutingAsync().ConfigureAwait(false);
+                return;
+            }
+
+            PendingRestoration? pending = _routing.FindMissingOutputs();
+            if (pending is null)
+            {
+                DefaultRenderRouting.RestoreResult result = await _routing.RestoreAsync().ConfigureAwait(false);
+                bool wasUserAsked = _restoration is not null;
+                if (result.Pending is not null || wasUserAsked)
+                {
+                    // The ownership has ended with at least one role possibly restored already, so processing cannot simply continue.
+                    await EndProcessingAsync(result).ConfigureAwait(false);
+                    return;
+                }
+            }
+
+            TrackRestoration(pending);
+            Publish(Status);
+        }
+
+        /// <summary>
+        /// Remembers which default outputs are left to restore, and starts or ends the watch for them. The caller holds the lifecycle semaphore and
+        /// publishes the status afterwards.
+        /// </summary>
+        /// <param name="restoration">What is left to do, or null.</param>
+        private void TrackRestoration(PendingRestoration? restoration)
+        {
+            _restoration = restoration;
+            if (restoration is null)
+            {
+                _restorationWatch?.Cancel();
+                Volatile.Write(ref _restorationWatch, null);
+            }
+            else if (_restorationWatch is null && !_shutdown.IsCancellationRequested)
+            {
+                var watch = new EndpointWatch(_time);
+                Volatile.Write(ref _restorationWatch, watch);
+                _ = Task.Run(() => RestoreWhenPossibleAsync(watch));
+            }
+        }
+
+        /// <summary>
+        /// Tries to give the default outputs back after every device change until nothing is left to do or the watch is canceled. The lifecycle
+        /// semaphore is held only during an attempt.
+        /// </summary>
+        /// <param name="watch">The watch that this task belongs to.</param>
+        /// <returns>A task that completes when this watch has nothing left to do.</returns>
+        /// <remarks>
+        /// There is no time limit and no periodic check: while the device is missing, the task sleeps until a notification arrives. The first attempt
+        /// covers a device that returned while the previous attempt was ending. Only a rejected request is repeated without a notification, a
+        /// limited number of times, because a device can be listed before Windows accepts it.
+        /// </remarks>
+        private async Task RestoreWhenPossibleAsync(EndpointWatch watch)
+        {
+            int failures = 0;
+            try
+            {
+                while (true)
+                {
+                    await watch.PauseAsync().ConfigureAwait(false);
+                    await _lifecycle.WaitAsync(watch.Token).ConfigureAwait(false);
+                    bool isRejected;
+                    try
+                    {
+                        if (!ReferenceEquals(_restorationWatch, watch)) return;
+                        await ReleaseRoutingAsync().ConfigureAwait(false);
+                        if (_restoration is null) return;
+                        isRejected = _restoration.IsFailed;
+                    }
+                    finally
+                    {
+                        _lifecycle.Release();
+                    }
+
+                    if (isRejected && ++failures < MaximumRestoreAttempts) continue;
+                    await watch.WaitForChangeAsync().ConfigureAwait(false);
+                    failures = 0;
+                }
+            }
+            catch (OperationCanceledException) { } // Whoever canceled the watch is responsible for the outputs now.
         }
 
         /// <summary>
@@ -140,14 +488,16 @@ namespace SmartQuietCinema.Core.Routing
         /// </summary>
         /// <param name="outputId">The selected output ID, or null.</param>
         /// <returns>A task that completes when the outcome was published.</returns>
-        private async Task OpenSessionAsync(string? outputId)
+        private async Task ActivateAsync(string? outputId)
         {
             Publish(new(AudioProcessingState.Starting));
             AudioRouteSession? session = null;
+            AudioOutputDevice? output;
+            string virtualEndpointId;
             try
             {
                 AudioEndpointSnapshot endpoints = _endpointProvider.GetActiveEndpoints();
-                AudioOutputDevice? output = endpoints.FindRouteTarget(outputId);
+                output = endpoints.FindRouteTarget(outputId);
                 AudioProcessingFailure? problem = endpoints.VirtualEndpointProblem ?? (output is null ? AudioProcessingFailure.InvalidOutput : null);
                 if (problem is not null)
                 {
@@ -155,7 +505,7 @@ namespace SmartQuietCinema.Core.Routing
                     return;
                 }
 
-                string virtualEndpointId = endpoints.VirtualEndpointIds[0];
+                virtualEndpointId = endpoints.VirtualEndpointIds[0];
                 _routing.Acquire();
                 session = _sessionFactory.Create(virtualEndpointId, output!.Id);
                 await session.StartAsync(_shutdown.Token).ConfigureAwait(false);
@@ -163,29 +513,215 @@ namespace SmartQuietCinema.Core.Routing
             }
             catch (Exception exception)
             {
-                AudioRoutingException? routingProblem = await _routing.RestoreAsync().ConfigureAwait(false);
-                if (session is not null) await DisposeFailedSessionAsync(session).ConfigureAwait(false);
+                // Without the ownership nothing was changed, and an earlier restoration can still be pending.
+                if (_routing.IsOwned) TrackRestoration((await _routing.RestoreAsync().ConfigureAwait(false)).Pending);
+                if (session is not null) await ReleaseAsync(session).ConfigureAwait(false);
                 bool canceled = exception is OperationCanceledException && _shutdown.IsCancellationRequested;
-                AudioProcessingFailure failure = exception switch
-                {
-                    AudioRoutingException routing => routing.Failure,
-                    AudioRoutePlaybackException => AudioProcessingFailure.OutputFailed,
-                    _ => AudioProcessingFailure.StartFailed,
-                };
-                if (routingProblem?.Failure == AudioProcessingFailure.RestoreFailed) Publish(DescribeUnrestored(routingProblem, canceled ? null : exception));
-                else Publish(canceled ? new(AudioProcessingState.Off) : new(AudioProcessingState.Off, failure, exception));
+                Publish(canceled ? new(AudioProcessingState.Off) : new(AudioProcessingState.Off, Classify(exception), exception));
                 return;
             }
 
-            _session = session;
-            Publish(new(AudioProcessingState.Running));
-            _ = CloseAfterFailureAsync(session);
+            // The new activation has recorded the original outputs of an unfinished restoration and returns them when it ends.
+            TrackRestoration(null);
+            _virtualEndpointId = virtualEndpointId;
+            Run(session, output);
         }
 
-        /// <summary>Releases a session whose start failed. The start error is the one reported, so a further release error is not.</summary>
-        /// <param name="session">The session that never ran.</param>
+        /// <summary>Makes a started session the current one, publishes it, and observes it. The caller holds the lifecycle semaphore.</summary>
+        /// <param name="session">The running session.</param>
+        /// <param name="output">Its output.</param>
+        private void Run(AudioRouteSession session, AudioOutputDevice output)
+        {
+            (_session, _output) = (session, output);
+            Volatile.Write(ref _reconnection, null);
+            Publish(new(AudioProcessingState.Running));
+            _ = HandleFailureAsync(session);
+        }
+
+        /// <summary>Tells the UI which part of the route could not be opened.</summary>
+        /// <param name="exception">The error of the attempt.</param>
+        /// <returns>The failure to report.</returns>
+        private static AudioProcessingFailure Classify(Exception exception) => exception switch
+        {
+            AudioRoutingException routing => routing.Failure,
+            AudioRoutePlaybackException => AudioProcessingFailure.OutputFailed,
+            _ => AudioProcessingFailure.StartFailed,
+        };
+
+        /// <summary>
+        /// Opens a new route for processing that is already active but has no output. The default outputs already name the virtual endpoint, or
+        /// were changed by the user, and stay unchanged unless requested. The caller holds the lifecycle semaphore.
+        /// </summary>
+        /// <param name="outputId">The output to use, or null.</param>
+        /// <param name="takesDefaultOutputs">Whether default outputs that no longer name the virtual endpoint are assigned to it again.</param>
+        /// <param name="cancellationToken">Ends the attempt between its steps and before the route is published.</param>
+        /// <returns>The result. After a failure no session exists and the caller decides what to publish.</returns>
+        /// <remarks>
+        /// The attempt checks everything an activation checks, because the device, its format and the use of the virtual device can have changed.
+        /// Only another virtual device that has become preferred meanwhile is ignored, because the default outputs do not name it.
+        /// </remarks>
+        private async Task<ReopenResult> ReopenAsync(string? outputId, bool takesDefaultOutputs, CancellationToken cancellationToken)
+        {
+            AudioRouteSession? session = null;
+            bool isPresent = false;
+            try
+            {
+                AudioEndpointSnapshot endpoints = _endpointProvider.GetActiveEndpoints();
+                isPresent = endpoints.FindOutput(outputId) is not null;
+                if (endpoints.FindRouteTarget(outputId) is not AudioOutputDevice output) return new(isPresent, AudioProcessingFailure.InvalidOutput);
+                // From here on this is the user's output, also if it cannot be opened: messages and the next attempt refer to it.
+                _output = output;
+
+                bool isOtherDevicePreferred = endpoints.VirtualEndpointIds.Count > 0 && !endpoints.VirtualEndpointIds.Contains(_virtualEndpointId, StringComparer.OrdinalIgnoreCase);
+                if (!isOtherDevicePreferred && endpoints.VirtualEndpointProblem is AudioProcessingFailure problem) return new(isPresent, problem, endpoints.VirtualEndpointError);
+
+                session = _sessionFactory.Create(_virtualEndpointId!, output.Id);
+                await session.StartAsync(cancellationToken).ConfigureAwait(false);
+                if (takesDefaultOutputs) await _routing.SwitchAsync(_virtualEndpointId!, cancellationToken).ConfigureAwait(false);
+                cancellationToken.ThrowIfCancellationRequested();
+                Run(session, output);
+                return new(isPresent);
+            }
+            catch (Exception exception)
+            {
+                if (session is not null) await ReleaseAsync(session).ConfigureAwait(false);
+                return new(isPresent, Classify(exception), exception);
+            }
+        }
+
+        /// <summary>Replaces the lost output, or a route that was reconnected meanwhile, by the output the user selected. The caller holds the lifecycle semaphore.</summary>
+        /// <param name="outputId">The selected output ID, or null.</param>
+        /// <returns>A task that completes when the outcome was published.</returns>
+        private async Task ContinueOnSelectedOutputAsync(string? outputId)
+        {
+            Volatile.Write(ref _reconnection, null);
+            _lastReconnection = null;
+            Publish(new(AudioProcessingState.Starting));
+            if (_session is AudioRouteSession reconnected)
+            {
+                _session = null;
+                await ReleaseAsync(reconnected).ConfigureAwait(false);
+            }
+
+            ReopenResult result = await ReopenAsync(outputId, takesDefaultOutputs: true, _shutdown.Token).ConfigureAwait(false);
+            // A stop or shutdown that was requested meanwhile publishes the final state itself.
+            if (result.Failure is not null && !IsEnding) Publish(new(AudioProcessingState.Suspended, result.Failure, result.Error, _output));
+        }
+
+        /// <summary>
+        /// Ends the current session because its output is gone, keeps the default outputs on the silent virtual endpoint, and starts waiting for the
+        /// output. The caller holds the lifecycle semaphore.
+        /// </summary>
+        /// <param name="session">The session whose output is gone.</param>
+        /// <returns>A task that completes when the devices are released.</returns>
+        private async Task SuspendAsync(AudioRouteSession session)
+        {
+            long now = _time.GetTimestamp();
+            long startedAt = _lastReconnection is { } last && _time.GetElapsedTime(last.ReconnectedAt, now) < StableRunTime ? last.PeriodStartedAt : now;
+            var reconnection = new OutputReconnection(_output!, startedAt, _time);
+            (_session, _lastReconnection) = (null, null);
+            Volatile.Write(ref _reconnection, reconnection);
+            _log.Write("The output device was lost.", session.Fault);
+            // Published first, because releasing a device that is gone can take a moment.
+            Publish(new(AudioProcessingState.Reconnecting, Output: _output));
+            await ReleaseAsync(session).ConfigureAwait(false);
+            _ = Task.Run(() => ReconnectAsync(reconnection));
+        }
+
+        /// <summary>
+        /// Looks for the lost output until it plays again, the waiting period ends, or the wait is canceled. The lifecycle semaphore is held only
+        /// during an attempt, so the user can act at any time.
+        /// </summary>
+        /// <param name="reconnection">The waiting period.</param>
+        /// <returns>A task that completes when this waiting period has nothing left to do.</returns>
+        /// <remarks>
+        /// While the output is absent, the loop sleeps until a notification arrives. While it is present but does not accept the route, the loop
+        /// tries again after <see cref="OutputReconnection.RetryInterval"/>. An output that is present exactly when the period ends gets one last
+        /// attempt, and an attempt that began in time may finish. While the application is asked to close, the time goes on without attempts.
+        /// </remarks>
+        private async Task ReconnectAsync(OutputReconnection reconnection)
+        {
+            try
+            {
+                while (true)
+                {
+                    await reconnection.PauseAsync().ConfigureAwait(false);
+                    await _lifecycle.WaitAsync(reconnection.Token).ConfigureAwait(false);
+                    ReopenResult result;
+                    try
+                    {
+                        if (!ReferenceEquals(_reconnection, reconnection) || IsEnding) return;
+                        bool isLastAttempt = reconnection.Remaining == TimeSpan.Zero;
+                        result = Volatile.Read(ref _isExitRequested)
+                            ? new(IsOutputPresent: false, AudioProcessingFailure.InvalidOutput)
+                            : await ReopenAsync(reconnection.Output.Id, takesDefaultOutputs: false, reconnection.Token).ConfigureAwait(false);
+                        if (result.Failure is null)
+                        {
+                            _lastReconnection = (reconnection.StartedAt, _time.GetTimestamp());
+                            return;
+                        }
+
+                        reconnection.Token.ThrowIfCancellationRequested();
+                        if (isLastAttempt)
+                        {
+                            Volatile.Write(ref _reconnection, null);
+                            // An output that is missing or not usable yet has no error of its own: it did not return in time.
+                            bool isTimeout = result.Failure == AudioProcessingFailure.InvalidOutput;
+                            Publish(new(AudioProcessingState.Suspended, isTimeout ? null : result.Failure, result.Error, reconnection.Output));
+                            return;
+                        }
+                    }
+                    finally
+                    {
+                        _lifecycle.Release();
+                    }
+
+                    if (!result.IsOutputPresent) await reconnection.WaitForChangeAsync().ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) { } // Whoever canceled the wait publishes the next state.
+        }
+
+        /// <summary>Passes an endpoint change on. Runs on a system notification thread, so it only signals and schedules.</summary>
+        private void OnEndpointsChanged()
+        {
+            Volatile.Read(ref _reconnection)?.Signal();
+            Volatile.Read(ref _restorationWatch)?.Signal();
+            if (Status.State is AudioProcessingState.Starting or AudioProcessingState.Running && Interlocked.Exchange(ref _isOutputCheckScheduled, 1) == 0) _ = Task.Run(SuspendIfOutputIsGoneAsync);
+        }
+
+        /// <summary>
+        /// Suspends processing when the output is no longer active although its stream reported no error. Disabling a device in the Windows sound
+        /// settings does not necessarily end its streams.
+        /// </summary>
+        /// <returns>A task that completes when the check ends.</returns>
+        private async Task SuspendIfOutputIsGoneAsync()
+        {
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                // Reset before the query, so a later change causes another check.
+                Volatile.Write(ref _isOutputCheckScheduled, 0);
+                if (_session is AudioRouteSession session && !IsEnding && IsOutputGone()) await SuspendAsync(session).ConfigureAwait(false);
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>Checks whether the output of the current activation is no longer an active endpoint.</summary>
+        /// <returns>Whether it is certainly gone; false when the system cannot be queried.</returns>
+        private bool IsOutputGone()
+        {
+            try { return !_defaultEndpoints.IsActive(_output!.Id); }
+            catch (Exception) { return false; }
+        }
+
+        /// <summary>Releases a session that failed or lost its output. The first error is the one that matters, so a further release error is not reported.</summary>
+        /// <param name="session">The session to release.</param>
         /// <returns>A task that completes when the release attempt ends.</returns>
-        private static async Task DisposeFailedSessionAsync(AudioRouteSession session)
+        private static async Task ReleaseAsync(AudioRouteSession session)
         {
             try { await session.DisposeAsync().ConfigureAwait(false); }
             catch (Exception) { }
@@ -194,47 +730,63 @@ namespace SmartQuietCinema.Core.Routing
         }
 
         /// <summary>
-        /// Restores the default outputs, disposes the current session, and publishes why processing is off. The caller holds the lifecycle semaphore.
+        /// Restores the default outputs, disposes the current session if there is one, and publishes why processing is off. The caller holds the
+        /// lifecycle semaphore.
         /// </summary>
         /// <returns>A task that completes when the devices are released.</returns>
-        private async Task CloseSessionAsync()
+        private async Task DeactivateAsync()
         {
-            AudioRouteSession session = _session!;
+            Volatile.Read(ref _reconnection)?.Cancel();
             Publish(new(AudioProcessingState.Stopping));
-            AudioRoutingException? routingProblem = await _routing.RestoreAsync().ConfigureAwait(false);
-            Exception? stopError = null;
-            try { await session.DisposeAsync().ConfigureAwait(false); }
-            catch (Exception exception) { stopError = exception; }
-
-            _session = null;
-            // Unrestored outputs come first, because the computer stays silent until the user acts. A stream failure explains more than the
-            // stop errors it usually causes, also when the user stopped at the same moment.
-            if (routingProblem?.Failure == AudioProcessingFailure.RestoreFailed) Publish(DescribeUnrestored(routingProblem, session.Fault));
-            else if (session.Fault is Exception fault) Publish(new(AudioProcessingState.Off, AudioProcessingFailure.RouteFailed, fault));
-            else if (stopError is not null) Publish(new(AudioProcessingState.Off, AudioProcessingFailure.StopFailed, stopError));
-            else Publish(new(AudioProcessingState.Off, routingProblem?.Failure, routingProblem));
+            await EndProcessingAsync(await _routing.RestoreAsync().ConfigureAwait(false)).ConfigureAwait(false);
         }
 
-        /// <summary>Describes default outputs that could not be restored, together with the error that ended processing.</summary>
-        /// <param name="problem">The restoration error.</param>
-        /// <param name="cause">The earlier error, or null after a normal stop.</param>
-        /// <returns>The status to publish; its error message names both errors.</returns>
-        private static AudioProcessingStatus DescribeUnrestored(AudioRoutingException problem, Exception? cause)
-            => new(AudioProcessingState.Off, AudioProcessingFailure.RestoreFailed, cause is null ? problem : new AggregateException(problem.Message, cause));
+        /// <summary>
+        /// Disposes the current session if there is one, forgets the activation, and publishes the final state. Outputs that could not be given back
+        /// are watched from here on. The caller holds the lifecycle semaphore and has already given up the default outputs.
+        /// </summary>
+        /// <param name="routing">What the restoration left to do.</param>
+        /// <returns>A task that completes when the devices are released.</returns>
+        private async Task EndProcessingAsync(DefaultRenderRouting.RestoreResult routing)
+        {
+            AudioRouteSession? session = _session;
+            Volatile.Read(ref _reconnection)?.Cancel();
+            Volatile.Write(ref _reconnection, null);
+            Exception? stopError = null;
+            try { if (session is not null) await session.DisposeAsync().ConfigureAwait(false); }
+            catch (Exception exception) { stopError = exception; }
 
-        /// <summary>Waits until a running session ends and releases it if it ended by itself, for example after device removal.</summary>
+            (_session, _output, _virtualEndpointId, _lastReconnection) = (null, null, null, null);
+            TrackRestoration(routing.Pending);
+            // A stream failure explains more than the stop errors it usually causes, also when the user stopped at the same moment.
+            if (session?.Fault is Exception fault) Publish(new(AudioProcessingState.Off, AudioProcessingFailure.RouteFailed, fault));
+            else if (stopError is not null) Publish(new(AudioProcessingState.Off, AudioProcessingFailure.StopFailed, stopError));
+            else Publish(new(AudioProcessingState.Off, routing.Problem?.Failure, routing.Problem));
+        }
+
+        /// <summary>
+        /// Waits until a running session ends. If it ended by itself, processing is suspended when the output was the cause, and turned off
+        /// after every other failure.
+        /// </summary>
         /// <param name="session">The session to observe.</param>
-        /// <returns>A task that completes when the session was released here or by a normal stop.</returns>
-        private async Task CloseAfterFailureAsync(AudioRouteSession session)
+        /// <returns>A task that completes when the session was released here or by another operation.</returns>
+        /// <remarks>
+        /// A playback error counts as a lost output even if the device is still listed: the notification can arrive later than the error, and a
+        /// reconfigured device only needs a new stream. Waiting for the virtual endpoint or repeating a processing error would not help.
+        /// </remarks>
+        private async Task HandleFailureAsync(AudioRouteSession session)
         {
             try { await session.Completion.ConfigureAwait(false); }
-            catch (Exception) { } // CloseSessionAsync reports the failure from the session.
+            catch (Exception) { } // The failure is read from the session.
 
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                // After a normal stop the session was already released, and a new activation may own another session.
-                if (ReferenceEquals(_session, session)) await CloseSessionAsync().ConfigureAwait(false);
+                // After a normal stop the session was already released, and a newer session may be the current one. A stop or shutdown that is
+                // waiting for the semaphore releases the failed session itself, without announcing a lost output first.
+                if (!ReferenceEquals(_session, session) || IsEnding) return;
+                if (session.Fault is AudioRoutePlaybackException || IsOutputGone()) await SuspendAsync(session).ConfigureAwait(false);
+                else await DeactivateAsync().ConfigureAwait(false);
             }
             finally
             {
@@ -242,12 +794,34 @@ namespace SmartQuietCinema.Core.Routing
             }
         }
 
-        /// <summary>Stores a new status and notifies the observer.</summary>
+        /// <summary>Completes a new status with the pending restoration, stores it, and notifies the observer.</summary>
         /// <param name="status">The new status.</param>
         private void Publish(AudioProcessingStatus status)
         {
+            status = status with { Restoration = _restoration };
             Volatile.Write(ref _status, status);
+            Log(status);
             StatusChanged?.Invoke();
         }
+
+        /// <summary>Records a status that differs from the previous one with everything the user interface leaves out.</summary>
+        /// <param name="status">The published status.</param>
+        private void Log(AudioProcessingStatus status)
+        {
+            AudioProcessingStatus? last = _loggedStatus;
+            _loggedStatus = status;
+            if (last is not null && (last.State, last.Failure, last.Error, last.Restoration?.IsFailed) == (status.State, status.Failure, status.Error, status.Restoration?.IsFailed)) return;
+
+            string failure = status.Failure is null ? string.Empty : $", {status.Failure}";
+            string output = status.Output is null ? string.Empty : $", lost output: {status.Output.Name}";
+            string restoration = status.Restoration is null ? string.Empty : $", default outputs waiting for: {string.Join(", ", status.Restoration.OutputNames)}{(status.Restoration.IsFailed ? " (rejected)" : string.Empty)}";
+            _log.Write($"Processing {status.State}{failure}{output}{restoration}", status.Error ?? status.Restoration?.Error);
+        }
+
+        /// <summary>The outcome of an attempt to open a route for active processing.</summary>
+        /// <param name="IsOutputPresent">Whether the requested output was an active endpoint, so another attempt can succeed without a device change.</param>
+        /// <param name="Failure">Why no route runs, or null after a success.</param>
+        /// <param name="Error">The exception behind the failure, when one exists.</param>
+        private readonly record struct ReopenResult(bool IsOutputPresent, AudioProcessingFailure? Failure = null, Exception? Error = null);
     }
 }

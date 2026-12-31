@@ -11,6 +11,9 @@ namespace SmartQuietCinema.Platform.Windows.Devices
     /// </summary>
     public sealed class WindowsDefaultRenderEndpoints : IDefaultRenderEndpoints
     {
+        /// <summary>HRESULT_FROM_WIN32(ERROR_NOT_FOUND): Windows does not know the endpoint ID, for example after a driver was reinstalled.</summary>
+        private const int NotFoundResult = unchecked((int)0x80070490);
+
         /// <inheritdoc />
         public DefaultRenderEndpoints Read()
         {
@@ -30,6 +33,18 @@ namespace SmartQuietCinema.Platform.Windows.Devices
             }
 
             return false;
+        }
+
+        /// <inheritdoc />
+        public string? GetName(string endpointId)
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            try
+            {
+                using MMDevice device = enumerator.GetDevice(endpointId);
+                return device.FriendlyName;
+            }
+            catch (CoreAudioException exception) when (exception.HResult == NotFoundResult) { return null; }
         }
 
         /// <inheritdoc />
