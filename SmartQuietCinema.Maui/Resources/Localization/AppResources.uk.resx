@@ -219,6 +219,9 @@
   <data name="ExitWithoutRestoring" xml:space="preserve">
     <value>Вийти без відновлення звуку</value>
   </data>
+  <data name="OutputLossAfterSleep" xml:space="preserve">
+    <value>Обробку звуку призупинено після режиму сну. Щойно цей пристрій знову стане доступним, програма запитає, чи відновити обробку. Залишилося часу: {0} с. Можна також вибрати інший пристрій виведення й продовжити на ньому.</value>
+  </data>
   <data name="OutputLossCancel" xml:space="preserve">
     <value>Скасувати</value>
   </data>
@@ -230,6 +233,9 @@
   </data>
   <data name="OutputLossOtherDevice" xml:space="preserve">
     <value>Обробка звуку залишається призупиненою. Натисніть «{0}», щоб відновити її на цьому пристрої.</value>
+  </data>
+  <data name="OutputLossOtherDeviceAfterSleep" xml:space="preserve">
+    <value>Обробку звуку призупинено. Натисніть «{0}», щоб відновити її на цьому пристрої. Якщо раніше повернеться попередній пристрій, програма запитає, чи відновити обробку на ньому. Залишилося часу: {1} с.</value>
   </data>
   <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
     <value>Обробку звуку призупинено. Натисніть «{0}», щоб відновити її на цьому пристрої. Якщо раніше повернеться попередній пристрій, обробку буде автоматично відновлено на ньому. Залишилося часу: {1} с.</value>
@@ -329,6 +335,30 @@
   </data>
   <data name="RestorePendingTitle" xml:space="preserve">
     <value>Очікування пристрою виведення: {0}</value>
+  </data>
+  <data name="ResumeConfirm" xml:space="preserve">
+    <value>Відновити обробку звуку</value>
+  </data>
+  <data name="ResumeDecline" xml:space="preserve">
+    <value>Залишити обробку вимкненою</value>
+  </data>
+  <data name="ResumeDeviceAvailable" xml:space="preserve">
+    <value>Пристрій виведення «{0}» доступний.</value>
+  </data>
+  <data name="ResumeDeviceUnavailable" xml:space="preserve">
+    <value>Пристрій виведення «{0}» зараз недоступний. Щоб відновити обробку звуку, підключіть його.</value>
+  </data>
+  <data name="ResumeMessage" xml:space="preserve">
+    <value>Перед переходом комп’ютера в режим сну обробку звуку було ввімкнено.</value>
+  </data>
+  <data name="ResumeOutputError" xml:space="preserve">
+    <value>Цей пристрій не зміг відтворити оброблений звук. Повторіть спробу або залиште обробку вимкненою й виберіть інший пристрій виведення.</value>
+  </data>
+  <data name="ResumeQuestion" xml:space="preserve">
+    <value>Відновити обробку звуку?</value>
+  </data>
+  <data name="ResumeTitle" xml:space="preserve">
+    <value>Комп’ютер вийшов із режиму сну</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Виберіть аудіопристрій</value>

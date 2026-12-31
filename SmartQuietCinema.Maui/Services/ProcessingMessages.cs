@@ -4,8 +4,8 @@ using SmartQuietCinema.Maui.Resources.Localization;
 namespace SmartQuietCinema.Maui.Services
 {
     /// <summary>
-    /// Turns the processing status into the localized texts of the main page and of the dialog before closing. The texts are built when they are
-    /// shown and never stored, so a language change also applies to a message that is already visible.
+    /// Turns the processing status into the localized texts of the main page, of the dialog before closing and of the question after a sleep. The texts are
+    /// built when they are shown and never stored, so a language change also applies to a message that is already visible.
     /// </summary>
     /// <remarks>
     /// Exception messages are never inserted: they are often English and describe implementation details. <see cref="AudioProcessingController"/>
@@ -21,7 +21,7 @@ namespace SmartQuietCinema.Maui.Services
         public static string GetStatus(AudioProcessingStatus status, string outputName, LocalizationService localization)
         {
             // The details of a lost output, including a failure, are shown by the notification.
-            if (status.IsOutputLost) return localization[nameof(AppResources.ProcessingSuspended)];
+            if (status.IsOutputLost || status.State == AudioProcessingState.SleepSuspended) return localization[nameof(AppResources.ProcessingSuspended)];
             if (status.Failure is not null) return GetFailure(status, localization);
             string key = status.State switch
             {
@@ -41,7 +41,7 @@ namespace SmartQuietCinema.Maui.Services
         /// <returns>The title, or an empty text without a notification.</returns>
         public static string GetNoticeTitle(ProcessingNoticeKind kind, AudioProcessingStatus status, string? selectedOutputName, LocalizationService localization) => kind switch
         {
-            ProcessingNoticeKind.Reconnecting or ProcessingNoticeKind.TimedOut => Format(localization, nameof(AppResources.OutputLossTitle), status.Output?.Name),
+            ProcessingNoticeKind.Reconnecting or ProcessingNoticeKind.WaitingAfterSleep or ProcessingNoticeKind.TimedOut => Format(localization, nameof(AppResources.OutputLossTitle), status.Output?.Name),
             ProcessingNoticeKind.Resuming or ProcessingNoticeKind.OutputReturned => Format(localization, nameof(AppResources.OutputLossReturnedTitle), status.Output?.Name),
             ProcessingNoticeKind.OtherOutputSelected => Format(localization, nameof(AppResources.OutputLossOtherDeviceTitle), selectedOutputName),
             ProcessingNoticeKind.ContinueFailed => localization[nameof(AppResources.OutputLossContinueErrorTitle)],
@@ -53,7 +53,7 @@ namespace SmartQuietCinema.Maui.Services
         /// <summary>Explains what happens next, what the user can do, and what turning processing off would cause.</summary>
         /// <param name="kind">The content of the notification.</param>
         /// <param name="status">The status to describe.</param>
-        /// <param name="remaining">The time left for the automatic reconnection.</param>
+        /// <param name="remaining">The time left for the return of the output.</param>
         /// <param name="restoredOutputs">
         /// The names of the devices that would play sound again after turning processing off, when the user has to confirm that; otherwise null.
         /// </param>
@@ -70,9 +70,11 @@ namespace SmartQuietCinema.Maui.Services
             {
                 ProcessingNoticeKind.Reconnecting => Format(localization, nameof(AppResources.OutputLossReconnecting), seconds),
                 ProcessingNoticeKind.Resuming => localization[nameof(AppResources.OutputLossResuming)],
+                ProcessingNoticeKind.WaitingAfterSleep => Format(localization, nameof(AppResources.OutputLossAfterSleep), seconds),
                 ProcessingNoticeKind.TimedOut => localization[nameof(AppResources.OutputLossTimeout)],
                 ProcessingNoticeKind.OutputReturned => Format(localization, nameof(AppResources.OutputLossReturned), continueButton),
                 ProcessingNoticeKind.OtherOutputSelected when status.State == AudioProcessingState.Reconnecting => Format(localization, nameof(AppResources.OutputLossOtherDeviceReconnecting), continueButton, seconds),
+                ProcessingNoticeKind.OtherOutputSelected when status.State == AudioProcessingState.WaitingAfterSleep => Format(localization, nameof(AppResources.OutputLossOtherDeviceAfterSleep), continueButton, seconds),
                 ProcessingNoticeKind.OtherOutputSelected => Format(localization, nameof(AppResources.OutputLossOtherDevice), continueButton),
                 ProcessingNoticeKind.ContinueFailed => GetFailure(status, localization),
                 ProcessingNoticeKind.RestorePending => localization[nameof(AppResources.RestorePending)],
@@ -119,6 +121,29 @@ namespace SmartQuietCinema.Maui.Services
             ExitPromptState.Changed => nameof(AppResources.ExitChangedDetails),
             _ => nameof(AppResources.ExitConsequence),
         }];
+
+        /// <summary>Tells in the question after a sleep whether the output can be used now.</summary>
+        /// <param name="isAvailable">Whether the output is available.</param>
+        /// <param name="outputName">The name of the output.</param>
+        /// <param name="localization">The selected language.</param>
+        /// <returns>The text.</returns>
+        public static string GetResumeDevice(bool isAvailable, string outputName, LocalizationService localization)
+            => Format(localization, isAvailable ? nameof(AppResources.ResumeDeviceAvailable) : nameof(AppResources.ResumeDeviceUnavailable), outputName);
+
+        /// <summary>
+        /// Explains in the question after a sleep why the last attempt failed. Without a failure it explains why Windows is still silent, if that is so.
+        /// </summary>
+        /// <param name="status">The status with the question.</param>
+        /// <param name="localization">The selected language.</param>
+        /// <returns>A title, which is empty when the text needs none, and the text. Both are empty without a problem.</returns>
+        public static (string Title, string Text) GetResumeProblem(AudioProcessingStatus status, LocalizationService localization)
+        {
+            // The line about the device already says that it is missing. The other texts of the main page also fit here, except the request to select a device.
+            if (status.Failure == AudioProcessingFailure.OutputFailed) return (string.Empty, localization[nameof(AppResources.ResumeOutputError)]);
+            if (status.Failure is not (null or AudioProcessingFailure.InvalidOutput)) return (string.Empty, GetFailure(status, localization));
+            ProcessingNoticeKind kind = ProcessingNotice.Select(status, selectedOutput: null, hasOutputReturned: false);
+            return (GetNoticeTitle(kind, status, null, localization), GetNoticeDetails(kind, status, TimeSpan.Zero, null, localization));
+        }
 
         /// <summary>Names the original outputs of a pending restoration.</summary>
         /// <param name="restoration">The restoration, or null.</param>

@@ -149,6 +149,17 @@ namespace SmartQuietCinema.Maui.ViewModels
         private int _deviceQueries;
 
         /// <summary>
+        /// How often a failed device query is repeated without a device change. The audio services of Windows can need some seconds after a sleep. A permanent
+        /// error stays visible after that, and the next device change allows the same number again.
+        /// </summary>
+        private const int MaximumDeviceQueryRetries = 10;
+
+        /// <summary>
+        /// Number of device queries that failed since the last success.
+        /// </summary>
+        private int _failedDeviceQueries;
+
+        /// <summary>
         /// Whether the device list has lacked the lost output since the loss. Only then does its presence mean that it
         /// returned: the list from before the loss still contains it.
         /// </summary>
@@ -382,9 +393,12 @@ namespace SmartQuietCinema.Maui.ViewModels
                 // Shown only while processing is off, until the next refresh succeeds.
                 _idleStatus = new(AudioProcessingState.Off, AudioProcessingFailure.StartFailed, ex);
                 OnPropertyChanged(nameof(ProcessingStatusText));
+                if (_failedDeviceQueries++ < MaximumDeviceQueryRetries) _ = RefreshOutputDevicesAsync();
+                else _failedDeviceQueries = 0;
                 return;
             }
 
+            _failedDeviceQueries = 0;
             if (query != _deviceQueries || _isBusy || _captureSession is not null || _processingStatus.State is AudioProcessingState.Starting or AudioProcessingState.Stopping) return;
 
             AudioOutputDevice? selected = endpoints.FindOutput(_preferredOutputId);
@@ -409,11 +423,12 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <summary>
         /// Gets or sets whether audio processing is requested. Setting it starts or stops the production
         /// audio route together with the Windows default outputs; it returns to false when the start fails
-        /// or a running route ends because of an error. It stays true while processing waits for a lost output.
+        /// or a running route ends because of an error. It stays true while processing waits for a lost output or for the end of
+        /// a sleep, and is false while the user is asked after a sleep.
         /// </summary>
         public bool IsProcessingEnabled
         {
-            get => _processingStatus.State is AudioProcessingState.Starting or AudioProcessingState.Running || _processingStatus.IsOutputLost;
+            get => _processingStatus.State is AudioProcessingState.Starting or AudioProcessingState.Running or AudioProcessingState.SleepSuspended || _processingStatus.IsOutputLost;
             set
             {
                 if (IsProcessingEnabled == value || !CanToggleProcessing) return;
@@ -426,6 +441,12 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// Gets whether the output of active processing is missing, so the user has to choose how to go on.
         /// </summary>
         public bool IsOutputLossVisible => _processingStatus.IsOutputLost;
+
+        /// <summary>
+        /// Gets whether the user should be told that the sound stopped, also when the window is not visible. Not during the first wait after
+        /// a sleep: many Bluetooth devices reconnect within it, and the question after it draws attention itself.
+        /// </summary>
+        public bool IsAttentionNeeded => _processingStatus.State is AudioProcessingState.Reconnecting or AudioProcessingState.Suspended;
 
         /// <summary>
         /// Gets what the notification is about.
@@ -496,7 +517,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// </remarks>
         public void RefreshReconnectionCountdown()
         {
-            if (_processingStatus.State == AudioProcessingState.Reconnecting) OnPropertyChanged(nameof(NoticeDetails));
+            if (_processingStatus.State is AudioProcessingState.Reconnecting or AudioProcessingState.WaitingAfterSleep) OnPropertyChanged(nameof(NoticeDetails));
         }
 
         /// <summary>
@@ -531,21 +552,21 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// </summary>
         public bool CanToggleProcessing => _processingStatus.State switch
         {
-            AudioProcessingState.Off => !_isBusy && _captureSession is null && SelectedOutputDevice is not null,
-            AudioProcessingState.Running or AudioProcessingState.Reconnecting or AudioProcessingState.Suspended => true,
-            _ => false,
+            AudioProcessingState.Off or AudioProcessingState.AwaitingConfirmation => !_isBusy && _captureSession is null && SelectedOutputDevice is not null,
+            AudioProcessingState.Starting or AudioProcessingState.Stopping => false,
+            _ => true,
         };
 
         /// <summary>
         /// Gets whether the output device can be changed. The output of an active route is fixed until it is lost.
         /// </summary>
-        public bool CanSelectOutputDevice => _processingStatus.State == AudioProcessingState.Off || _processingStatus.IsOutputLost;
+        public bool CanSelectOutputDevice => _processingStatus.State is AudioProcessingState.Off or AudioProcessingState.AwaitingConfirmation || _processingStatus.IsOutputLost;
 
         /// <summary>
         /// Gets the processing state or the reason processing is off, in the selected UI language.
         /// </summary>
         public string ProcessingStatusText
-            => ProcessingMessages.GetStatus(_processingStatus is { State: AudioProcessingState.Off, Failure: null } ? _idleStatus : _processingStatus, _processingOutputName, Localization);
+            => ProcessingMessages.GetStatus(_processingStatus is { State: AudioProcessingState.Off or AudioProcessingState.AwaitingConfirmation, Failure: null } ? _idleStatus : _processingStatus, _processingOutputName, Localization);
 
         /// <summary>
         /// Starts the production audio route into the selected output device and directs the Windows
@@ -739,16 +760,19 @@ namespace SmartQuietCinema.Maui.ViewModels
             bool isNewState = _processingStatus.State != status.State;
             if (status.IsOutputLost && !_processingStatus.IsOutputLost) _wasLostOutputMissing = false;
 
-            // The lost output plays again by itself, also when another device was selected in the list but not confirmed.
-            if (status.State == AudioProcessingState.Running && _processingStatus is { State: AudioProcessingState.Reconnecting, Output: { } reconnected })
+            // The lost output plays again by itself, or the user is asked about it after a sleep, also when another device was selected in the list but not confirmed.
+            AudioOutputDevice? output = status.State switch
             {
-                _preferredOutputId = reconnected.Id;
-                _processingOutputName = reconnected.Name;
-            }
+                AudioProcessingState.Running when _processingStatus.State == AudioProcessingState.Reconnecting => _processingStatus.Output,
+                AudioProcessingState.AwaitingConfirmation when isNewState => status.Output,
+                _ => null,
+            };
+            if (output is not null) (_preferredOutputId, _processingOutputName) = (output.Id, output.Name);
 
             _processingStatus = status;
 
             OnPropertyChanged(nameof(IsOutputLossVisible));
+            OnPropertyChanged(nameof(IsAttentionNeeded));
             // A new state answers the question or makes it obsolete. This also raises the toggle.
             SetRestoredOutputNames(status.IsOutputLost && !isNewState ? _restoredOutputNames : null);
             RefreshNotice();

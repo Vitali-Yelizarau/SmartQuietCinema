@@ -219,6 +219,9 @@
   <data name="ExitWithoutRestoring" xml:space="preserve">
     <value>Salir sin restaurar el audio</value>
   </data>
+  <data name="OutputLossAfterSleep" xml:space="preserve">
+    <value>El procesamiento de audio está en pausa tras la suspensión del equipo. En cuanto este dispositivo vuelva a estar disponible, la aplicación preguntará si desea reanudar el procesamiento. Tiempo restante: {0} s. También puede seleccionar otro dispositivo de salida y continuar en él.</value>
+  </data>
   <data name="OutputLossCancel" xml:space="preserve">
     <value>Cancelar</value>
   </data>
@@ -230,6 +233,9 @@
   </data>
   <data name="OutputLossOtherDevice" xml:space="preserve">
     <value>El procesamiento de audio sigue en pausa. Pulse «{0}» para reanudarlo en este dispositivo.</value>
+  </data>
+  <data name="OutputLossOtherDeviceAfterSleep" xml:space="preserve">
+    <value>El procesamiento de audio está en pausa. Pulse «{0}» para reanudarlo en este dispositivo. Si el dispositivo anterior vuelve antes, la aplicación preguntará si desea reanudar el procesamiento en él. Tiempo restante: {1} s.</value>
   </data>
   <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
     <value>El procesamiento de audio está en pausa. Pulse «{0}» para reanudarlo en este dispositivo. Si el dispositivo anterior vuelve antes, el procesamiento se reanudará en él automáticamente. Tiempo restante: {1} s.</value>
@@ -329,6 +335,30 @@
   </data>
   <data name="RestorePendingTitle" xml:space="preserve">
     <value>Esperando el dispositivo de salida: {0}</value>
+  </data>
+  <data name="ResumeConfirm" xml:space="preserve">
+    <value>Reanudar el procesamiento de audio</value>
+  </data>
+  <data name="ResumeDecline" xml:space="preserve">
+    <value>Mantener el procesamiento desactivado</value>
+  </data>
+  <data name="ResumeDeviceAvailable" xml:space="preserve">
+    <value>El dispositivo de salida «{0}» está disponible.</value>
+  </data>
+  <data name="ResumeDeviceUnavailable" xml:space="preserve">
+    <value>El dispositivo de salida «{0}» no está disponible en este momento. Conéctelo para reanudar el procesamiento de audio.</value>
+  </data>
+  <data name="ResumeMessage" xml:space="preserve">
+    <value>El procesamiento de audio estaba activado antes de que el equipo entrara en modo de suspensión.</value>
+  </data>
+  <data name="ResumeOutputError" xml:space="preserve">
+    <value>Este dispositivo no pudo reproducir el audio procesado. Vuelva a intentarlo, o mantenga el procesamiento desactivado y seleccione otro dispositivo de salida.</value>
+  </data>
+  <data name="ResumeQuestion" xml:space="preserve">
+    <value>¿Quiere reanudar el procesamiento de audio?</value>
+  </data>
+  <data name="ResumeTitle" xml:space="preserve">
+    <value>El equipo salió del modo de suspensión</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Seleccionar dispositivo de audio</value>

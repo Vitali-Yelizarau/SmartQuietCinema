@@ -15,6 +15,9 @@ namespace SmartQuietCinema.Platform.Windows.Devices
     /// answers the question how sound returns after processing ended. Changed recording devices are ignored.
     /// </para>
     /// <para>
+    /// A resumed computer counts as a change, because devices can have appeared or disappeared during the sleep without a notification.
+    /// </para>
+    /// <para>
     /// If Windows rejects the registration, the application still works. A lost output is then detected by the stream error and found again by the
     /// periodic check during the waiting period. The device list no longer refreshes by itself, and default outputs that wait for a missing device
     /// after processing ended are restored only by the next activation, by closing, or by the next start.
@@ -24,11 +27,15 @@ namespace SmartQuietCinema.Platform.Windows.Devices
     {
         private readonly MMDeviceEnumerator? _enumerator;
         private readonly MMDeviceNotificationClient? _client;
+        private readonly ISystemPowerMonitor _power;
 
         /// <summary>Registers for notifications. They continue until <see cref="Dispose"/>.</summary>
+        /// <param name="power">Reports a resumed computer. The monitor does not dispose it.</param>
         /// <param name="log">Receives a rejected registration.</param>
-        public WindowsAudioEndpointMonitor(IDiagnosticLog log)
+        public WindowsAudioEndpointMonitor(ISystemPowerMonitor power, IDiagnosticLog log)
         {
+            _power = power ?? throw new ArgumentNullException(nameof(power));
+            _power.Changed += OnPowerChanged;
             try
             {
                 // The enumerator holds the registration, so both objects live equally long.
@@ -51,8 +58,16 @@ namespace SmartQuietCinema.Platform.Windows.Devices
         /// <summary>Ends the registration. Must not be called from a notification.</summary>
         public void Dispose()
         {
+            _power.Changed -= OnPowerChanged;
             _client?.Dispose();
             _enumerator?.Dispose();
+        }
+
+        /// <summary>Asks the observers to read the devices again after a sleep.</summary>
+        /// <param name="change">The power change.</param>
+        private void OnPowerChanged(SystemPowerEvent change)
+        {
+            if (change != SystemPowerEvent.Suspending) Changed?.Invoke();
         }
     }
 }

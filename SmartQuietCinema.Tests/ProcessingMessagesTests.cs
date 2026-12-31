@@ -19,6 +19,8 @@ public sealed class ProcessingMessagesTests
     private static readonly AudioOutputDevice Other = new("other", "Monitor (HDMI)", IsRouteTarget: true);
     private static readonly AudioProcessingStatus Reconnecting = new(AudioProcessingState.Reconnecting, Output: Lost);
     private static readonly AudioProcessingStatus TimedOut = new(AudioProcessingState.Suspended, Output: Lost);
+    private static readonly AudioProcessingStatus AfterSleep = new(AudioProcessingState.WaitingAfterSleep, Output: Lost, SleepCycle: 1);
+    private static readonly AudioProcessingStatus Question = new(AudioProcessingState.AwaitingConfirmation, Output: Lost, SleepCycle: 1);
     private static readonly AudioProcessingStatus RestorePending = new(AudioProcessingState.Off, Restoration: new([Lost.Name]));
     private static readonly AudioProcessingStatus RestoreFailed = new(AudioProcessingState.Off, Restoration: new([Lost.Name], IsFailed: true, new COMException(TechnicalText)));
 
@@ -27,6 +29,7 @@ public sealed class ProcessingMessagesTests
     [
         (ProcessingNoticeKind.Reconnecting, Reconnecting, null),
         (ProcessingNoticeKind.Resuming, Reconnecting, Lost),
+        (ProcessingNoticeKind.WaitingAfterSleep, AfterSleep, null),
         (ProcessingNoticeKind.TimedOut, TimedOut, null),
         (ProcessingNoticeKind.OutputReturned, TimedOut, Lost),
         (ProcessingNoticeKind.OtherOutputSelected, TimedOut, Other),
@@ -55,6 +58,9 @@ public sealed class ProcessingMessagesTests
             (Reconnecting, Other with { IsRouteTarget = false }, true, ProcessingNoticeKind.Reconnecting),
             (Reconnecting, Lost, true, ProcessingNoticeKind.Resuming),
             (Reconnecting, Other, true, ProcessingNoticeKind.OtherOutputSelected),
+            (AfterSleep, null, false, ProcessingNoticeKind.WaitingAfterSleep),
+            (AfterSleep, Lost, true, ProcessingNoticeKind.WaitingAfterSleep), // It is still being checked, and the question follows.
+            (AfterSleep, Other, false, ProcessingNoticeKind.OtherOutputSelected),
             (TimedOut, null, true, ProcessingNoticeKind.TimedOut),
             (TimedOut, Lost with { IsRouteTarget = false }, true, ProcessingNoticeKind.TimedOut),
             (TimedOut, Lost with { Id = "LOST" }, true, ProcessingNoticeKind.OutputReturned),
@@ -71,12 +77,15 @@ public sealed class ProcessingMessagesTests
             (RestorePending with { State = AudioProcessingState.Starting }, Other, false, ProcessingNoticeKind.None),
             (RestorePending with { State = AudioProcessingState.Running }, Other, false, ProcessingNoticeKind.None),
             (new(AudioProcessingState.Stopping), Other, false, ProcessingNoticeKind.None),
+            (new(AudioProcessingState.SleepSuspended, Output: Lost), Lost, true, ProcessingNoticeKind.None),
+            (Question, Lost, true, ProcessingNoticeKind.None),
+            (Question with { Restoration = new([Other.Name]) }, Lost, true, ProcessingNoticeKind.RestorePending),
         ];
         Assert.All(cases, item => Assert.Equal(item.Expected, ProcessingNotice.Select(item.Status, item.Selected, item.HasReturned)));
         Assert.Equal(Enum.GetValues<ProcessingNoticeKind>(), cases.Select(item => item.Expected).Distinct().Order());
 
         Dictionary<ProcessingNoticeKind, ProcessingNoticeTone> tones = Notices.ToDictionary(notice => notice.Kind, notice => ProcessingNotice.GetTone(notice.Kind));
-        Assert.Equal([ProcessingNoticeKind.Reconnecting, ProcessingNoticeKind.Resuming, ProcessingNoticeKind.RestorePending], tones.Where(tone => tone.Value == ProcessingNoticeTone.Warning).Select(tone => tone.Key));
+        Assert.Equal([ProcessingNoticeKind.Reconnecting, ProcessingNoticeKind.Resuming, ProcessingNoticeKind.WaitingAfterSleep, ProcessingNoticeKind.RestorePending], tones.Where(tone => tone.Value == ProcessingNoticeTone.Warning).Select(tone => tone.Key));
         Assert.Equal([ProcessingNoticeKind.TimedOut, ProcessingNoticeKind.ContinueFailed, ProcessingNoticeKind.RestoreFailed], tones.Where(tone => tone.Value == ProcessingNoticeTone.Error).Select(tone => tone.Key));
         Assert.Equal([ProcessingNoticeKind.OutputReturned, ProcessingNoticeKind.OtherOutputSelected], tones.Where(tone => tone.Value == ProcessingNoticeTone.Action).Select(tone => tone.Key));
     }
@@ -110,12 +119,16 @@ public sealed class ProcessingMessagesTests
         Assert.Contains("17", otherWhileWaiting);
         Assert.Contains(continueButton, otherWhileWaiting);
         Assert.DoesNotContain(otherWhileWaiting, details);
+        string otherAfterSleep = Details(ProcessingNoticeKind.OtherOutputSelected, AfterSleep, localization);
+        Assert.All(["17", continueButton], part => Assert.Contains(part, otherAfterSleep));
+        Assert.DoesNotContain(otherAfterSleep, details.Append(otherWhileWaiting));
+        Assert.Contains("17", Details(ProcessingNoticeKind.WaitingAfterSleep, AfterSleep, localization));
         Assert.Contains(Other.Name, ProcessingMessages.GetNoticeDetails(ProcessingNoticeKind.Reconnecting, Reconnecting, TimeSpan.Zero, Other.Name, localization));
         Assert.Equal(localization[nameof(AppResources.ProcessingSuspended)], ProcessingMessages.GetStatus(Reconnecting, string.Empty, localization));
 
         if (culture == "en") return;
         LocalizationService english = CreateLocalization("en");
-        Assert.All(typeof(AppResources).GetProperties().Select(property => property.Name).Where(name => name.StartsWith("OutputLoss") || name.StartsWith("Restore") || name.StartsWith("Exit") || name.StartsWith("Processing") || name == nameof(AppResources.UnknownDevice)),
+        Assert.All(typeof(AppResources).GetProperties().Select(property => property.Name).Where(name => name.StartsWith("OutputLoss") || name.StartsWith("Restore") || name.StartsWith("Exit") || name.StartsWith("Resume") || name.StartsWith("Processing") || name == nameof(AppResources.UnknownDevice)),
             key => Assert.NotEqual(english[key], localization[key]));
     }
 
@@ -199,6 +212,7 @@ public sealed class ProcessingMessagesTests
                 texts.Add(Details(ProcessingNoticeKind.ContinueFailed, TimedOut with { Failure = failure, Error = error }, localization));
             }
 
+            texts.AddRange(Enum.GetValues<AudioProcessingFailure>().Select(failure => ProcessingMessages.GetResumeProblem(Question with { Failure = failure, Error = error }, localization).Text));
             texts.AddRange(Enum.GetValues<ExitPromptState>().Select(state => ProcessingMessages.GetExitMessage(state, new([Lost.Name], IsFailed: true, error), localization)));
         }
 
@@ -265,6 +279,34 @@ public sealed class ProcessingMessagesTests
     }
 
     /// <summary>
+    /// The question after a sleep must name the device in both situations, and every failure of a confirmed start must have its own text that does not ask
+    /// to select a device, because the dialog has no device list. A missing device needs no second explanation. Prevents a dialog that does not say what
+    /// went wrong, or that asks for something impossible.
+    /// </summary>
+    /// <param name="culture">The checked language.</param>
+    [Theory]
+    [MemberData(nameof(Cultures))]
+    public void QuestionAfterASleepExplainsEverySituation(string culture)
+    {
+        LocalizationService localization = CreateLocalization(culture);
+        string available = ProcessingMessages.GetResumeDevice(true, Lost.Name, localization), missing = ProcessingMessages.GetResumeDevice(false, Lost.Name, localization);
+        Assert.NotEqual(available, missing);
+        Assert.All([available, missing], text => Assert.Contains(Lost.Name, text));
+        Assert.Equal((string.Empty, string.Empty), ProcessingMessages.GetResumeProblem(Question, localization));
+        Assert.Equal((string.Empty, string.Empty), ProcessingMessages.GetResumeProblem(Question with { Failure = AudioProcessingFailure.InvalidOutput }, localization));
+
+        AudioProcessingFailure[] failures = [.. Enum.GetValues<AudioProcessingFailure>().Where(failure => failure != AudioProcessingFailure.InvalidOutput)];
+        string[] texts = [.. failures.Select(failure => ProcessingMessages.GetResumeProblem(Question with { Failure = failure }, localization).Text)];
+        Assert.Equal(failures.Length, texts.Distinct().Count());
+        Assert.All(texts, Assert.NotEmpty);
+        Assert.DoesNotContain(localization[nameof(AppResources.ProcessingOutputError)], texts);
+
+        (string title, string text) = ProcessingMessages.GetResumeProblem(Question with { Restoration = new([Other.Name]) }, localization);
+        Assert.Contains(Other.Name, title);
+        Assert.NotEmpty(text);
+    }
+
+    /// <summary>
     /// Every state must have its own status text, and without a notification its texts must be empty. Prevents a notification that stays visible after
     /// processing continued or was turned off.
     /// </summary>
@@ -273,6 +315,9 @@ public sealed class ProcessingMessagesTests
     {
         LocalizationService localization = CreateLocalization("en");
         AudioProcessingState[] states = [AudioProcessingState.Off, AudioProcessingState.Starting, AudioProcessingState.Running, AudioProcessingState.Stopping, AudioProcessingState.Suspended];
+        Assert.Equal(ProcessingMessages.GetStatus(TimedOut, Lost.Name, localization), ProcessingMessages.GetStatus(new(AudioProcessingState.SleepSuspended), Lost.Name, localization));
+        Assert.Equal(ProcessingMessages.GetStatus(AfterSleep, Lost.Name, localization), ProcessingMessages.GetStatus(TimedOut, Lost.Name, localization));
+        Assert.Equal(ProcessingMessages.GetStatus(new(AudioProcessingState.Off), Lost.Name, localization), ProcessingMessages.GetStatus(Question, Lost.Name, localization));
         string[] texts = [.. states.Select(state => ProcessingMessages.GetStatus(new(state), Lost.Name, localization))];
 
         Assert.Equal(texts.Length, texts.Distinct().Count());

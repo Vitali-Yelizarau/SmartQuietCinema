@@ -29,7 +29,7 @@ internal sealed class AudioProcessingFixture : IAudioOutputDeviceProvider, IAudi
     {
         Defaults = defaults ?? new ManualDefaultEndpoints();
         Store = store ?? new MemoryRecoveryStore();
-        Controller = new AudioProcessingController(this, this, Defaults, Store, Monitor, Time, Log);
+        Controller = new AudioProcessingController(this, this, Defaults, Store, Monitor, Power, Time, Log);
         Controller.StatusChanged += () => _states.Enqueue(Controller.Status.State);
     }
 
@@ -37,6 +37,7 @@ internal sealed class AudioProcessingFixture : IAudioOutputDeviceProvider, IAudi
     public ManualDefaultEndpoints Defaults { get; }
     public MemoryRecoveryStore Store { get; }
     public ManualEndpointMonitor Monitor { get; } = new();
+    public ManualPowerMonitor Power { get; } = new();
     public ManualTimeProvider Time { get; } = new();
     public MemoryDiagnosticLog Log { get; } = new();
     public AudioEndpointSnapshot Endpoints { get; set; } = Snapshot(1, Output);
@@ -47,11 +48,16 @@ internal sealed class AudioProcessingFixture : IAudioOutputDeviceProvider, IAudi
     public Exception? CaptureStartException { get; set; }
     public Exception? PlaybackStartException { get; set; }
     public Func<Task>? CaptureDisposeHook { get; init; }
-    public Exception? DiscoveryException { get; init; }
+    public Exception? DiscoveryException { get; set; }
+    public Action? OnQuery { get; set; }
     public Exception? CreateException { get; init; }
 
     /// <summary>Returns the configured endpoints or throws the configured discovery error.</summary>
-    public AudioEndpointSnapshot GetActiveEndpoints() => DiscoveryException is null ? Endpoints : throw DiscoveryException;
+    public AudioEndpointSnapshot GetActiveEndpoints()
+    {
+        OnQuery?.Invoke();
+        return DiscoveryException is null ? Endpoints : throw DiscoveryException;
+    }
 
     /// <summary>Creates a real session over manual streams and records it, or throws the configured creation error.</summary>
     public AudioRouteSession Create(string captureEndpointId, string playbackEndpointId)
@@ -148,6 +154,32 @@ internal sealed class ManualEndpointMonitor : IAudioEndpointMonitor
 
     /// <summary>Reports that the endpoints may have changed.</summary>
     public void Raise() => Changed?.Invoke();
+
+    /// <summary>Has nothing to release.</summary>
+    public void Dispose() { }
+}
+
+/// <summary>Power notifications raised by the test on the calling thread, and a simulated sleep clock. The computer never sleeps.</summary>
+internal sealed class ManualPowerMonitor : ISystemPowerMonitor
+{
+    private long _sleepTicks;
+
+    /// <inheritdoc />
+    public event Action<SystemPowerEvent>? Changed;
+
+    /// <inheritdoc />
+    public TimeSpan SleepTime => TimeSpan.FromTicks(Volatile.Read(ref _sleepTicks));
+
+    /// <summary>Gets whether somebody still listens, so a test can detect a subscription that was never removed.</summary>
+    public bool IsObserved => Changed is not null;
+
+    /// <summary>Raises a notification without changing the sleep clock.</summary>
+    /// <param name="change">The notification.</param>
+    public void Raise(SystemPowerEvent change) => Changed?.Invoke(change);
+
+    /// <summary>Lets the sleep clock advance without a notification, like a sleep that Windows did not announce.</summary>
+    /// <param name="duration">How long the computer slept.</param>
+    public void SleepSilently(TimeSpan duration) => Interlocked.Add(ref _sleepTicks, duration.Ticks);
 
     /// <summary>Has nothing to release.</summary>
     public void Dispose() { }

@@ -61,8 +61,8 @@ namespace SmartQuietCinema.Maui
         private bool _isSessionEnding;
 
         /// <summary>
-        /// Subscribes to the native close request and to the loss of the output device, and accepts activation requests from later starts as soon as
-        /// the native window exists.
+        /// Subscribes to the native close request, to the loss of the output device and to the question after a sleep, and accepts activation requests from
+        /// later starts as soon as the native window exists.
         /// </summary>
         /// <param name="sender">The MAUI window.</param>
         /// <param name="e">Event arguments.</param>
@@ -80,14 +80,24 @@ namespace SmartQuietCinema.Maui
                 if (!_isClosing) WinUI.SingleInstance.NativeWindowActivator.BringToFront(nativeWindow);
             }));
 
+            if (IPlatformApplication.Current?.Services is not IServiceProvider services) return;
+            Platform.Windows.Power.WindowsUserPresence presence = services.GetRequiredService<Platform.Windows.Power.WindowsUserPresence>();
+            presence.Attach(WinRT.Interop.WindowNative.GetWindowHandle(nativeWindow));
+            nativeWindow.Activated += (_, args) =>
+            {
+                if (args.WindowActivationState != Microsoft.UI.Xaml.WindowActivationState.Deactivated) presence.OnWindowActivated();
+            };
+            Services.LocalizationService localization = services.GetRequiredService<Services.LocalizationService>();
+            services.GetRequiredService<Services.ResumeCoordinator>().Start(prompt => WinUI.ResumeDialog.ShowAsync(nativeWindow, prompt, localization));
+
             // The page shows the notification, but the window can be minimized or covered when the sound stops.
-            if (IPlatformApplication.Current?.Services.GetService<ViewModels.MainPageViewModel>() is not ViewModels.MainPageViewModel viewModel) return;
-            bool isLossVisible = false;
+            ViewModels.MainPageViewModel viewModel = services.GetRequiredService<ViewModels.MainPageViewModel>();
+            bool isAttentionNeeded = false;
             viewModel.PropertyChanged += (_, args) =>
             {
-                if (args.PropertyName != nameof(viewModel.IsOutputLossVisible) || isLossVisible == viewModel.IsOutputLossVisible) return;
-                isLossVisible = viewModel.IsOutputLossVisible;
-                if (isLossVisible && !_isClosing) WinUI.SingleInstance.NativeWindowActivator.RequestAttention(nativeWindow);
+                if (args.PropertyName != nameof(viewModel.IsAttentionNeeded) || isAttentionNeeded == viewModel.IsAttentionNeeded) return;
+                isAttentionNeeded = viewModel.IsAttentionNeeded;
+                if (isAttentionNeeded && !_isClosing) WinUI.SingleInstance.NativeWindowActivator.RequestAttention(nativeWindow);
             };
         }
 
@@ -106,7 +116,7 @@ namespace SmartQuietCinema.Maui
         /// <para>
         /// Until the decision is final, the application is still operating and a later start activates this window, which then also shows the open
         /// dialog. Only after that does it announce that it closes, and a later start waits for the end of this process. No dialog appears while the
-        /// Windows session ends.
+        /// Windows session ends. A question after a sleep disappears first, and appears again when the application stays open.
         /// </para>
         /// </remarks>
         private async void OnNativeWindowClosing(Microsoft.UI.Xaml.Window nativeWindow, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
@@ -120,7 +130,15 @@ namespace SmartQuietCinema.Maui
                 if (!_isSessionEnding && services?.GetService<Services.ExitCoordinator>() is Services.ExitCoordinator coordinator)
                 {
                     Services.LocalizationService localization = services.GetRequiredService<Services.LocalizationService>();
-                    if (!await coordinator.RequestExitAsync(prompt => WinUI.ExitDialog.ShowAsync(nativeWindow, prompt, localization)) || _isClosing) return;
+                    Services.ResumeCoordinator resume = services.GetRequiredService<Services.ResumeCoordinator>();
+                    await resume.BlockAsync();
+                    if (!await coordinator.RequestExitAsync(prompt => WinUI.ExitDialog.ShowAsync(nativeWindow, prompt, localization)))
+                    {
+                        resume.Unblock();
+                        return;
+                    }
+
+                    if (_isClosing) return;
                 }
 
                 _isClosing = true;
@@ -135,12 +153,14 @@ namespace SmartQuietCinema.Maui
                 services?.GetService<Core.Interfaces.IDiagnosticLog>()?.Write("Releasing the audio devices before closing failed.", exception);
             }
 
+            services?.GetService<Platform.Windows.Power.WindowsUserPresence>()?.Dispose();
+            services?.GetService<Core.Interfaces.ISystemPowerMonitor>()?.Dispose();
             nativeWindow.Close();
         }
 
         /// <summary>
-        /// Releases the audio devices when the Windows session ends. Windows then does not close the window but sends these messages and ends the
-        /// process after the last one was handled.
+        /// Passes a changed session lock on, and releases the audio devices when the Windows session ends. Windows then does not close the window but sends
+        /// these messages and ends the process after the last one was handled.
         /// </summary>
         /// <param name="message">A message for the native window.</param>
         /// <remarks>
@@ -150,6 +170,7 @@ namespace SmartQuietCinema.Maui
         /// </remarks>
         internal void OnPlatformMessage(Microsoft.Maui.Platform.WindowsPlatformMessageEventArgs message)
         {
+            IPlatformApplication.Current?.Services.GetService<Platform.Windows.Power.WindowsUserPresence>()?.OnWindowMessage(message.MessageId, (nint)message.WParam);
             if (message.MessageId == QueryEndSessionMessage) _isSessionEnding = true;
             if (message.MessageId != EndSessionMessage) return;
             _isSessionEnding = message.WParam != 0;

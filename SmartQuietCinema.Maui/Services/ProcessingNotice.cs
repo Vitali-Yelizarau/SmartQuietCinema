@@ -15,6 +15,9 @@ namespace SmartQuietCinema.Maui.Services
         /// <summary>The missing output is listed again and the application is about to continue on it.</summary>
         Resuming,
 
+        /// <summary>The output is missing after a sleep. The application waits for it and then asks the user.</summary>
+        WaitingAfterSleep,
+
         /// <summary>The waiting period is over and no usable output is selected.</summary>
         TimedOut,
 
@@ -37,7 +40,7 @@ namespace SmartQuietCinema.Maui.Services
     /// <summary>How urgent the notification is. It decides the color of the border, which only supports the text.</summary>
     public enum ProcessingNoticeTone
     {
-        /// <summary>The application waits for a device and continues by itself.</summary>
+        /// <summary>The application waits for a device and reacts by itself when it returns.</summary>
         Warning,
 
         /// <summary>The wait or an attempt failed.</summary>
@@ -49,7 +52,7 @@ namespace SmartQuietCinema.Maui.Services
 
     /// <summary>
     /// Decides what the notification shows. The decision depends on the processing status and on the currently listed devices, because a device
-    /// can return without a new status: nothing starts by itself after the waiting period.
+    /// can return without a new status: nothing starts by itself after the waiting period or after a sleep.
     /// </summary>
     public static class ProcessingNotice
     {
@@ -65,12 +68,14 @@ namespace SmartQuietCinema.Maui.Services
         {
             if (!status.IsOutputLost)
             {
-                if (status.State != AudioProcessingState.Off || status.Restoration is not PendingRestoration restoration) return ProcessingNoticeKind.None;
+                if (status.State is not (AudioProcessingState.Off or AudioProcessingState.AwaitingConfirmation) || status.Restoration is not PendingRestoration restoration) return ProcessingNoticeKind.None;
                 return restoration.IsFailed ? ProcessingNoticeKind.RestoreFailed : ProcessingNoticeKind.RestorePending;
             }
 
             bool isUsable = selectedOutput is { IsRouteTarget: true };
             bool isLostOutput = isUsable && string.Equals(selectedOutput!.Id, status.Output?.Id, StringComparison.OrdinalIgnoreCase);
+            // The returned output is not announced here: it is checked first, and then the question follows at once.
+            if (status.State == AudioProcessingState.WaitingAfterSleep) return isUsable && !isLostOutput ? ProcessingNoticeKind.OtherOutputSelected : ProcessingNoticeKind.WaitingAfterSleep;
             if (status.State == AudioProcessingState.Reconnecting)
             {
                 if (!isLostOutput) return isUsable ? ProcessingNoticeKind.OtherOutputSelected : ProcessingNoticeKind.Reconnecting;

@@ -6,6 +6,7 @@ using SmartQuietCinema.Maui.ViewModels;
 using SmartQuietCinema.Platform.Windows.Capture;
 using SmartQuietCinema.Core.Routing;
 using SmartQuietCinema.Platform.Windows.Diagnostics;
+using SmartQuietCinema.Platform.Windows.Power;
 using SmartQuietCinema.Platform.Windows.Routing;
 using Microsoft.Maui.LifecycleEvents;
 #endif
@@ -42,6 +43,12 @@ namespace SmartQuietCinema.Maui
             // Register the log of technical details that the interface does not show.
             builder.Services.AddSingleton<IDiagnosticLog, WindowsDiagnosticLog>();
 
+            // Register the notifications about sleep and resume, and the check whether a user can answer a question afterwards.
+            builder.Services.AddSingleton<ISystemPowerMonitor, WindowsPowerMonitor>();
+            builder.Services.AddSingleton<WindowsUserPresence>();
+            builder.Services.AddSingleton<IUserPresence>(services => services.GetRequiredService<WindowsUserPresence>());
+            builder.Services.AddSingleton<ResumeCoordinator>();
+
             // Register the production audio route and the controller behind the processing toggle.
             builder.Services.AddSingleton<IAudioRouteSessionFactory, WindowsAudioRouteSessionFactory>();
             builder.Services.AddSingleton<IDefaultRenderEndpoints, WindowsDefaultRenderEndpoints>();
@@ -50,7 +57,7 @@ namespace SmartQuietCinema.Maui
             builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<AudioProcessingController>();
 
-            // Register the decision whether the application may close, and forward the end of the Windows session.
+            // Register the decision whether the application may close, and forward the end and the lock of the Windows session.
             builder.Services.AddSingleton<ExitCoordinator>();
             builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnPlatformMessage((_, message) => (Application.Current as App)?.OnPlatformMessage(message))));
 

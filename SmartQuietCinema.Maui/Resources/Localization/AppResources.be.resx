@@ -219,6 +219,9 @@
   <data name="ExitWithoutRestoring" xml:space="preserve">
     <value>Выйсці без аднаўлення гуку</value>
   </data>
+  <data name="OutputLossAfterSleep" xml:space="preserve">
+    <value>Апрацоўка гуку прыпынена пасля рэжыму сну. Як толькі гэтая прылада зноў стане даступнай, праграма спытае, ці аднавіць апрацоўку. Засталося часу: {0} с. Можна таксама выбраць іншую прыладу вываду і працягнуць на ёй.</value>
+  </data>
   <data name="OutputLossCancel" xml:space="preserve">
     <value>Скасаваць</value>
   </data>
@@ -230,6 +233,9 @@
   </data>
   <data name="OutputLossOtherDevice" xml:space="preserve">
     <value>Апрацоўка гуку застаецца прыпыненай. Націсніце «{0}», каб аднавіць яе на гэтай прыладзе.</value>
+  </data>
+  <data name="OutputLossOtherDeviceAfterSleep" xml:space="preserve">
+    <value>Апрацоўка гуку прыпынена. Націсніце «{0}», каб аднавіць яе на гэтай прыладзе. Калі раней вернецца папярэдняя прылада, праграма спытае, ці аднавіць апрацоўку на ёй. Засталося часу: {1} с.</value>
   </data>
   <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
     <value>Апрацоўка гуку прыпынена. Націсніце «{0}», каб аднавіць яе на гэтай прыладзе. Калі раней вернецца папярэдняя прылада, апрацоўка аўтаматычна адновіцца на ёй. Засталося часу: {1} с.</value>
@@ -329,6 +335,30 @@
   </data>
   <data name="RestorePendingTitle" xml:space="preserve">
     <value>Чаканне прылады вываду: {0}</value>
+  </data>
+  <data name="ResumeConfirm" xml:space="preserve">
+    <value>Аднавіць апрацоўку гуку</value>
+  </data>
+  <data name="ResumeDecline" xml:space="preserve">
+    <value>Пакінуць апрацоўку выключанай</value>
+  </data>
+  <data name="ResumeDeviceAvailable" xml:space="preserve">
+    <value>Прылада вываду «{0}» даступная.</value>
+  </data>
+  <data name="ResumeDeviceUnavailable" xml:space="preserve">
+    <value>Прылада вываду «{0}» зараз недаступная. Каб аднавіць апрацоўку гуку, падключыце яе.</value>
+  </data>
+  <data name="ResumeMessage" xml:space="preserve">
+    <value>Перад пераходам камп’ютара ў рэжым сну апрацоўка гуку была ўключана.</value>
+  </data>
+  <data name="ResumeOutputError" xml:space="preserve">
+    <value>Гэтая прылада не змагла прайграць апрацаваны гук. Паўтарыце спробу або пакіньце апрацоўку выключанай і выберыце іншую прыладу вываду.</value>
+  </data>
+  <data name="ResumeQuestion" xml:space="preserve">
+    <value>Аднавіць апрацоўку гуку?</value>
+  </data>
+  <data name="ResumeTitle" xml:space="preserve">
+    <value>Камп’ютар выйшаў з рэжыму сну</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Выберыце аўдыяпрыладу</value>

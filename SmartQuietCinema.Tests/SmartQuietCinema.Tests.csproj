@@ -37,9 +37,13 @@
     <Compile Include="..\SmartQuietCinema.Maui\Services\LocalizationService.cs" Link="LocalizationService.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ProcessingMessages.cs" Link="ProcessingMessages.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ProcessingNotice.cs" Link="ProcessingNotice.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ResumeCoordinator.cs" Link="ResumeCoordinator.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ResumePrompt.cs" Link="ResumePrompt.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Capture\WindowsSampleStorage.cs" Link="WindowsSampleStorage.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\EndpointIdentity.cs" Link="EndpointIdentity.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\WindowsDiagnosticLog.cs" Link="WindowsDiagnosticLog.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Power\WindowsPowerMonitor.cs" Link="WindowsPowerMonitor.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Power\WindowsUserPresence.cs" Link="WindowsUserPresence.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Routing\RouteRenderProvider.cs" Link="RouteRenderProvider.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Routing\WindowsRoutingRecoveryStore.cs" Link="WindowsRoutingRecoveryStore.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RoutePreflight.cs" Link="RoutePreflight.cs" />

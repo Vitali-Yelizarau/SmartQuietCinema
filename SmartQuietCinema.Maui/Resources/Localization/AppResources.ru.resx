@@ -219,6 +219,9 @@
   <data name="ExitWithoutRestoring" xml:space="preserve">
     <value>Выйти без восстановления звука</value>
   </data>
+  <data name="OutputLossAfterSleep" xml:space="preserve">
+    <value>Обработка звука приостановлена после спящего режима. Как только это устройство снова станет доступно, приложение спросит, возобновить ли обработку. Осталось времени: {0} с. Можно также выбрать другое устройство вывода и продолжить на нём.</value>
+  </data>
   <data name="OutputLossCancel" xml:space="preserve">
     <value>Отмена</value>
   </data>
@@ -230,6 +233,9 @@
   </data>
   <data name="OutputLossOtherDevice" xml:space="preserve">
     <value>Обработка звука остаётся приостановленной. Нажмите «{0}», чтобы возобновить её на этом устройстве.</value>
+  </data>
+  <data name="OutputLossOtherDeviceAfterSleep" xml:space="preserve">
+    <value>Обработка звука приостановлена. Нажмите «{0}», чтобы возобновить её на этом устройстве. Если раньше вернётся прежнее устройство, приложение спросит, возобновить ли обработку на нём. Осталось времени: {1} с.</value>
   </data>
   <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
     <value>Обработка звука приостановлена. Нажмите «{0}», чтобы возобновить её на этом устройстве. Если раньше вернётся прежнее устройство, обработка автоматически возобновится на нём. Осталось времени: {1} с.</value>
@@ -329,6 +335,30 @@
   </data>
   <data name="RestorePendingTitle" xml:space="preserve">
     <value>Ожидание устройства вывода: {0}</value>
+  </data>
+  <data name="ResumeConfirm" xml:space="preserve">
+    <value>Возобновить обработку звука</value>
+  </data>
+  <data name="ResumeDecline" xml:space="preserve">
+    <value>Оставить обработку выключенной</value>
+  </data>
+  <data name="ResumeDeviceAvailable" xml:space="preserve">
+    <value>Устройство вывода «{0}» доступно.</value>
+  </data>
+  <data name="ResumeDeviceUnavailable" xml:space="preserve">
+    <value>Устройство вывода «{0}» сейчас недоступно. Чтобы возобновить обработку звука, подключите его.</value>
+  </data>
+  <data name="ResumeMessage" xml:space="preserve">
+    <value>Перед переходом компьютера в спящий режим обработка звука была включена.</value>
+  </data>
+  <data name="ResumeOutputError" xml:space="preserve">
+    <value>Это устройство не смогло воспроизвести обработанный звук. Повторите попытку или оставьте обработку выключенной и выберите другое устройство вывода.</value>
+  </data>
+  <data name="ResumeQuestion" xml:space="preserve">
+    <value>Возобновить обработку звука?</value>
+  </data>
+  <data name="ResumeTitle" xml:space="preserve">
+    <value>Компьютер вышел из спящего режима</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Выберите аудиоустройство</value>

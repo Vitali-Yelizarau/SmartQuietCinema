@@ -20,7 +20,7 @@ This file holds only durable information: architecture, working rules, and build
 | `SmartQuietCinema.Driver.VirtualAudio` | Experimental SysVAD-based WaveRT render driver (`Experimental` folder, excluded from solution builds). |
 | `SmartQuietCinema.Tools.VirtualAudioProbe` | Experimental endpoint/PCM transport probe, NAudio and native COM WASAPI capture paths, VMware scripts. |
 
-`SmartQuietCinema.Tests` compiles some Platform.Windows, MAUI and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`, and `LanguageCatalog.cs`, `LocalizationService.cs`, `ProcessingMessages.cs`, `ProcessingNotice.cs`, `ExitPrompt.cs`, `ExitCoordinator.cs` and `SingleInstanceGate.cs` from the MAUI project), and embeds the RESX files of the MAUI project. Keep those files free of dependencies the test project does not reference.
+`SmartQuietCinema.Tests` compiles some Platform.Windows, MAUI and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`, `WindowsPowerMonitor.cs`, `WindowsUserPresence.cs`, and `LanguageCatalog.cs`, `LocalizationService.cs`, `ProcessingMessages.cs`, `ProcessingNotice.cs`, `ExitPrompt.cs`, `ExitCoordinator.cs`, `ResumePrompt.cs`, `ResumeCoordinator.cs` and `SingleInstanceGate.cs` from the MAUI project), and embeds the RESX files of the MAUI project. Keep those files free of dependencies the test project does not reference.
 
 ## Virtual Audio Driver Source
 

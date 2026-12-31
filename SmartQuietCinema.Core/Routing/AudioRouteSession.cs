@@ -36,6 +36,10 @@ namespace SmartQuietCinema.Core.Routing
     /// stops both endpoints on a thread-pool thread, sets <see cref="State"/> to <see cref="AudioRouteState.Faulted"/>, and
     /// completes <see cref="Completion"/> with the exception.
     /// </para>
+    /// <para>
+    /// Interruptions: a computer can sleep at any point of a callback and continue there hours later, with old sound in the FIFO. The check passed to
+    /// <see cref="StartAsync"/> detects that in the callbacks themselves, so no such sound is submitted even if nobody else has noticed the sleep yet.
+    /// </para>
     /// </remarks>
     public sealed class AudioRouteSession : IAsyncDisposable
     {
@@ -57,6 +61,8 @@ namespace SmartQuietCinema.Core.Routing
         private int _sampleRate;
         private int _state;
         private int _accepting;
+        // Set before the streams start and never changed afterwards.
+        private Func<bool>? _isInterrupted;
         private Exception? _fault;
 
         // Owned by the capture thread.
@@ -150,10 +156,14 @@ namespace SmartQuietCinema.Core.Routing
         /// followed by capture. On any failure, already started streams are stopped before the exception propagates.
         /// </summary>
         /// <param name="cancellationToken">Cancels the start between steps; started streams are stopped.</param>
+        /// <param name="isInterrupted">
+        /// Tells whether the buffered audio has become obsolete, or null when that cannot happen. The audio threads call it for every packet and every
+        /// buffer, so it must take no lock and allocate nothing. The first true ends the session with <see cref="AudioRouteInterruptedException"/>.
+        /// </param>
         /// <returns>A task that completes when both streams are running.</returns>
         /// <exception cref="InvalidOperationException">Thrown when the session was already started or is called from a callback.</exception>
         /// <exception cref="NotSupportedException">Thrown when a stream format is not the supported route format.</exception>
-        public async Task StartAsync(CancellationToken cancellationToken = default)
+        public async Task StartAsync(CancellationToken cancellationToken = default, Func<bool>? isInterrupted = null)
         {
             ThrowIfInCallback();
             await _lifecycle.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -171,6 +181,7 @@ namespace SmartQuietCinema.Core.Routing
                     _sampleRate = _capture.Format.SampleRate;
                     _fifo = new InterleavedFrameFifo(_options.CapacityFrames, _channels);
                     _processingBuffer = new float[checked(_options.ProcessingChunkFrames * _channels)];
+                    _isInterrupted = isInterrupted;
                     Volatile.Write(ref _accepting, 1);
                     playbackStarted = true;
                     _playback.Start(Render, OnEndpointFailure);
@@ -278,7 +289,7 @@ namespace SmartQuietCinema.Core.Routing
         /// <param name="flags">Platform packet conditions.</param>
         private void Capture(ReadOnlySpan<float> samples, AudioCaptureFlags flags)
         {
-            if (Volatile.Read(ref _accepting) == 0) return;
+            if (Volatile.Read(ref _accepting) == 0 || EndIfInterrupted()) return;
             t_inCallback = true;
             try
             {
@@ -381,6 +392,9 @@ namespace SmartQuietCinema.Core.Routing
                     // Rebuild the prefill level instead of alternating between single packets and silence.
                     _primed = false;
                 }
+
+                // Checked after reading, because the computer can also have slept since this callback began.
+                if (EndIfInterrupted()) destination.Clear();
             }
             catch (Exception exception)
             {
@@ -391,6 +405,15 @@ namespace SmartQuietCinema.Core.Routing
             {
                 t_inCallback = false;
             }
+        }
+
+        /// <summary>Ends the session if its audio has become obsolete. Runs on the audio threads.</summary>
+        /// <returns>Whether the audio must not be used.</returns>
+        private bool EndIfInterrupted()
+        {
+            if (_isInterrupted?.Invoke() != true) return false;
+            OnEndpointFailure(new AudioRouteInterruptedException());
+            return true;
         }
 
         /// <summary>

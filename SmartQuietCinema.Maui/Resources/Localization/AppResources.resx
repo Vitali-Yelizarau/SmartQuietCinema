@@ -219,6 +219,9 @@
   <data name="ExitWithoutRestoring" xml:space="preserve">
     <value>Exit without restoring audio</value>
   </data>
+  <data name="OutputLossAfterSleep" xml:space="preserve">
+    <value>Audio processing is suspended because the computer was in sleep mode. As soon as this device is available again, the application will ask whether to resume processing. Time remaining: {0} s. You can also select another output device and continue on it.</value>
+  </data>
   <data name="OutputLossCancel" xml:space="preserve">
     <value>Cancel</value>
   </data>
@@ -230,6 +233,9 @@
   </data>
   <data name="OutputLossOtherDevice" xml:space="preserve">
     <value>Audio processing remains suspended. Press “{0}” to resume it on this device.</value>
+  </data>
+  <data name="OutputLossOtherDeviceAfterSleep" xml:space="preserve">
+    <value>Audio processing is suspended. Press “{0}” to resume it on this device. If the previous device returns first, the application will ask whether to resume processing on it. Time remaining: {1} s.</value>
   </data>
   <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
     <value>Audio processing is suspended. Press “{0}” to resume it on this device. If the previous device returns first, processing resumes on it automatically. Time remaining: {1} s.</value>
@@ -329,6 +335,30 @@
   </data>
   <data name="RestorePendingTitle" xml:space="preserve">
     <value>Waiting for the output device: {0}</value>
+  </data>
+  <data name="ResumeConfirm" xml:space="preserve">
+    <value>Resume audio processing</value>
+  </data>
+  <data name="ResumeDecline" xml:space="preserve">
+    <value>Keep processing disabled</value>
+  </data>
+  <data name="ResumeDeviceAvailable" xml:space="preserve">
+    <value>The playback device “{0}” is available.</value>
+  </data>
+  <data name="ResumeDeviceUnavailable" xml:space="preserve">
+    <value>The playback device “{0}” is currently unavailable. Connect it to resume audio processing.</value>
+  </data>
+  <data name="ResumeMessage" xml:space="preserve">
+    <value>Audio processing was enabled before your computer entered sleep mode.</value>
+  </data>
+  <data name="ResumeOutputError" xml:space="preserve">
+    <value>This device could not play the processed audio. Try again, or keep processing disabled and select another output device.</value>
+  </data>
+  <data name="ResumeQuestion" xml:space="preserve">
+    <value>Would you like to resume audio processing?</value>
+  </data>
+  <data name="ResumeTitle" xml:space="preserve">
+    <value>Computer resumed from sleep</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Select an audio device</value>

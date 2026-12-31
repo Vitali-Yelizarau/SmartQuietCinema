@@ -6,7 +6,8 @@ namespace SmartQuietCinema.Core.Routing
     /// <summary>
     /// Turns the processing toggle into routing sessions: discovers the endpoints, creates an <see cref="AudioRouteSession"/>,
     /// moves the default outputs to the virtual endpoint, and undoes both on stop, failure, or shutdown. When the selected output
-    /// disappears, it suspends processing and continues on the same output, or on another one the user selects.
+    /// disappears, it suspends processing and continues on the same output, or on another one the user selects. After the computer has slept, it gives the
+    /// default outputs back and continues only when the user confirms it.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -35,6 +36,13 @@ namespace SmartQuietCinema.Core.Routing
     /// can neither turn processing on again nor replace a newer selection.
     /// </para>
     /// <para>
+    /// A sleep ends every route and every waiting period, and nothing that began before it may open a route afterwards. A power notification only begins a new
+    /// sleep cycle. The audio threads notice that at their next buffer and submit silence, and <see cref="ApplySleepAsync"/> does the rest: it compares the
+    /// current cycle with the last one it handled. The order, the number and the absence of notifications therefore do not matter: the audio threads and every
+    /// operation that could open a route also detect a sleep themselves. The wait after a sleep only looks for the output. Opening a route then takes
+    /// <see cref="ConfirmResumeAsync"/>.
+    /// </para>
+    /// <para>
     /// Giving the default outputs back is a separate operation with its own <see cref="EndpointWatch"/>. When processing is off but an original
     /// output is missing, the watch waits without a time limit and returns the outputs as soon as the device is back. It never starts
     /// processing. The recovery state is read again for every attempt, so roles that the user changed meanwhile are left alone.
@@ -59,10 +67,30 @@ namespace SmartQuietCinema.Core.Routing
         /// </summary>
         private const int MaximumRestoreAttempts = 10;
 
+        /// <summary>
+        /// How many consecutive checks must find the output after a sleep before the default outputs return to it. Windows can list a Bluetooth device for a
+        /// moment although its connection did not survive the sleep. The checks are <see cref="EndpointWatch.RetryInterval"/> apart.
+        /// </summary>
+        private const int RequiredOutputChecks = 2;
+
+        /// <summary>
+        /// How often a confirmed continuation tries to open the route. The audio services can need a moment after a sleep. More attempts would only delay the
+        /// message about a permanent error.
+        /// </summary>
+        private const int MaximumResumeAttempts = 3;
+
+        /// <summary>
+        /// How long the application waits for the end of an announced sleep while the computer keeps running. Only a sleep that was given up, or notifications in
+        /// the wrong order, lead to this. A computer needs less time to fall asleep, and a sleep that begins later nevertheless counts as a new one.
+        /// </summary>
+        private static readonly TimeSpan MissingResumeDelay = TimeSpan.FromSeconds(10);
+
         private readonly IAudioOutputDeviceProvider _endpointProvider;
         private readonly IAudioRouteSessionFactory _sessionFactory;
         private readonly IDefaultRenderEndpoints _defaultEndpoints;
         private readonly IAudioEndpointMonitor _endpointMonitor;
+        private readonly ISystemPowerMonitor _powerMonitor;
+        private readonly SleepCycleTracker _sleep;
         private readonly IDiagnosticLog _log;
         private readonly TimeProvider _time;
         private readonly SemaphoreSlim _lifecycle = new(1, 1);
@@ -72,15 +100,16 @@ namespace SmartQuietCinema.Core.Routing
         private int _stopRequests;
         // Whether a check of the running output is already scheduled, so a burst of notifications causes one check.
         private int _isOutputCheckScheduled;
-        // Written while holding _lifecycle; read without it to signal or cancel the wait.
-        private OutputReconnection? _reconnection;
-        // As _reconnection, for the default outputs. Exists exactly while _restoration is set and the controller is not disposed.
+        // The wait for the output: an OutputReconnection during a limited period, a plain watch after such a period that followed a sleep. Written while
+        // holding _lifecycle; read without it to signal or cancel the wait.
+        private EndpointWatch? _outputWatch;
+        // As _outputWatch, for the default outputs. Exists exactly while _restoration is set and the controller is not disposed.
         private EndpointWatch? _restorationWatch;
         // Set outside the semaphore, so an attempt that is waiting for it does not start a route anymore.
         private bool _isExitRequested;
 
-        // Guarded by _lifecycle. The output and the virtual endpoint are set from a successful activation until processing is off, also while
-        // no session exists because the output is lost.
+        // Guarded by _lifecycle. The output is set from a successful activation until processing is off, also while no session exists because the output is
+        // lost or the computer has slept. The virtual endpoint belongs to it as long as the default outputs are owned.
         private readonly DefaultRenderRouting _routing;
         private AudioRouteSession? _session;
         private AudioOutputDevice? _output;
@@ -90,25 +119,32 @@ namespace SmartQuietCinema.Core.Routing
         private AudioProcessingStatus? _loggedStatus;
         // Set when the running session was opened by an automatic reconnection.
         private (long PeriodStartedAt, long ReconnectedAt)? _lastReconnection;
+        // The last sleep cycles whose beginning and end were handled. Every cycle is handled once, however often it is reported.
+        private int _enteredSleepCycle;
+        private int _leftSleepCycle;
 
-        /// <summary>Creates the controller and starts listening for endpoint changes. It opens no device.</summary>
+        /// <summary>Creates the controller and starts listening for endpoint and power changes. It opens no device.</summary>
         /// <param name="endpointProvider">Supplies the active endpoints; queried again for every activation and reconnection attempt.</param>
         /// <param name="sessionFactory">Creates the sessions.</param>
         /// <param name="defaultEndpoints">Reads and changes the default outputs.</param>
         /// <param name="recoveryStore">Keeps the original default outputs until they are restored.</param>
         /// <param name="endpointMonitor">Reports endpoint changes. The controller does not dispose it.</param>
+        /// <param name="powerMonitor">Reports sleep and resume. The controller does not dispose it.</param>
         /// <param name="time">The clock of the waiting periods.</param>
         /// <param name="log">Receives every status with its technical details.</param>
-        public AudioProcessingController(IAudioOutputDeviceProvider endpointProvider, IAudioRouteSessionFactory sessionFactory, IDefaultRenderEndpoints defaultEndpoints, IRoutingRecoveryStore recoveryStore, IAudioEndpointMonitor endpointMonitor, TimeProvider time, IDiagnosticLog log)
+        public AudioProcessingController(IAudioOutputDeviceProvider endpointProvider, IAudioRouteSessionFactory sessionFactory, IDefaultRenderEndpoints defaultEndpoints, IRoutingRecoveryStore recoveryStore, IAudioEndpointMonitor endpointMonitor, ISystemPowerMonitor powerMonitor, TimeProvider time, IDiagnosticLog log)
         {
             _endpointProvider = endpointProvider ?? throw new ArgumentNullException(nameof(endpointProvider));
             _sessionFactory = sessionFactory ?? throw new ArgumentNullException(nameof(sessionFactory));
             _defaultEndpoints = defaultEndpoints ?? throw new ArgumentNullException(nameof(defaultEndpoints));
             _endpointMonitor = endpointMonitor ?? throw new ArgumentNullException(nameof(endpointMonitor));
+            _powerMonitor = powerMonitor ?? throw new ArgumentNullException(nameof(powerMonitor));
             _time = time ?? throw new ArgumentNullException(nameof(time));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _routing = new(defaultEndpoints, recoveryStore);
+            _sleep = new(powerMonitor);
             _endpointMonitor.Changed += OnEndpointsChanged;
+            _powerMonitor.Changed += OnPowerChanged;
         }
 
         /// <summary>
@@ -121,7 +157,7 @@ namespace SmartQuietCinema.Core.Routing
         public AudioProcessingStatus Status => Volatile.Read(ref _status);
 
         /// <summary>Gets how long the application still waits for the lost output, or zero when it does not wait.</summary>
-        public TimeSpan ReconnectionTimeRemaining => Volatile.Read(ref _reconnection)?.Remaining ?? TimeSpan.Zero;
+        public TimeSpan ReconnectionTimeRemaining => (Volatile.Read(ref _outputWatch) as OutputReconnection)?.Remaining ?? TimeSpan.Zero;
 
         /// <summary>Gets whether a stop or the shutdown was requested, so a lost output is not worth reporting anymore.</summary>
         private bool IsEnding => _shutdown.IsCancellationRequested || Volatile.Read(ref _stopRequests) > 0;
@@ -146,7 +182,8 @@ namespace SmartQuietCinema.Core.Routing
         }
 
         /// <summary>
-        /// Starts processing into the selected output. Has no effect while processing is already active or after shutdown began.
+        /// Starts processing into the selected output. Has no effect while processing is already active or after shutdown began. While a confirmation after a
+        /// sleep is awaited, the request replaces the answer.
         /// </summary>
         /// <param name="outputId">The opaque ID of the selected output, or null when nothing is selected.</param>
         /// <returns>A task that completes when the route runs and receives the default outputs, or when the failure was published in <see cref="Status"/>. Start failures are not thrown.</returns>
@@ -155,8 +192,15 @@ namespace SmartQuietCinema.Core.Routing
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (_output is not null || _shutdown.IsCancellationRequested || Volatile.Read(ref _isExitRequested)) return;
-                await Task.Run(() => ActivateAsync(outputId)).ConfigureAwait(false);
+                if (_shutdown.IsCancellationRequested || Volatile.Read(ref _isExitRequested)) return;
+                await Task.Run(async () =>
+                {
+                    await ApplySleepAsync().ConfigureAwait(false);
+                    if (_output is not null && Status.State != AudioProcessingState.AwaitingConfirmation) return;
+                    _output = null;
+                    AttemptResult result = await ActivateAsync(outputId).ConfigureAwait(false);
+                    if (result.Failure is not null) Publish(new(AudioProcessingState.Off, result.Failure, result.Error));
+                }).ConfigureAwait(false);
             }
             finally
             {
@@ -178,13 +222,60 @@ namespace SmartQuietCinema.Core.Routing
         public async Task ResumeAsync(string? outputId)
         {
             if (Volatile.Read(ref _isExitRequested)) return;
-            Volatile.Read(ref _reconnection)?.Cancel();
+            Volatile.Read(ref _outputWatch)?.Cancel();
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (_output is null || IsEnding) return;
-                if (_session is not null && AudioEndpointSnapshot.IsSameEndpoint(_output.Id, outputId)) return;
-                await Task.Run(() => ContinueOnSelectedOutputAsync(outputId)).ConfigureAwait(false);
+                await Task.Run(async () =>
+                {
+                    await ApplySleepAsync().ConfigureAwait(false);
+                    if (_output is null || IsEnding) return;
+                    if (_session is not null && AudioEndpointSnapshot.IsSameEndpoint(_output.Id, outputId)) return;
+                    await ContinueOnSelectedOutputAsync(outputId).ConfigureAwait(false);
+                }).ConfigureAwait(false);
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>
+        /// Continues processing after a sleep because the user confirmed it. Everything is checked again and the route is new. Has no effect when the question is
+        /// not current anymore, for example because the computer has slept again.
+        /// </summary>
+        /// <param name="sleepCycle">The <see cref="AudioProcessingStatus.SleepCycle"/> of the question that the user answered.</param>
+        /// <returns>
+        /// A task that completes when the route runs, or when the failure was published in <see cref="Status"/>. After a failure the default outputs are
+        /// given back again and the question stays open.
+        /// </returns>
+        public async Task ConfirmResumeAsync(int sleepCycle)
+        {
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (IsEnding || Volatile.Read(ref _isExitRequested)) return;
+                await Task.Run(async () =>
+                {
+                    await ApplySleepAsync().ConfigureAwait(false);
+                    if (IsQuestionOpen(sleepCycle)) await ContinueAfterSleepAsync(sleepCycle).ConfigureAwait(false);
+                }).ConfigureAwait(false);
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>Keeps processing off after a sleep because the user refused to continue. Has no effect when the question is not current anymore.</summary>
+        /// <param name="sleepCycle">The <see cref="AudioProcessingStatus.SleepCycle"/> of the question that the user answered.</param>
+        /// <returns>A task that completes when processing is off. Default outputs that still wait for a missing device are restored later as usual.</returns>
+        public async Task DeclineResumeAsync(int sleepCycle)
+        {
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (!_shutdown.IsCancellationRequested && IsQuestionOpen(sleepCycle)) await Task.Run(DeactivateAsync).ConfigureAwait(false);
             }
             finally
             {
@@ -227,7 +318,7 @@ namespace SmartQuietCinema.Core.Routing
         public async Task StopAsync()
         {
             Interlocked.Increment(ref _stopRequests);
-            Volatile.Read(ref _reconnection)?.Cancel();
+            Volatile.Read(ref _outputWatch)?.Cancel();
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
@@ -329,9 +420,10 @@ namespace SmartQuietCinema.Core.Routing
             {
                 Volatile.Write(ref _isExitRequested, false);
                 if (_output is null || _shutdown.IsCancellationRequested) return;
-                if (_routing.IsOwned)
+                if (_routing.IsOwned || Status.SleepCycle != 0)
                 {
-                    TrackRestoration(null);
+                    // Owned outputs are restored when processing ends. After a sleep they can already have been given back, and a missing rest is still awaited.
+                    if (_routing.IsOwned) TrackRestoration(null);
                     Publish(Status);
                     OnEndpointsChanged(); // Checks what the request to close has postponed.
                 }
@@ -352,8 +444,9 @@ namespace SmartQuietCinema.Core.Routing
         public async ValueTask DisposeAsync()
         {
             _endpointMonitor.Changed -= OnEndpointsChanged;
+            _powerMonitor.Changed -= OnPowerChanged;
             await _shutdown.CancelAsync().ConfigureAwait(false);
-            Volatile.Read(ref _reconnection)?.Cancel();
+            Volatile.Read(ref _outputWatch)?.Cancel();
             Volatile.Read(ref _restorationWatch)?.Cancel();
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
@@ -368,22 +461,31 @@ namespace SmartQuietCinema.Core.Routing
 
         /// <summary>
         /// Restores what an interrupted activation or an incomplete restoration left behind, and publishes the result. The caller holds the
-        /// lifecycle semaphore and has checked that processing is off.
+        /// lifecycle semaphore and has checked that no route uses the default outputs.
         /// </summary>
         /// <returns>A task that completes when the outcome was published.</returns>
         private async Task RecoverRoutingAsync()
         {
             PendingRestoration? before = _restoration;
-            DefaultRenderRouting.RestoreResult result = await _routing.RecoverAsync().ConfigureAwait(false);
-            if (before is not null && result.Problem?.Failure == AudioProcessingFailure.RecoveryStateInvalid)
-            {
-                // The state was readable before, so another program probably uses the file at this moment. Giving up would leave the computer silent.
-                result = new(before with { IsFailed = true, Error = result.Problem });
-            }
-
+            DefaultRenderRouting.RestoreResult result = before is null ? await _routing.RecoverAsync().ConfigureAwait(false) : await GiveRoutingBackAsync().ConfigureAwait(false);
             TrackRestoration(result.Pending);
-            if (result.Problem is AudioRoutingException problem) Publish(new(AudioProcessingState.Off, problem.Failure, problem));
+            if (result.Problem is AudioRoutingException problem) Publish(Status with { Failure = problem.Failure, Error = problem });
             else if (before is not null || result.Pending is not null) Publish(Status);
+        }
+
+        /// <summary>
+        /// Gives the default outputs back, whether they are still owned or an earlier attempt has left some of them behind. Does nothing when nothing is left to
+        /// do, so outputs that the user or Windows has selected meanwhile are not touched. The caller holds the lifecycle semaphore.
+        /// </summary>
+        /// <returns>What is left to do.</returns>
+        private async Task<DefaultRenderRouting.RestoreResult> GiveRoutingBackAsync()
+        {
+            if (_routing.IsOwned) return await _routing.RestoreAsync().ConfigureAwait(false);
+            if (_restoration is not PendingRestoration before) return default;
+            DefaultRenderRouting.RestoreResult result = await _routing.RecoverAsync().ConfigureAwait(false);
+            if (result.Problem?.Failure != AudioProcessingFailure.RecoveryStateInvalid) return result;
+            // The state was readable before, so another program probably uses the file at this moment. Giving up would leave the computer silent.
+            return new(before with { IsFailed = true, Error = result.Problem });
         }
 
         /// <summary>
@@ -397,7 +499,7 @@ namespace SmartQuietCinema.Core.Routing
         /// </remarks>
         private async Task ReleaseRoutingAsync()
         {
-            if (_output is null)
+            if (_output is null || !_routing.IsOwned)
             {
                 await RecoverRoutingAsync().ConfigureAwait(false);
                 return;
@@ -483,48 +585,81 @@ namespace SmartQuietCinema.Core.Routing
         }
 
         /// <summary>
-        /// Discovers the endpoints, starts a new session, moves the default outputs to it, and publishes the result. A failure at any step
-        /// undoes the previous ones. The caller holds the lifecycle semaphore.
+        /// Discovers the endpoints, starts a new session, and moves the default outputs to it. A failure at any step undoes the previous ones. The caller
+        /// holds the lifecycle semaphore and does not own the default outputs.
         /// </summary>
         /// <param name="outputId">The selected output ID, or null.</param>
-        /// <returns>A task that completes when the outcome was published.</returns>
-        private async Task ActivateAsync(string? outputId)
+        /// <returns>
+        /// The result. The caller publishes a failure. Success is already published, and so is an end that is no failure: the application shuts down, or the
+        /// computer goes to sleep. In the last case the request is kept, and the user is asked after the sleep.
+        /// </returns>
+        private async Task<AttemptResult> ActivateAsync(string? outputId)
         {
             Publish(new(AudioProcessingState.Starting));
             AudioRouteSession? session = null;
-            AudioOutputDevice? output;
+            AudioOutputDevice? output = null;
             string virtualEndpointId;
+            bool isPresent = false;
             try
             {
                 AudioEndpointSnapshot endpoints = _endpointProvider.GetActiveEndpoints();
+                isPresent = endpoints.FindOutput(outputId) is not null;
                 output = endpoints.FindRouteTarget(outputId);
+                if (_output is not null && output is not null) _output = output;
                 AudioProcessingFailure? problem = endpoints.VirtualEndpointProblem ?? (output is null ? AudioProcessingFailure.InvalidOutput : null);
-                if (problem is not null)
-                {
-                    Publish(new(AudioProcessingState.Off, problem, endpoints.VirtualEndpointError));
-                    return;
-                }
+                if (problem is not null) return new(isPresent, problem, endpoints.VirtualEndpointError);
 
                 virtualEndpointId = endpoints.VirtualEndpointIds[0];
+                ThrowIfSleepPending();
                 _routing.Acquire();
                 session = _sessionFactory.Create(virtualEndpointId, output!.Id);
-                await session.StartAsync(_shutdown.Token).ConfigureAwait(false);
+                await session.StartAsync(_shutdown.Token, _sleep.CreateGuard(_enteredSleepCycle)).ConfigureAwait(false);
                 await _routing.SwitchAsync(virtualEndpointId, _shutdown.Token).ConfigureAwait(false);
+                ThrowIfSleepPending();
             }
             catch (Exception exception)
             {
+                // Asked again, because the streams can also have failed because of the sleep.
+                bool isSleep = output is not null && !_shutdown.IsCancellationRequested && IsSleepPending();
                 // Without the ownership nothing was changed, and an earlier restoration can still be pending.
                 if (_routing.IsOwned) TrackRestoration((await _routing.RestoreAsync().ConfigureAwait(false)).Pending);
                 if (session is not null) await ReleaseAsync(session).ConfigureAwait(false);
-                bool canceled = exception is OperationCanceledException && _shutdown.IsCancellationRequested;
-                Publish(canceled ? new(AudioProcessingState.Off) : new(AudioProcessingState.Off, Classify(exception), exception));
-                return;
+                if (isSleep)
+                {
+                    _output = output;
+                    await SuspendForSleepAsync().ConfigureAwait(false);
+                    return new(isPresent);
+                }
+
+                if (exception is not OperationCanceledException || !_shutdown.IsCancellationRequested) return new(isPresent, Classify(exception), exception);
+                Publish(new(AudioProcessingState.Off));
+                return new(isPresent);
             }
 
             // The new activation has recorded the original outputs of an unfinished restoration and returns them when it ends.
             TrackRestoration(null);
             _virtualEndpointId = virtualEndpointId;
             Run(session, output);
+            return new(isPresent);
+        }
+
+        /// <summary>Checks whether the computer is about to sleep, or has slept since the last <see cref="ApplySleepAsync"/>.</summary>
+        /// <returns>Whether a decision to open a route is obsolete.</returns>
+        private bool IsSleepPending()
+        {
+            _sleep.DetectSleep();
+            (int cycle, bool isAsleep) = _sleep.Current;
+            return isAsleep || cycle != _enteredSleepCycle;
+        }
+
+        /// <summary>
+        /// Ends an attempt to open a route when a sleep has made it obsolete. The attempt began after <see cref="ApplySleepAsync"/>, so everything since then
+        /// counts.
+        /// </summary>
+        /// <exception cref="AudioRouteInterruptedException">Thrown when the route must not be opened.</exception>
+        private void ThrowIfSleepPending()
+        {
+            if (IsSleepPending()) throw new AudioRouteInterruptedException();
         }
 
         /// <summary>Makes a started session the current one, publishes it, and observes it. The caller holds the lifecycle semaphore.</summary>
@@ -533,7 +668,7 @@ namespace SmartQuietCinema.Core.Routing
         private void Run(AudioRouteSession session, AudioOutputDevice output)
         {
             (_session, _output) = (session, output);
-            Volatile.Write(ref _reconnection, null);
+            Volatile.Write(ref _outputWatch, null);
             Publish(new(AudioProcessingState.Running));
             _ = HandleFailureAsync(session);
         }
@@ -550,17 +685,17 @@ namespace SmartQuietCinema.Core.Routing
 
         /// <summary>
         /// Opens a new route for processing that is already active but has no output. The default outputs already name the virtual endpoint, or
-        /// were changed by the user, and stay unchanged unless requested. The caller holds the lifecycle semaphore.
+        /// were changed by the user, and stay unchanged unless requested. The caller holds the lifecycle semaphore and still owns the default outputs.
         /// </summary>
         /// <param name="outputId">The output to use, or null.</param>
         /// <param name="takesDefaultOutputs">Whether default outputs that no longer name the virtual endpoint are assigned to it again.</param>
         /// <param name="cancellationToken">Ends the attempt between its steps and before the route is published.</param>
-        /// <returns>The result. After a failure no session exists and the caller decides what to publish.</returns>
+        /// <returns>The result. After a failure, which includes the beginning of a sleep, no session exists and the caller decides what to publish.</returns>
         /// <remarks>
         /// The attempt checks everything an activation checks, because the device, its format and the use of the virtual device can have changed.
         /// Only another virtual device that has become preferred meanwhile is ignored, because the default outputs do not name it.
         /// </remarks>
-        private async Task<ReopenResult> ReopenAsync(string? outputId, bool takesDefaultOutputs, CancellationToken cancellationToken)
+        private async Task<AttemptResult> ReopenAsync(string? outputId, bool takesDefaultOutputs, CancellationToken cancellationToken)
         {
             AudioRouteSession? session = null;
             bool isPresent = false;
@@ -575,10 +710,12 @@ namespace SmartQuietCinema.Core.Routing
                 bool isOtherDevicePreferred = endpoints.VirtualEndpointIds.Count > 0 && !endpoints.VirtualEndpointIds.Contains(_virtualEndpointId, StringComparer.OrdinalIgnoreCase);
                 if (!isOtherDevicePreferred && endpoints.VirtualEndpointProblem is AudioProcessingFailure problem) return new(isPresent, problem, endpoints.VirtualEndpointError);
 
+                ThrowIfSleepPending();
                 session = _sessionFactory.Create(_virtualEndpointId!, output.Id);
-                await session.StartAsync(cancellationToken).ConfigureAwait(false);
+                await session.StartAsync(cancellationToken, _sleep.CreateGuard(_enteredSleepCycle)).ConfigureAwait(false);
                 if (takesDefaultOutputs) await _routing.SwitchAsync(_virtualEndpointId!, cancellationToken).ConfigureAwait(false);
                 cancellationToken.ThrowIfCancellationRequested();
+                ThrowIfSleepPending();
                 Run(session, output);
                 return new(isPresent);
             }
@@ -594,7 +731,8 @@ namespace SmartQuietCinema.Core.Routing
         /// <returns>A task that completes when the outcome was published.</returns>
         private async Task ContinueOnSelectedOutputAsync(string? outputId)
         {
-            Volatile.Write(ref _reconnection, null);
+            int sleepCycle = Status.SleepCycle;
+            Volatile.Write(ref _outputWatch, null);
             _lastReconnection = null;
             Publish(new(AudioProcessingState.Starting));
             if (_session is AudioRouteSession reconnected)
@@ -603,9 +741,241 @@ namespace SmartQuietCinema.Core.Routing
                 await ReleaseAsync(reconnected).ConfigureAwait(false);
             }
 
-            ReopenResult result = await ReopenAsync(outputId, takesDefaultOutputs: true, _shutdown.Token).ConfigureAwait(false);
+            // After a sleep the default outputs can already have been given back. Taking them again is a complete activation.
+            AttemptResult result = _routing.IsOwned ? await ReopenAsync(outputId, takesDefaultOutputs: true, _shutdown.Token).ConfigureAwait(false) : await ActivateAsync(outputId).ConfigureAwait(false);
             // A stop or shutdown that was requested meanwhile publishes the final state itself.
-            if (result.Failure is not null && !IsEnding) Publish(new(AudioProcessingState.Suspended, result.Failure, result.Error, _output));
+            if (result.Failure is null || IsEnding) return;
+            if (IsSleepPending()) await SuspendForSleepAsync().ConfigureAwait(false);
+            else Publish(new(AudioProcessingState.Suspended, result.Failure, result.Error, _output, SleepCycle: sleepCycle));
+        }
+
+        /// <summary>
+        /// Opens a new route after the user confirmed it. Errors that can be temporary after a sleep are tried again a few times. The caller holds the
+        /// lifecycle semaphore and has checked that the question is open.
+        /// </summary>
+        /// <param name="sleepCycle">The cycle of the question. It stays the same after a failure, because the user can answer it again.</param>
+        /// <returns>A task that completes when the outcome was published.</returns>
+        private async Task ContinueAfterSleepAsync(int sleepCycle)
+        {
+            AudioOutputDevice output = _output!;
+            AttemptResult result = await ActivateAsync(output.Id).ConfigureAwait(false);
+            for (int attempts = 1; attempts < MaximumResumeAttempts && !IsEnding && result.Failure is AudioProcessingFailure.OutputFailed or AudioProcessingFailure.StartFailed; attempts++)
+            {
+                await Task.Delay(EndpointWatch.RetryInterval, _time).ConfigureAwait(false);
+                result = await ActivateAsync(output.Id).ConfigureAwait(false);
+            }
+
+            if (result.Failure is not null) Publish(new(AudioProcessingState.AwaitingConfirmation, result.Failure, result.Error, _output, SleepCycle: sleepCycle));
+        }
+
+        /// <summary>Checks whether a question after a sleep still waits for its answer. The caller holds the lifecycle semaphore.</summary>
+        /// <param name="sleepCycle">The cycle of the question.</param>
+        /// <returns>Whether an answer has an effect.</returns>
+        private bool IsQuestionOpen(int sleepCycle) => Status is { State: AudioProcessingState.AwaitingConfirmation } status && status.SleepCycle == sleepCycle;
+
+        /// <summary>
+        /// Reacts to a power notification. Runs on a system thread that delays the sleep, so it only counts the cycle, which also silences the route, and
+        /// schedules the rest. It does not rely on the rest being done before the computer sleeps.
+        /// </summary>
+        /// <param name="change">The reported change.</param>
+        private void OnPowerChanged(SystemPowerEvent change)
+        {
+            if (change == SystemPowerEvent.Suspending) _sleep.OnSuspending();
+            else _sleep.OnResumed();
+            // Also after a repeated notification, which then finds nothing left to do.
+            _ = Task.Run(HandlePowerChangeAsync);
+        }
+
+        /// <summary>Applies a reported sleep or resume.</summary>
+        /// <returns>A task that completes when the change was handled.</returns>
+        private async Task HandlePowerChangeAsync()
+        {
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                await ApplySleepAsync().ConfigureAwait(false);
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>
+        /// Brings processing in line with the current sleep cycle, also when no notification has announced it. Handles the beginning and the end of every cycle
+        /// once and does nothing otherwise. The caller holds the lifecycle semaphore and must check its own conditions again afterwards.
+        /// </summary>
+        /// <returns>A task that completes when the route of the time before the sleep is released.</returns>
+        private async Task ApplySleepAsync()
+        {
+            while (!_shutdown.IsCancellationRequested)
+            {
+                _sleep.DetectSleep();
+                (int cycle, bool isAsleep) = _sleep.Current;
+                if (cycle != _enteredSleepCycle)
+                {
+                    _enteredSleepCycle = cycle;
+                    if (isAsleep) _ = Task.Run(() => AssumeResumedAsync(cycle));
+                    await EnterSleepAsync(cycle).ConfigureAwait(false);
+                    // The computer can have slept during the release, so the state is read again.
+                }
+                else if (!isAsleep && cycle != _leftSleepCycle)
+                {
+                    _leftSleepCycle = cycle;
+                    LeaveSleep(cycle);
+                }
+                else return;
+            }
+        }
+
+        /// <summary>
+        /// Ends the route or the wait of the time before the sleep and keeps the default outputs as they are, so no other device plays in the meantime. Processing
+        /// that is off stays off. Processing that already waits for a decision about a missing output keeps waiting. The caller holds the lifecycle semaphore.
+        /// </summary>
+        /// <param name="cycle">The cycle that begins.</param>
+        /// <returns>A task that completes when the devices are released.</returns>
+        private async Task EnterSleepAsync(int cycle)
+        {
+            if (_output is null || Status.State == AudioProcessingState.Suspended || Status is { State: AudioProcessingState.SleepSuspended } status && status.SleepCycle == cycle) return;
+            AudioRouteSession? session = _session;
+            _session = null;
+            PublishSleepSuspended();
+            if (session is not null) await ReleaseAsync(session).ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Keeps the request for processing after a sleep has ended an attempt to open a route, and continues with that sleep. The caller holds the lifecycle
+        /// semaphore, has set the output, and has released the attempt.
+        /// </summary>
+        /// <returns>A task that completes when the sleep was handled as far as possible now.</returns>
+        private Task SuspendForSleepAsync()
+        {
+            PublishSleepSuspended();
+            // The attempt can have been the first to notice the sleep, so nobody else would continue afterwards.
+            return ApplySleepAsync();
+        }
+
+        /// <summary>
+        /// Announces that processing is suspended by the current sleep and ends every wait for the output. The caller holds the lifecycle semaphore and has set
+        /// the output.
+        /// </summary>
+        private void PublishSleepSuspended()
+        {
+            Volatile.Read(ref _outputWatch)?.Cancel();
+            Volatile.Write(ref _outputWatch, null);
+            _lastReconnection = null;
+            Publish(new(AudioProcessingState.SleepSuspended, Output: _output, SleepCycle: _sleep.Current.Cycle));
+        }
+
+        /// <summary>Ends a sleep whose resume is never reported. A single timer, so nothing is polled.</summary>
+        /// <param name="cycle">The announced cycle.</param>
+        /// <returns>A task that completes when the cycle has ended.</returns>
+        private async Task AssumeResumedAsync(int cycle)
+        {
+            try { await Task.Delay(MissingResumeDelay, _time, _shutdown.Token).ConfigureAwait(false); }
+            catch (OperationCanceledException) { return; }
+            if (_sleep.AssumeResumed(cycle)) await HandlePowerChangeAsync().ConfigureAwait(false);
+        }
+
+        /// <summary>
+        /// Continues after a sleep: checks missing devices again and begins to look for the output of interrupted processing. The caller holds the lifecycle
+        /// semaphore.
+        /// </summary>
+        /// <param name="cycle">The cycle that ended.</param>
+        private void LeaveSleep(int cycle)
+        {
+            TimeSpan slept = _sleep.LastSleep;
+            _log.Write(slept == TimeSpan.Zero ? $"Sleep {cycle} was announced, but the computer did not sleep." : $"The computer resumed from sleep {cycle} after {slept.TotalSeconds:F0} s.");
+            // Device changes during the sleep may not have been reported.
+            Volatile.Read(ref _restorationWatch)?.Signal();
+            Volatile.Read(ref _outputWatch)?.Signal();
+            if (Status.State != AudioProcessingState.SleepSuspended) return;
+            var watch = new OutputReconnection(_output!, _time.GetTimestamp(), _time);
+            Volatile.Write(ref _outputWatch, watch);
+            _ = Task.Run(() => AwaitOutputAfterSleepAsync(watch));
+        }
+
+        /// <summary>
+        /// Looks for the output after a sleep, then gives the default outputs back and asks the user whether processing should continue. It never opens a route.
+        /// </summary>
+        /// <param name="watch">The new waiting period. After it a watch without a limit takes its place.</param>
+        /// <returns>A task that completes when the question is open or somebody else is responsible for the output.</returns>
+        /// <remarks>
+        /// The default outputs return only together with the output: an original output that is another device would otherwise play the sound that the user
+        /// expects on the missing one. After the waiting period the user can select another output, and the return of the missing one still leads to the
+        /// question. While the application is asked to close, that request gives the default outputs back instead.
+        /// </remarks>
+        private async Task AwaitOutputAfterSleepAsync(EndpointWatch watch)
+        {
+            int checks = 0, checkedCycle = 0;
+            try
+            {
+                while (true)
+                {
+                    await watch.PauseAsync().ConfigureAwait(false);
+                    await _lifecycle.WaitAsync(watch.Token).ConfigureAwait(false);
+                    bool isAvailable;
+                    try
+                    {
+                        await ApplySleepAsync().ConfigureAwait(false);
+                        if (!ReferenceEquals(_outputWatch, watch) || IsEnding) return;
+                        // A list from before a further sleep says nothing about the time after it.
+                        if (checkedCycle != _leftSleepCycle) (checks, checkedCycle) = (0, _leftSleepCycle);
+                        isAvailable = !Volatile.Read(ref _isExitRequested) && !_sleep.Current.IsAsleep && IsOutputAvailable();
+                        checks = isAvailable ? checks + 1 : 0;
+                        if (checks >= RequiredOutputChecks)
+                        {
+                            await AskAsync().ConfigureAwait(false);
+                            return;
+                        }
+
+                        if (watch is OutputReconnection { Remaining.Ticks: 0 })
+                        {
+                            Volatile.Write(ref _outputWatch, watch = new(_time));
+                            watch.Signal(); // A change that was reported to the previous watch during this check must not be lost.
+                        }
+
+                        AudioProcessingState waiting = watch is OutputReconnection ? AudioProcessingState.WaitingAfterSleep : AudioProcessingState.Suspended;
+                        if (!isAvailable && Status.State != waiting) Publish(new(waiting, Output: _output, SleepCycle: _enteredSleepCycle));
+                    }
+                    finally
+                    {
+                        _lifecycle.Release();
+                    }
+
+                    if (!isAvailable) await watch.WaitForChangeAsync().ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) { } // Whoever canceled the wait publishes the next state.
+        }
+
+        /// <summary>
+        /// Checks whether the output of interrupted processing is active, physical, and answers audio queries. A failing query counts as unavailable, because
+        /// the audio services can need some time after a sleep.
+        /// </summary>
+        /// <returns>Whether the output can be offered to the user.</returns>
+        private bool IsOutputAvailable()
+        {
+            try { return _endpointProvider.GetActiveEndpoints().FindRouteTarget(_output!.Id) is not null; }
+            catch (Exception exception)
+            {
+                _log.Write("The output devices could not be read after the computer resumed.", exception);
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Gives the default outputs back and waits for the decision of the user. Outputs that cannot be given back now are watched as after a normal stop. The
+        /// caller holds the lifecycle semaphore.
+        /// </summary>
+        /// <returns>A task that completes when the question was published.</returns>
+        private async Task AskAsync()
+        {
+            DefaultRenderRouting.RestoreResult result = await GiveRoutingBackAsync().ConfigureAwait(false);
+            Volatile.Write(ref _outputWatch, null);
+            _virtualEndpointId = null;
+            TrackRestoration(result.Pending);
+            Publish(new(AudioProcessingState.AwaitingConfirmation, result.Problem?.Failure, result.Problem, _output, SleepCycle: _enteredSleepCycle));
         }
 
         /// <summary>
@@ -620,7 +990,7 @@ namespace SmartQuietCinema.Core.Routing
             long startedAt = _lastReconnection is { } last && _time.GetElapsedTime(last.ReconnectedAt, now) < StableRunTime ? last.PeriodStartedAt : now;
             var reconnection = new OutputReconnection(_output!, startedAt, _time);
             (_session, _lastReconnection) = (null, null);
-            Volatile.Write(ref _reconnection, reconnection);
+            Volatile.Write(ref _outputWatch, reconnection);
             _log.Write("The output device was lost.", session.Fault);
             // Published first, because releasing a device that is gone can take a moment.
             Publish(new(AudioProcessingState.Reconnecting, Output: _output));
@@ -647,10 +1017,11 @@ namespace SmartQuietCinema.Core.Routing
                 {
                     await reconnection.PauseAsync().ConfigureAwait(false);
                     await _lifecycle.WaitAsync(reconnection.Token).ConfigureAwait(false);
-                    ReopenResult result;
+                    AttemptResult result;
                     try
                     {
-                        if (!ReferenceEquals(_reconnection, reconnection) || IsEnding) return;
+                        await ApplySleepAsync().ConfigureAwait(false);
+                        if (!ReferenceEquals(_outputWatch, reconnection) || IsEnding) return;
                         bool isLastAttempt = reconnection.Remaining == TimeSpan.Zero;
                         result = Volatile.Read(ref _isExitRequested)
                             ? new(IsOutputPresent: false, AudioProcessingFailure.InvalidOutput)
@@ -662,9 +1033,11 @@ namespace SmartQuietCinema.Core.Routing
                         }
 
                         reconnection.Token.ThrowIfCancellationRequested();
+                        await ApplySleepAsync().ConfigureAwait(false);
+                        if (!ReferenceEquals(_outputWatch, reconnection)) return;
                         if (isLastAttempt)
                         {
-                            Volatile.Write(ref _reconnection, null);
+                            Volatile.Write(ref _outputWatch, null);
                             // An output that is missing or not usable yet has no error of its own: it did not return in time.
                             bool isTimeout = result.Failure == AudioProcessingFailure.InvalidOutput;
                             Publish(new(AudioProcessingState.Suspended, isTimeout ? null : result.Failure, result.Error, reconnection.Output));
@@ -685,7 +1058,7 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>Passes an endpoint change on. Runs on a system notification thread, so it only signals and schedules.</summary>
         private void OnEndpointsChanged()
         {
-            Volatile.Read(ref _reconnection)?.Signal();
+            Volatile.Read(ref _outputWatch)?.Signal();
             Volatile.Read(ref _restorationWatch)?.Signal();
             if (Status.State is AudioProcessingState.Starting or AudioProcessingState.Running && Interlocked.Exchange(ref _isOutputCheckScheduled, 1) == 0) _ = Task.Run(SuspendIfOutputIsGoneAsync);
         }
@@ -702,6 +1075,7 @@ namespace SmartQuietCinema.Core.Routing
             {
                 // Reset before the query, so a later change causes another check.
                 Volatile.Write(ref _isOutputCheckScheduled, 0);
+                await ApplySleepAsync().ConfigureAwait(false);
                 if (_session is AudioRouteSession session && !IsEnding && IsOutputGone()) await SuspendAsync(session).ConfigureAwait(false);
             }
             finally
@@ -736,9 +1110,10 @@ namespace SmartQuietCinema.Core.Routing
         /// <returns>A task that completes when the devices are released.</returns>
         private async Task DeactivateAsync()
         {
-            Volatile.Read(ref _reconnection)?.Cancel();
-            Publish(new(AudioProcessingState.Stopping));
-            await EndProcessingAsync(await _routing.RestoreAsync().ConfigureAwait(false)).ConfigureAwait(false);
+            Volatile.Read(ref _outputWatch)?.Cancel();
+            // After a sleep there can be nothing to stop: the route is gone and the outputs were given back.
+            if (_session is not null || _routing.IsOwned) Publish(new(AudioProcessingState.Stopping));
+            await EndProcessingAsync(await GiveRoutingBackAsync().ConfigureAwait(false)).ConfigureAwait(false);
         }
 
         /// <summary>
@@ -750,8 +1125,8 @@ namespace SmartQuietCinema.Core.Routing
         private async Task EndProcessingAsync(DefaultRenderRouting.RestoreResult routing)
         {
             AudioRouteSession? session = _session;
-            Volatile.Read(ref _reconnection)?.Cancel();
-            Volatile.Write(ref _reconnection, null);
+            Volatile.Read(ref _outputWatch)?.Cancel();
+            Volatile.Write(ref _outputWatch, null);
             Exception? stopError = null;
             try { if (session is not null) await session.DisposeAsync().ConfigureAwait(false); }
             catch (Exception exception) { stopError = exception; }
@@ -759,7 +1134,8 @@ namespace SmartQuietCinema.Core.Routing
             (_session, _output, _virtualEndpointId, _lastReconnection) = (null, null, null, null);
             TrackRestoration(routing.Pending);
             // A stream failure explains more than the stop errors it usually causes, also when the user stopped at the same moment.
-            if (session?.Fault is Exception fault) Publish(new(AudioProcessingState.Off, AudioProcessingFailure.RouteFailed, fault));
+            // A route that a sleep has ended at that moment did not fail.
+            if (session?.Fault is Exception fault and not AudioRouteInterruptedException) Publish(new(AudioProcessingState.Off, AudioProcessingFailure.RouteFailed, fault));
             else if (stopError is not null) Publish(new(AudioProcessingState.Off, AudioProcessingFailure.StopFailed, stopError));
             else Publish(new(AudioProcessingState.Off, routing.Problem?.Failure, routing.Problem));
         }
@@ -782,6 +1158,8 @@ namespace SmartQuietCinema.Core.Routing
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
+                // A stream often fails because of a sleep, before anything else has reported it. That is no lost output.
+                await ApplySleepAsync().ConfigureAwait(false);
                 // After a normal stop the session was already released, and a newer session may be the current one. A stop or shutdown that is
                 // waiting for the semaphore releases the failed session itself, without announcing a lost output first.
                 if (!ReferenceEquals(_session, session) || IsEnding) return;
@@ -810,18 +1188,19 @@ namespace SmartQuietCinema.Core.Routing
         {
             AudioProcessingStatus? last = _loggedStatus;
             _loggedStatus = status;
-            if (last is not null && (last.State, last.Failure, last.Error, last.Restoration?.IsFailed) == (status.State, status.Failure, status.Error, status.Restoration?.IsFailed)) return;
+            if (last is not null && (last.State, last.Failure, last.Error, last.Restoration?.IsFailed, last.SleepCycle) == (status.State, status.Failure, status.Error, status.Restoration?.IsFailed, status.SleepCycle)) return;
 
             string failure = status.Failure is null ? string.Empty : $", {status.Failure}";
-            string output = status.Output is null ? string.Empty : $", lost output: {status.Output.Name}";
+            string output = status.Output is null ? string.Empty : $", {(status.IsOutputLost ? "lost output" : "output")}: {status.Output.Name}";
+            string sleep = status.SleepCycle == 0 ? string.Empty : $", sleep {status.SleepCycle}";
             string restoration = status.Restoration is null ? string.Empty : $", default outputs waiting for: {string.Join(", ", status.Restoration.OutputNames)}{(status.Restoration.IsFailed ? " (rejected)" : string.Empty)}";
-            _log.Write($"Processing {status.State}{failure}{output}{restoration}", status.Error ?? status.Restoration?.Error);
+            _log.Write($"Processing {status.State}{failure}{output}{sleep}{restoration}", status.Error ?? status.Restoration?.Error);
         }
 
-        /// <summary>The outcome of an attempt to open a route for active processing.</summary>
+        /// <summary>The outcome of an attempt to open a route.</summary>
         /// <param name="IsOutputPresent">Whether the requested output was an active endpoint, so another attempt can succeed without a device change.</param>
-        /// <param name="Failure">Why no route runs, or null after a success.</param>
+        /// <param name="Failure">Why no route runs, or null after a success and after an end that is no failure.</param>
         /// <param name="Error">The exception behind the failure, when one exists.</param>
-        private readonly record struct ReopenResult(bool IsOutputPresent, AudioProcessingFailure? Failure = null, Exception? Error = null);
+        private readonly record struct AttemptResult(bool IsOutputPresent, AudioProcessingFailure? Failure = null, Exception? Error = null);
     }
 }

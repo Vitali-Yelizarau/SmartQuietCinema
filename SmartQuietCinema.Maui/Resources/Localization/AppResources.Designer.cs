@@ -367,6 +367,15 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Audio processing is suspended because the computer was in sleep mode. As soon as this device is available again, the application will ask whether to resume processing. Time remaining: {0} s. You can also select another output device and continue on it..
+        /// </summary>
+        public static string OutputLossAfterSleep {
+            get {
+                return ResourceManager.GetString("OutputLossAfterSleep", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Cancel.
         /// </summary>
         public static string OutputLossCancel {
@@ -399,6 +408,15 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string OutputLossOtherDevice {
             get {
                 return ResourceManager.GetString("OutputLossOtherDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is suspended. Press “{0}” to resume it on this device. If the previous device returns first, the application will ask whether to resume processing on it. Time remaining: {1} s..
+        /// </summary>
+        public static string OutputLossOtherDeviceAfterSleep {
+            get {
+                return ResourceManager.GetString("OutputLossOtherDeviceAfterSleep", resourceCulture);
             }
         }
         
@@ -696,6 +714,78 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string RestorePendingTitle {
             get {
                 return ResourceManager.GetString("RestorePendingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Resume audio processing.
+        /// </summary>
+        public static string ResumeConfirm {
+            get {
+                return ResourceManager.GetString("ResumeConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Keep processing disabled.
+        /// </summary>
+        public static string ResumeDecline {
+            get {
+                return ResourceManager.GetString("ResumeDecline", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The playback device “{0}” is available..
+        /// </summary>
+        public static string ResumeDeviceAvailable {
+            get {
+                return ResourceManager.GetString("ResumeDeviceAvailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The playback device “{0}” is currently unavailable. Connect it to resume audio processing..
+        /// </summary>
+        public static string ResumeDeviceUnavailable {
+            get {
+                return ResourceManager.GetString("ResumeDeviceUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing was enabled before your computer entered sleep mode..
+        /// </summary>
+        public static string ResumeMessage {
+            get {
+                return ResourceManager.GetString("ResumeMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This device could not play the processed audio. Try again, or keep processing disabled and select another output device..
+        /// </summary>
+        public static string ResumeOutputError {
+            get {
+                return ResourceManager.GetString("ResumeOutputError", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Would you like to resume audio processing?.
+        /// </summary>
+        public static string ResumeQuestion {
+            get {
+                return ResourceManager.GetString("ResumeQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Computer resumed from sleep.
+        /// </summary>
+        public static string ResumeTitle {
+            get {
+                return ResourceManager.GetString("ResumeTitle", resourceCulture);
             }
         }
         

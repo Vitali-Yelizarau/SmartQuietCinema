@@ -16,8 +16,9 @@ render endpoint of a virtual audio device: SmartQuietCinema, or CABLE Input of V
 
 | Project | Type | Responsibility |
 | --- | --- | --- |
-| Core | `AudioProcessingController` | Turns the MAUI processing toggle into one new `AudioRouteSession` per activation, moves the Windows default outputs to it, reports state and failures, and undoes both on stop, failure and shutdown. Suspends and continues processing around a [lost output device](#lost-output-device), [returns the default outputs later](#deferred-restoration) when their device is missing, and prepares [closing the application](#closing-the-application). |
+| Core | `AudioProcessingController` | Turns the MAUI processing toggle into one new `AudioRouteSession` per activation, moves the Windows default outputs to it, reports state and failures, and undoes both on stop, failure and shutdown. Suspends and continues processing around a [lost output device](#lost-output-device), [returns the default outputs later](#deferred-restoration) when their device is missing, asks before it continues after a [sleep](#sleep-and-resume), and prepares [closing the application](#closing-the-application). |
 | Core | `EndpointWatch`, `OutputReconnection`, `IAudioEndpointMonitor` | A wait for device changes without a time limit, one waiting period of 30 seconds for a lost output, and the signal that audio endpoints or default outputs may have changed. |
+| Core | `SleepCycleTracker`, `ISystemPowerMonitor`, `IUserPresence` | Number every [sleep of the computer](#sleep-and-resume), recognize one that was not announced, and tell whether a user can answer a question. |
 | Core | `IDiagnosticLog` | Receives the technical reasons of failures, which the user interface does not show. |
 | Core | `VirtualEndpointSelector`, `VirtualAudioEndpoint` | Choice of the [virtual audio device](#virtual-audio-devices) and the reasons for rejecting it. |
 | Core | `DefaultRenderRouting`, `RoutingRecoveryState` | Takeover, verification, restoration and crash recovery of the Console and Multimedia default outputs. |
@@ -31,9 +32,11 @@ render endpoint of a virtual audio device: SmartQuietCinema, or CABLE Input of V
 | Platform.Windows | `WasapiRouteCapture`, `WasapiRoutePlayback` | NAudio WASAPI streams with a callback gate that guarantees no callback after stop. |
 | Platform.Windows | `WindowsDefaultRenderEndpoints`, `PolicyConfigClient` | Reads the default outputs through MMDevice and changes them through the undocumented `IPolicyConfig`. |
 | Platform.Windows | `Devices/WindowsAudioEndpointMonitor` | Forwards the MMDevice notifications about endpoint states, new and removed endpoints, and default outputs. |
+| Platform.Windows | `Power/WindowsPowerMonitor`, `Power/WindowsUserPresence` | Forward the suspend and resume notifications, measure the time in sleep, and observe whether the Windows session is locked. |
 | Platform.Windows | `Diagnostics/WindowsDiagnosticLog` | Writes `%LOCALAPPDATA%\SmartQuietCinema\Logs\application.log`. It is limited to 512 KB plus one previous file, and a failure to write is ignored. |
 | Maui | `ProcessingNotice`, `ProcessingMessages` | Decide which notification belongs to a status and build its localized texts. |
 | Maui | `ExitCoordinator`, `ExitPrompt`, `ExitDialog` | Decide whether the application may close, hold the state of the dialog without a window, and show it. |
+| Maui | `ResumeCoordinator`, `ResumePrompt`, `ResumeDialog` | Decide when the question after a sleep appears, hold its state without a window, and show it. `AppDialog` contains the appearance that both dialogs share. |
 | Platform.Windows | `WindowsRoutingRecoveryStore` | Atomic recovery file and the ownership lock between application instances. |
 | Platform.Windows | `Devices/EndpointIdentity` | PnP hardware ancestry checks and the VB-CABLE driver version, shared by production code and the Probe. |
 | Platform.Windows | `Devices/VirtualEndpointReader` | Reads form factor, driver version and mix format of virtual endpoints, and the applications that record from VB-CABLE. |
@@ -197,7 +200,7 @@ Limitations:
 - If a default output no longer names the virtual endpoint after an automatic reconnection, for example because Windows chose the returned device, the affected sound bypasses processing until the user turns processing off and on.
 - Microsoft states that an endpoint ID survives a restart and, for USB, plugging the device in again, but names no such rule for Bluetooth, and says that the ID changes when the driver is reinstalled. With a changed ID the wait ends without a reconnection and the user has to select the device.
 - Closing the application or a crash recovery can return sound to another device that was the default output before.
-- Loss of the virtual device, and sleep and resume of the computer, are not handled as a temporary interruption. Sleep and resume are reserved for Task #014.2.3.
+- Loss of the virtual device is not handled as a temporary interruption.
 
 ### Deferred restoration
 
@@ -214,6 +217,48 @@ Limitations:
 - Without endpoint notifications, which Windows can refuse, the restoration happens only at the next activation, when the application closes, or at the next start.
 - If the original endpoint ID does not exist anymore, for example after its driver was reinstalled, the wait does not end by itself. The user can select another output in Windows or in the dialog before closing.
 - While the application is closed, nothing can restore the outputs. The dialog before closing exists for this reason.
+
+### Sleep and resume
+
+Processing never continues by itself after the computer has slept or hibernated. Windows plays without processing, and a dialog asks the user. This rule takes precedence over the automatic reconnection of a [lost output device](#lost-output-device).
+
+| State | Meaning | Ends by |
+| --- | --- | --- |
+| `SleepSuspended` | A sleep was announced or detected while processing was requested. The route is gone, and the default outputs still name the silent virtual endpoint. | The resume, followed by the check of the output. |
+| `WaitingAfterSleep` | The output is not available after the resume. A new period of 30 seconds runs, with the same notification as for a lost output. | The return of the output, a selection of the user, turning off, or the end of the period, which leads to `Suspended`. |
+| `AwaitingConfirmation` | The output is available, and the default outputs were given back. Processing is off, and the question is current. There is no time limit. | The answer of the user, a normal start with the switch, or the next sleep. |
+
+What happens after a resume depends on the situation before the sleep:
+
+| Before the sleep | After the resume |
+| --- | --- |
+| Processing off | Nothing changes, and no question appears. |
+| Processing on, output available | The default outputs return, then the question appears. |
+| Processing on, output missing | The 30 seconds begin again. When the output returns, also after this period, the default outputs return and the question appears. Meanwhile the user can select another output or turn processing off. |
+| Reconnection of a lost output still running | Ended by the sleep, then as in the previous rows. |
+| `Suspended` after an earlier waiting period | Unchanged: only a selection of the user continues. |
+| [Deferred restoration](#deferred-restoration) | Continues without a time limit and without a question. Processing stays off. |
+| Dialog before closing is open | The dialog stays and follows the devices. The question waits, and appears only if the user stays in the application. |
+
+- **Notifications:** `WindowsPowerMonitor` registers a callback with `PowerRegisterSuspendResumeNotification`. It needs no window and no free UI thread, and it separates a resume by a user from an automatic one. The callback only counts and schedules, so it never delays a sleep, and the application cannot prevent one. Display off, a locked session and a minimized window cause none of these notifications.
+- **Sleep clock:** Windows does not guarantee an announcement, for example when the battery fails, and allows only about two seconds. The application therefore also compares two Windows clocks, `GetTickCount64` with and `QueryUnbiasedInterruptTime` without the time in sleep. A difference of at least 500 ms since the route was opened is a sleep. The audio threads check it in every callback, without a lock or an allocation.
+- **No old audio:** the first notification or the first callback after a sleep, whichever comes first, silences the route for good and releases it. Its FIFO, DSP state and streams are never used again. A confirmed start creates a new route, as every activation does; only the shared correction intensity stays.
+- **One decision per sleep:** `SleepCycleTracker` numbers the sleeps. Repeated, missing and late notifications belong to the same number, and an answer is accepted only for the current one. All transitions compare this number under the lifecycle semaphore of `AudioProcessingController`, so their order does not matter and an older operation cannot change a newer state. If no resume is reported within ten seconds while the computer runs, it is assumed.
+- **Checking the output:** by endpoint ID, and only an active physical output counts. Two successful checks one second apart are required, because Bluetooth and the audio services need some time after a resume. A failing query counts as unavailable. Notifications wake the wait; there is no fast polling.
+- **Default outputs:** the rules of [Automatic Windows routing](#automatic-windows-routing) apply without exception. A role is written only if it still names the virtual endpoint. If Windows or the user has selected another output, it stays. Console and Multimedia are resolved independently, and Communications is never written. While the output is missing, the default outputs stay silent, as for a lost output, because another original output would otherwise play the sound.
+- **The question** (`ResumeCoordinator`, `ResumePrompt`, `ResumeDialog`) names the device and follows its availability; without the device it cannot be confirmed. It appears when a user is present: after a resume by a user, an unlock or an activation of the window, and only in an unlocked, active session (`WindowsUserPresence`). The window is not brought to the foreground; the taskbar button is highlighted. The keyboard focus is on the button that changes nothing.
+- **Resume audio processing** repeats every check of a normal activation, including the search for applications that record from VB-CABLE. A temporary error is retried, at most three attempts one second apart. After a failure the dialog stays open with an explanation, the default outputs are the original ones, and the user can try again. While a start is running, the dialog accepts no other decision.
+- **Keep processing disabled**, Escape and every other dismissal keep processing off, and this sleep is not asked about again. There is no option to remember the choice. The switch on the main page works as usual afterwards.
+- **After a crash** or a normal restart no question appears and processing stays off. Only the default outputs are recovered, as before.
+
+Limitations:
+
+- Verified with five short sleeps (S3) on one computer only; see [the acceptance record](#sleep-and-resume-on-the-physical-host-december-31-2026), which also lists what was not tested. All other transitions are covered by tests with simulated notifications, clocks and devices.
+- Microsoft does not document what happens to open WASAPI streams during a sleep. If Windows announces nothing, the audio that was already handed to Windows, at most one endpoint buffer, cannot be withdrawn.
+- Modern Standby (S0 Low Power Idle) could not be tested; the computer of the project owner does not support it.
+- Windows sends the same notifications for sleep and hibernation, so the text always says sleep.
+- The dialog covers the page of the application until it is answered. The window can still be moved, minimized and closed, and Windows plays normally.
+- If the original output disappears while the question is open, Windows selects the next output by itself; see [Automatic Windows routing](#automatic-windows-routing).
 
 ### Closing the application
 
@@ -238,6 +283,7 @@ While the dialog is open, only a decision of the user closes the application. No
 - **A decision at the moment of the return** keeps its meaning: cancel stays, and exit closes. Only a selected output that is confirmed after the original one was restored is not used; the dialog then asks again.
 - **Keyboard:** when the content changes, an open device list is closed and **Stay in application** receives the focus, so a key pressed for the previous content cannot close the application.
 - **Active processing** is only ended by a decision, not by the question. If Windows rejects a selected output, processing is turned off and its default outputs wait, because one role may already have changed.
+- **The question after a sleep** disappears while the application is asked to close, so two dialogs never overlap. It appears again if the user stays and it is still current.
 - **Repeated requests** are ignored while one is being decided. A second application start brings the window with the dialog to the foreground. The application announces its end to later starts only after the decision, so the [single instance protocol](#single-application-instance) is unchanged.
 - **End of the Windows session:** Windows asks with `WM_QUERYENDSESSION` and announces with `WM_ENDSESSION` instead of closing the window. The application answers the question at once, shows no dialog, and uses the announcement to restore what is possible within three seconds. An open dialog does not delay it. An unfinished restoration is in the recovery state, as after a crash.
 - **Forced termination and crashes** run none of this. They rely only on the recovery state, which is stored before the first change.
@@ -259,6 +305,7 @@ The log (`%LOCALAPPDATA%\SmartQuietCinema\Logs\application.log`, at most about o
 - **VB-CABLE support manually accepted (December 29, 2026).** The project owner accepted the application with VB-CABLE on the physical computer by subjective listening, including the default output switching, its restoration and the recovery after a forced termination. Device selection, rejections and the check for recording applications are covered by automated tests with simulated devices. See [the acceptance record](#application-acceptance-on-the-physical-host-december-29-2026) and [the transport measurements](#vb-cable-transport-validation).
 - **Single application instance manually accepted (December 31, 2026).** On the physical computer with VB-CABLE and MIDDLETON, the project owner accepted repeated starts during active processing, the recovery after a forced termination by a start from another folder, and an immediate restart. See [the acceptance record](#manual-acceptance-on-the-physical-host-december-31-2026).
 - **Lost output device manually accepted for the primary scenarios (December 31, 2026, Task #014.2.2).** On one physical computer with VB-CABLE and MIDDLETON, the project owner accepted the reconnection, the deferred restoration, the notifications and the dialog before closing with application package v9, and the question after a restoration behind the open dialog with application package v10. See [the record](#lost-output-device-on-the-physical-host-december-31-2026), which also lists what was covered only by automated tests or by the simulation of the window, and [what remains open](#remaining-limitations-and-investigations).
+- **Sleep and resume manually accepted within a reduced scope (December 31, 2026, Task #014.2.3).** On one physical computer with VB-CABLE and MIDDLETON, the project owner accepted application package v11 in five sleeps: with processing off, with a confirmation, with both ways to refuse, and with a speaker that was switched off during the sleep. See [the record](#sleep-and-resume-on-the-physical-host-december-31-2026). Hibernation, long sleeps and several sleeps without an answer were not tested. All transitions are covered by automated tests with simulated notifications, clocks and devices, and the dialog was checked in a simulation of the window in six languages and both themes.
 - **Not yet validated:** the selection of another physical device in the dialog, a manual output change in Windows while outputs wait, a real shutdown or sign-out of Windows while an output is missing, long-run drift, end-to-end latency, playback above 48 kHz, multichannel playback, and any objective measurement of audio quality or DSP performance in the application.
 - **Correction intensity manually accepted (December 29, 2026).** Automated tests cover it with synthetic signals at 48 kHz stereo. The project owner accepted the unchanged DSP parameters for the current prototype in the VMware guest without BusyVcpu, by subjective listening to the test clip and to the short film Sintel. This does not measure audio quality or latency. Intermittent crackling occurred in the guest, also in Windows test sounds with the application closed; its cause is unconfirmed. On the same day the owner also accepted the live adjustment on the physical computer; see [the acceptance record](#application-acceptance-on-the-physical-host-december-29-2026). For the guest, see [the acceptance record](SmartQuietCinema.Driver.VirtualAudio/HYPER-V-VALIDATION.md#correction-intensity-manual-acceptance-december-29-2026).
 - **Not implemented:** background output warm-up.
@@ -400,12 +447,41 @@ The evidence is stored outside the repository in `F:\SQC\sqc-maui-v10-20261231\e
 
 #### Remaining limitations and investigations
 
-Task #014.2.2 is complete. Its physical acceptance covers one computer, one Bluetooth speaker (MIDDLETON) and VB-CABLE. The following is open, and no work on it has started:
+Tasks #014.2.2 and #014.2.3 are complete. Their physical acceptance covers one computer, one Bluetooth speaker (MIDDLETON) and VB-CABLE. The following is open, and no work on it has started:
 
 - **Not verified on a physical computer:** the selection of another physical output, in the notification or in the dialog; output changes that the user makes in Windows during a recovery; a shutdown or sign-out of Windows.
-- **Task #014.2.3:** sleep and resume of Windows.
+- **Not verified with a real sleep:** the scenarios listed in [the record of Task #014.2.3](#sleep-and-resume-on-the-physical-host-december-31-2026).
 - **Task #014.2.4:** the order in which Windows selects outputs by itself, including the silent virtual device; see [Automatic Windows routing](#automatic-windows-routing).
+- **Task #014.3:** applications with a fixed output in the Windows volume mixer, which bypass processing; see [the requirements](APPLICATION-ROUTING-REQUIREMENTS.md).
 - **WinUI hang in a simulation:** while several simulated application windows ran at the same time and UI Automation opened the device list of the main page, that window stopped responding. The scenario stopped at the same place with the sources of package v9. A memory dump shows an endless loop inside WinUI (`CPendingMessages`), entered from the MAUI `PickerHandler` while the list was opening. With one window at a time the list opened normally, by keyboard and by UI Automation. The trigger is not established, and whether it can happen in normal use is unknown.
+
+### Sleep and resume on the physical host (December 31, 2026)
+
+The project owner accepted application package v11 within a deliberately reduced scope: five manually started sleeps on one computer with VB-CABLE, MIDDLETON and a Logitech G432 headset for the Communications and recording roles. The archive has the SHA-256 `591A10EDF552F13837BA6AB88C1108DC616E1A8F3AD3364636BC1EBB5F82F949`. The interface was in Belarusian (Cyrillic) with the dark theme, the intensity was 100 percent, and hybrid sleep was disabled. Local time, from the application log:
+
+| Sleep | Announced | Resumed | Asleep | Before | After the resume |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 12:57:43 | 12:58:08 | 17 s | Processing off | No change and no question |
+| 2 | 13:00:25 | 13:01:11 | 43 s | Processing on | The speaker was missing for a few seconds. Question at 13:01:16, open for more than three minutes, confirmed at 13:04:39 |
+| 3 | 13:07:15 | 13:08:02 | 43 s | Processing on | Question at 13:08:04, refused at 13:08:22 |
+| 4 | 13:09:19 | 13:09:56 | 33 s | Processing on | Question at 13:09:59, refused at 13:10:13 |
+| 5 | 13:12:05 | 13:13:10 | 61 s | Processing on, speaker switched off during the sleep | Waiting until 13:13:40, then suspended. The speaker returned: question at 13:14:35, confirmed at 13:15:25 |
+
+What supports these results:
+
+- **Recorded by `Check-Roles.ps1`:** 14 checks from 12:53:57 to 13:15:44, all `OK`. Console and Multimedia named MIDDLETON whenever processing was off or the question was open, and CABLE Input while processing ran or the speaker was missing. The Communications and recording roles never changed. While the speaker was missing, every playback device had a level of 0.0000 for about three seconds. After the application had closed, all six roles were the same as at the beginning.
+- **Recorded by the application log:** one process handled all five sleeps. Windows sent exactly one suspend, one resume and one user notification for each. No start of processing appears between a resume and the question, and the later starts match the decisions reported by the owner. The log contains no error, no failed attempt and no unfinished restoration. The sleep times agree with the System event log of Windows, which reports S3 for all five.
+- **Observed by the owner only:** the content of the dialog and its buttons, one refusal with the button and one with the Escape key, the unchanged intensity, normal sound without processing before the decision, and no old sound, click, echo, volume jump or noticeable delay against the picture. The owner read the number of processes with a separate command: zero before and after the test, otherwise one.
+- **Not established by this evidence:** how many audio streams existed at a time and when they were released, which the application does not record; uninterrupted audio at the level of samples; and whether the session was locked when the question appeared. Windows announced every sleep, and no notification was repeated or missing, so the handling of those cases was not exercised.
+
+Not tested on the physical computer, by decision of the owner:
+
+- a speaker that was switched off during the sleep and returns within the first 30 seconds. In sleep 2 the speaker was missing for a moment without having been switched off;
+- several sleeps in a row without an answer to the question;
+- sleeps longer than about one minute, hibernation and hybrid sleep;
+- everything that is covered only by automated tests or by the simulation of the window, for example a sleep without an announcement, a sleep during a start or a reconnection, a failed confirmed start, a missing device or a dialog before closing at the moment of the sleep, and the other languages and the light theme.
+
+Modern Standby is not supported by this computer. The evidence is stored outside the repository in `F:\SQC\sqc-maui-v11-20261231\evidence`.
 
 ### Opt-in route telemetry
 

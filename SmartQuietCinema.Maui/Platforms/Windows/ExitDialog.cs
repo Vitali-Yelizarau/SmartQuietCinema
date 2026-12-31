@@ -1,43 +1,16 @@
-using Microsoft.Maui.Platform;
-using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Markup;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Maui.Resources.Localization;
 using SmartQuietCinema.Maui.Services;
 using SmartQuietCinema.Maui.WinUI.SingleInstance;
 using HorizontalAlignment = Microsoft.UI.Xaml.HorizontalAlignment;
-using Setter = Microsoft.UI.Xaml.Setter;
-using SolidColorBrush = Microsoft.UI.Xaml.Media.SolidColorBrush;
-using Style = Microsoft.UI.Xaml.Style;
-using VerticalAlignment = Microsoft.UI.Xaml.VerticalAlignment;
 using Visibility = Microsoft.UI.Xaml.Visibility;
 
 namespace SmartQuietCinema.Maui.WinUI
 {
-    /// <summary>
-    /// Shows an <see cref="ExitPrompt"/> as a dialog inside the main window. The WinUI dialog keeps the keyboard focus, follows the display scaling
-    /// and scrolls its content in a small window.
-    /// </summary>
+    /// <summary>Shows an <see cref="ExitPrompt"/> as a dialog inside the main window.</summary>
     internal static class ExitDialog
     {
-        /// <summary>
-        /// Maximum width in device-independent pixels. The default of 548 leaves too little room for three buttons with long translations. The
-        /// smallest window is 760 wide.
-        /// </summary>
-        private const double MaximumWidth = 700;
-
-        /// <summary>Vertical distance between the parts of the content in device-independent pixels.</summary>
-        private const double ContentSpacing = 12;
-
-        /// <summary>Button caption that continues on the next line. By default a long caption is cut off.</summary>
-        private const string WrappingCaption = """
-            <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation">
-                <TextBlock Text="{Binding}" TextWrapping="Wrap" TextAlignment="Center" />
-            </DataTemplate>
-            """;
-
         /// <summary>
         /// Shows the dialog until the prompt has a decision. When the outputs were returned meanwhile, the same dialog changes its content and buttons
         /// instead of closing. Must be called on the UI thread.
@@ -48,26 +21,10 @@ namespace SmartQuietCinema.Maui.WinUI
         /// <returns>A task that completes when the dialog has disappeared.</returns>
         public static async Task ShowAsync(Microsoft.UI.Xaml.Window window, ExitPrompt prompt, LocalizationService localization)
         {
-            TextBlock CreateText() => new TextBlock { TextWrapping = TextWrapping.Wrap };
-            TextBlock message = CreateText(), details = CreateText(), question = CreateText();
+            TextBlock message = AppDialog.CreateText(), details = AppDialog.CreateText(), question = AppDialog.CreateText();
             var outputs = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
             var problem = new InfoBar { Severity = InfoBarSeverity.Error, IsClosable = false };
-            var content = new StackPanel { Spacing = ContentSpacing, Children = { message, details, outputs, problem, question } };
-
-            var caption = (Microsoft.UI.Xaml.DataTemplate)XamlReader.Load(WrappingCaption);
-            var dialog = new ContentDialog
-            {
-                XamlRoot = window.Content.XamlRoot,
-                Style = (Style)Microsoft.UI.Xaml.Application.Current.Resources["DefaultContentDialogStyle"],
-                RequestedTheme = ((FrameworkElement)window.Content).ActualTheme,
-                Content = content,
-                PrimaryButtonStyle = CreateButtonStyle("AccentButtonStyle", caption),
-                SecondaryButtonStyle = CreateButtonStyle("DefaultButtonStyle", caption),
-                CloseButtonStyle = CreateButtonStyle("DefaultButtonStyle", caption),
-            };
-            dialog.Resources["ContentDialogMaxWidth"] = MaximumWidth;
-            dialog.Resources.ThemeDictionaries["Light"] = CreateAccentColors("Primary", "White");
-            dialog.Resources.ThemeDictionaries["Dark"] = CreateAccentColors("PrimaryDark", "PrimaryDarkText");
+            ContentDialog dialog = AppDialog.Create(window, message, details, outputs, problem, question);
 
             IReadOnlyList<AudioOutputDevice>? shownOutputs = null;
             bool isUpdating = false, isClosing = false, isSelecting = true;
@@ -107,7 +64,7 @@ namespace SmartQuietCinema.Maui.WinUI
                 question.Visibility = isPending ? Visibility.Collapsed : Visibility.Visible;
                 // The focused control can have disappeared. A key pressed for it must not close the application, so the focus goes to the last button, which
                 // keeps the application open.
-                (FocusManager.FindLastFocusableElement(dialog) as Control)?.Focus(FocusState.Programmatic);
+                AppDialog.FocusLastButton(dialog);
             }
 
             outputs.SelectionChanged += (_, _) =>
@@ -138,56 +95,17 @@ namespace SmartQuietCinema.Maui.WinUI
             };
 
             System.ComponentModel.PropertyChangedEventHandler onChanged = (_, _) => Update();
-            // The dialog is not part of the page, so it does not inherit a theme that changes while it is open.
-            var page = (FrameworkElement)window.Content;
-            Windows.Foundation.TypedEventHandler<FrameworkElement, object> onThemeChanged = (_, _) => dialog.RequestedTheme = page.ActualTheme;
             prompt.PropertyChanged += onChanged;
-            page.ActualThemeChanged += onThemeChanged;
             try
             {
                 Update();
                 NativeWindowActivator.BringToFront(window);
-                await dialog.ShowAsync();
+                await AppDialog.ShowAsync(dialog, window);
             }
             finally
             {
                 prompt.PropertyChanged -= onChanged;
-                page.ActualThemeChanged -= onThemeChanged;
             }
-        }
-
-        /// <summary>
-        /// Gives the confirming button the colors of the primary buttons of the application instead of the accent color of Windows. The keys are the
-        /// theme resources of the WinUI accent button. A high contrast theme keeps its own colors.
-        /// </summary>
-        /// <param name="background">The key of the background color in the resources of the application.</param>
-        /// <param name="foreground">The key of the text color.</param>
-        /// <returns>The resources of one theme.</returns>
-        private static Microsoft.UI.Xaml.ResourceDictionary CreateAccentColors(string background, string foreground)
-        {
-            const double PointerOverOpacity = 0.9, PressedOpacity = 0.8; // The same reaction as the accent button of WinUI.
-            SolidColorBrush Create(string key, double opacity) => new SolidColorBrush(((Microsoft.Maui.Graphics.Color)Microsoft.Maui.Controls.Application.Current!.Resources[key]).ToWindowsColor()) { Opacity = opacity };
-            var colors = new Microsoft.UI.Xaml.ResourceDictionary();
-            foreach ((string state, double opacity) in new[] { (string.Empty, 1), ("PointerOver", PointerOverOpacity), ("Pressed", PressedOpacity) })
-            {
-                colors[$"AccentButtonBackground{state}"] = Create(background, opacity);
-                colors[$"AccentButtonBorderBrush{state}"] = Create(background, opacity);
-                colors[$"AccentButtonForeground{state}"] = Create(foreground, 1);
-            }
-
-            return colors;
-        }
-
-        /// <summary>Extends a style of the current theme with the wrapping caption.</summary>
-        /// <param name="baseStyle">The resource key of the button style.</param>
-        /// <param name="caption">The template of the caption.</param>
-        /// <returns>The style.</returns>
-        private static Style CreateButtonStyle(string baseStyle, Microsoft.UI.Xaml.DataTemplate caption)
-        {
-            var style = new Style(typeof(Microsoft.UI.Xaml.Controls.Button)) { BasedOn = (Style)Microsoft.UI.Xaml.Application.Current.Resources[baseStyle] };
-            style.Setters.Add(new Setter(ContentControl.ContentTemplateProperty, caption));
-            style.Setters.Add(new Setter(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Stretch));
-            return style;
         }
     }
 }

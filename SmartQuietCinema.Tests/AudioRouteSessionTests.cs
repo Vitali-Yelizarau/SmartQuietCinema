@@ -526,6 +526,55 @@ public sealed class AudioRouteSessionTests
         Assert.Equal(0, statistics.UnderflowSilenceFrames);
     }
 
+    /// <summary>
+    /// When the buffered audio has become obsolete, the first callback of either stream must end the session, and playback must submit silence although the
+    /// FIFO is full. Prevents sound from before a sleep at the moment the computer resumes.
+    /// </summary>
+    /// <param name="isCaptureFirst">Whether the capture callback runs first.</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task InterruptionSilencesPlaybackAndEndsTheSession(bool isCaptureFirst)
+    {
+        var (session, capture, playback, processor) = Create();
+        bool isObsolete = false;
+        await session.StartAsync(isInterrupted: () => isObsolete);
+        capture.Push(InterleavedFrameFifoTests.Frames(1, 20));
+        Assert.Contains(playback.Pull(4), sample => sample != 0f);
+
+        isObsolete = true;
+        if (isCaptureFirst) capture.Push(InterleavedFrameFifoTests.Frames(21, 8));
+        Assert.All(playback.Pull(4), sample => Assert.True(sample == 0f || float.IsNaN(sample))); // NaN: the stream has already stopped and asks for nothing.
+        await Assert.ThrowsAsync<AudioRouteInterruptedException>(() => session.Completion.WaitAsync(TimeSpan.FromSeconds(10)));
+
+        Assert.IsType<AudioRouteInterruptedException>(session.Fault);
+        Assert.Equal(20, processor.Frames);
+        Assert.True(capture.StopCalls > 0 && playback.StopCalls > 0);
+        await session.DisposeAsync();
+    }
+
+    /// <summary>
+    /// The computer can also sleep after a playback callback has already copied audio. The copied audio must be erased. Prevents one buffer of old sound.
+    /// </summary>
+    [Fact]
+    public async Task InterruptionDuringAPlaybackCallbackErasesItsAudio()
+    {
+        var (session, capture, playback, _) = Create();
+        bool isObsolete = false, isArmed = false;
+        await session.StartAsync(isInterrupted: () =>
+        {
+            // The sleep happens after the copy: the frames have left the FIFO when the check runs.
+            if (isArmed) isObsolete = session.GetStatistics().OccupancyFrames < 20;
+            return isObsolete;
+        });
+        capture.Push(InterleavedFrameFifoTests.Frames(1, 20));
+        isArmed = true;
+        Assert.All(playback.Pull(4), sample => Assert.Equal(0f, sample));
+        Assert.True(isObsolete);
+        await Assert.ThrowsAsync<AudioRouteInterruptedException>(() => session.Completion.WaitAsync(TimeSpan.FromSeconds(10)));
+        await session.DisposeAsync();
+    }
+
     /// <summary>Creates a session over manual streams with the small test buffer sizes.</summary>
     private static (AudioRouteSession Session, ManualCapture Capture, ManualPlayback Playback, DoublingProcessor Processor) Create()
     {

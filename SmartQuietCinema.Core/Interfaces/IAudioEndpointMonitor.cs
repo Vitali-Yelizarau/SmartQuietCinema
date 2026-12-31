@@ -8,8 +8,9 @@ namespace SmartQuietCinema.Core.Interfaces
     public interface IAudioEndpointMonitor : IDisposable
     {
         /// <summary>
-        /// Occurs after a device appeared, disappeared, or was enabled or disabled, and after a default output changed. It is raised on a system thread, often several times for one device, so
-        /// handlers must return at once: no waiting, no audio call, and no lock that an audio operation can hold.
+        /// Occurs after a device appeared, disappeared, or was enabled or disabled, after a default output changed, and after the computer resumed from sleep. It
+        /// is raised on a system thread, often several times for one device, so handlers must return at once: no waiting, no audio call, and no lock that an
+        /// audio operation can hold.
         /// </summary>
         event Action? Changed;
     }

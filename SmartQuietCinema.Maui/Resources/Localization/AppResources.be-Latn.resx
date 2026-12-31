@@ -219,6 +219,9 @@
   <data name="ExitWithoutRestoring" xml:space="preserve">
     <value>Vyjści biez adnaŭleńnia huku</value>
   </data>
+  <data name="OutputLossAfterSleep" xml:space="preserve">
+    <value>Apracoŭka huku prypyniena paśla režymu snu. Jak tolki hetaja pryłada znoŭ stanie dastupnaj, prahrama spytaje, ci adnavić apracoŭku. Zastałosia času: {0} s. Možna taksama vybrać inšuju pryładu vyvadu i praciahnuć na joj.</value>
+  </data>
   <data name="OutputLossCancel" xml:space="preserve">
     <value>Skasavać</value>
   </data>
@@ -230,6 +233,9 @@
   </data>
   <data name="OutputLossOtherDevice" xml:space="preserve">
     <value>Apracoŭka huku zastajecca prypynienaj. Naciśnicie «{0}», kab adnavić jaje na hetaj pryładzie.</value>
+  </data>
+  <data name="OutputLossOtherDeviceAfterSleep" xml:space="preserve">
+    <value>Apracoŭka huku prypyniena. Naciśnicie «{0}», kab adnavić jaje na hetaj pryładzie. Kali raniej vierniecca papiaredniaja pryłada, prahrama spytaje, ci adnavić apracoŭku na joj. Zastałosia času: {1} s.</value>
   </data>
   <data name="OutputLossOtherDeviceReconnecting" xml:space="preserve">
     <value>Apracoŭka huku prypyniena. Naciśnicie «{0}», kab adnavić jaje na hetaj pryładzie. Kali raniej vierniecca papiaredniaja pryłada, apracoŭka aŭtamatyčna adnovicca na joj. Zastałosia času: {1} s.</value>
@@ -329,6 +335,30 @@
   </data>
   <data name="RestorePendingTitle" xml:space="preserve">
     <value>Čakannie pryłady vyvadu: {0}</value>
+  </data>
+  <data name="ResumeConfirm" xml:space="preserve">
+    <value>Adnavić apracoŭku huku</value>
+  </data>
+  <data name="ResumeDecline" xml:space="preserve">
+    <value>Pakinuć apracoŭku vyklučanaj</value>
+  </data>
+  <data name="ResumeDeviceAvailable" xml:space="preserve">
+    <value>Pryłada vyvadu «{0}» dastupnaja.</value>
+  </data>
+  <data name="ResumeDeviceUnavailable" xml:space="preserve">
+    <value>Pryłada vyvadu «{0}» zaraz niedastupnaja. Kab adnavić apracoŭku huku, padklučycie jaje.</value>
+  </data>
+  <data name="ResumeMessage" xml:space="preserve">
+    <value>Pierad pierachodam kampjutara ŭ režym snu apracoŭka huku była ŭklučana.</value>
+  </data>
+  <data name="ResumeOutputError" xml:space="preserve">
+    <value>Hetaja pryłada nie zmahła prajhrać apracavany huk. Paŭtarycie sprobu abo pakińcie apracoŭku vyklučanaj i vybierycie inšuju pryładu vyvadu.</value>
+  </data>
+  <data name="ResumeQuestion" xml:space="preserve">
+    <value>Adnavić apracoŭku huku?</value>
+  </data>
+  <data name="ResumeTitle" xml:space="preserve">
+    <value>Kampjutar vyjšaŭ z režymu snu</value>
   </data>
   <data name="SelectAudioDevice" xml:space="preserve">
     <value>Vybierycie aŭdyjapryładu</value>

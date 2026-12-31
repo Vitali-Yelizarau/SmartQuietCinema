@@ -20,8 +20,29 @@ namespace SmartQuietCinema.Core.Routing
         /// </summary>
         Reconnecting,
 
-        /// <summary>As <see cref="Reconnecting"/>, but the automatic attempts ended. The user has to select an output or turn processing off.</summary>
+        /// <summary>
+        /// The output is missing and the application has stopped waiting for it. The user has to select an output or turn processing off. If the output
+        /// returns although it went missing during a sleep, <see cref="AwaitingConfirmation"/> follows.
+        /// </summary>
         Suspended,
+
+        /// <summary>
+        /// The computer is about to sleep, or it has just resumed and the output is being checked. No route exists, and the default outputs keep naming the
+        /// silent virtual endpoint unless they were already given back.
+        /// </summary>
+        SleepSuspended,
+
+        /// <summary>
+        /// The computer resumed, but the output is not available yet. The application waits a limited time for it, as in <see cref="Reconnecting"/>, but
+        /// asks the user before it processes anything.
+        /// </summary>
+        WaitingAfterSleep,
+
+        /// <summary>
+        /// The computer resumed and the default outputs were given back, so Windows plays without processing. Processing is off until the user confirms
+        /// that it should continue. There is no time limit.
+        /// </summary>
+        AwaitingConfirmation,
 
         /// <summary>Restoring the default outputs, stopping the session, and releasing its devices.</summary>
         Stopping,
@@ -104,17 +125,21 @@ namespace SmartQuietCinema.Core.Routing
     /// <param name="State">The current state.</param>
     /// <param name="Failure">
     /// The reason processing is off, or null after a normal stop or while no failure occurred. While processing is suspended, the reason a present
-    /// output could not be used, or null when the output did not return in time.
+    /// output could not be used, or null when the output did not return in time. While a confirmation is awaited, why the last attempt failed.
     /// </param>
     /// <param name="Error">The exception behind <paramref name="Failure"/>, when one exists.</param>
-    /// <param name="Output">The output that is missing while processing waits or is suspended; null in every other state.</param>
+    /// <param name="Output">The output that processing continues on when it returns or when the user confirms it; null while processing is on or off.</param>
     /// <param name="Restoration">
     /// The default outputs that should have been given back, or null. Independent of <paramref name="Failure"/>: a normal stop can leave one behind. While
     /// processing is active it is set only if the application was asked to close.
     /// </param>
-    public sealed record AudioProcessingStatus(AudioProcessingState State, AudioProcessingFailure? Failure = null, Exception? Error = null, AudioOutputDevice? Output = null, PendingRestoration? Restoration = null)
+    /// <param name="SleepCycle">
+    /// The number of the sleep that interrupted processing, or zero when no sleep did. It identifies the question after the sleep, so an answer to an
+    /// older question has no effect.
+    /// </param>
+    public sealed record AudioProcessingStatus(AudioProcessingState State, AudioProcessingFailure? Failure = null, Exception? Error = null, AudioOutputDevice? Output = null, PendingRestoration? Restoration = null, int SleepCycle = 0)
     {
         /// <summary>Gets whether processing was requested but has no output, so the user has to be told about it.</summary>
-        public bool IsOutputLost => State is AudioProcessingState.Reconnecting or AudioProcessingState.Suspended;
+        public bool IsOutputLost => State is AudioProcessingState.Reconnecting or AudioProcessingState.Suspended or AudioProcessingState.WaitingAfterSleep;
     }
 }
