@@ -117,6 +117,81 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ApplicationsApply" xml:space="preserve">
+    <value>Prymianić</value>
+  </data>
+  <data name="ApplicationsChanged" xml:space="preserve">
+    <value>Prahramy abo pryłady vyvadu źmianilisia. Praviercie vybar i pacvierdzicie jaho jašče raz.</value>
+  </data>
+  <data name="ApplicationsCommunication" xml:space="preserve">
+    <value>moža vykarystoŭvacca dla zvankoŭ abo hałasavoha čata</value>
+  </data>
+  <data name="ApplicationsDefaultFollow" xml:space="preserve">
+    <value>Huk prahram, jakija vykarystoŭvajuć pryładu vyvadu Windows pa zmaŭčańni, apracoŭvajecca aŭtamatyčna i prajhravajecca praz vyvad apracavanaha huku.</value>
+  </data>
+  <data name="ApplicationsDefaultOutput" xml:space="preserve">
+    <value>pryłada vyvadu Windows pa zmaŭčańni</value>
+  </data>
+  <data name="ApplicationsDescription" xml:space="preserve">
+    <value>Vybierycie prahramy, huk jakich treba apracoŭvać. Jany zhrupavanyja pavodle biahučaj pryłady vyvadu.</value>
+  </data>
+  <data name="ApplicationsDifferentOutputs" xml:space="preserve">
+    <value>Niekalki pryład vyvadu ŭ adnoj prahramie</value>
+  </data>
+  <data name="ApplicationsEnable" xml:space="preserve">
+    <value>Uklučyć apracoŭku</value>
+  </data>
+  <data name="ApplicationsFailed" xml:space="preserve">
+    <value>Nie atrymałasia źmianić pryładu vyvadu hetych prahram: {0}. Astatni huk apracoŭvajecca. Kab paŭtaryć sprobu, vyklučycie i znoŭ uklučycie apracoŭku huku.</value>
+  </data>
+  <data name="ApplicationsFailedTitle" xml:space="preserve">
+    <value>Huk častki vybranych prahram nie apracoŭvajecca</value>
+  </data>
+  <data name="ApplicationsFound" xml:space="preserve">
+    <value>Hetyja prahramy vykarystoŭvajuć ułasnuju pryładu vyvadu: {0}</value>
+  </data>
+  <data name="ApplicationsFoundTitle" xml:space="preserve">
+    <value>Huk novych prahram nie apracoŭvajecca</value>
+  </data>
+  <data name="ApplicationsOtherDevice" xml:space="preserve">
+    <value>Zaraz Windows vyvodzić huk praz hetuju pryładu: {0}. Padčas apracoŭki ŭsie prahramy, jakija vykarystoŭvajuć pryładu vyvadu Windows pa zmaŭčańni, buduć hučać praz hetuju pryładu: {1}.</value>
+  </data>
+  <data name="ApplicationsOutput" xml:space="preserve">
+    <value>Vyvad apracavanaha huku: {0}</value>
+  </data>
+  <data name="ApplicationsOutputTitle" xml:space="preserve">
+    <value>Uklučyć apracoŭku huku?</value>
+  </data>
+  <data name="ApplicationsRestore" xml:space="preserve">
+    <value>Paśla vyklučeńnia apracoŭki vybranym prahramam buduć viernuty ich ułasnyja pryłady vyvadu, jak tolki heta stanie mahčyma.</value>
+  </data>
+  <data name="ApplicationsReview" xml:space="preserve">
+    <value>Prahledzieć</value>
+  </data>
+  <data name="ApplicationsTitle" xml:space="preserve">
+    <value>Vybierycie prahramy dla apracoŭki huku</value>
+  </data>
+  <data name="ApplicationsUnreadable" xml:space="preserve">
+    <value>Nie atrymałasia vyznačyć pryładu vyvadu hetych prahram, tamu vybrać ich nielha: {0}</value>
+  </data>
+  <data name="ApplicationsWarningCancel" xml:space="preserve">
+    <value>Nie vybirać</value>
+  </data>
+  <data name="ApplicationsWarningCommunication" xml:space="preserve">
+    <value>Siarod hetaha huku mohuć być zvanki abo hałasavy čat.</value>
+  </data>
+  <data name="ApplicationsWarningConfirm" xml:space="preserve">
+    <value>Usio roŭna vybrać</value>
+  </data>
+  <data name="ApplicationsWarningOutputs" xml:space="preserve">
+    <value>{0}: zaraz - {1}, padčas apracoŭki - {2}.</value>
+  </data>
+  <data name="ApplicationsWarningRestore" xml:space="preserve">
+    <value>Kali zakryć prahramu da vyklučeńnia apracoŭki huku, jaje ŭłasnaja pryłada vyvadu vierniecca tolki paśla novaha zapusku prahramy. Da hetaha vykarystoŭvajecca: {0}.</value>
+  </data>
+  <data name="ApplicationsWarningTitle" xml:space="preserve">
+    <value>Hety huk mohuć pačuć inšyja</value>
+  </data>
   <data name="AppTitle" xml:space="preserve">
     <value>Smart Quiet Cinema</value>
   </data>
@@ -155,6 +230,9 @@
   </data>
   <data name="CaptureStopping" xml:space="preserve">
     <value>Spyniennie zachopu...</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Zakryć</value>
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Intensiŭnaść karekcyi</value>
@@ -324,6 +402,63 @@
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>Apracoŭka huku vyklučana. Virtualnaja aŭdyjapryłada (SmartQuietCinema abo CABLE Input) była vybrana ŭ Windows jašče da ŭklučeńnia apracoŭki, tamu huku zaraz niama. Vybierycie svaju pryładu vyvadu ŭ paramietrach huku Windows.</value>
   </data>
+  <data name="RecoveryCount" xml:space="preserve">
+    <value>Prahram, jakija čakajuć viartańnia pryłady vyvadu: {0}</value>
+  </data>
+  <data name="RecoveryCurrent" xml:space="preserve">
+    <value>Biahučaja pryłada vyvadu: {0}</value>
+  </data>
+  <data name="RecoveryDescription" xml:space="preserve">
+    <value>Apracoŭka huku źmianiła pryładu vyvadu hetych prahram, i zychodnaja pryłada im jašče nie viernuta. Smart Quiet Cinema nie zapuskaje inšych prahram.</value>
+  </data>
+  <data name="RecoveryFailed" xml:space="preserve">
+    <value>Windows nie pryniała źmienu. Paŭtarycie sprobu.</value>
+  </data>
+  <data name="RecoveryForget" xml:space="preserve">
+    <value>Nie viartać</value>
+  </data>
+  <data name="RecoveryForgetQuestion" xml:space="preserve">
+    <value>Nie viartać zychodnuju pryładu vyvadu hetaj prahramie: {0}? Zachavanyja źviestki buduć vydaleny. Nałady Windows nie źmieniacca.</value>
+  </data>
+  <data name="RecoveryIdentityReplaced" xml:space="preserve">
+    <value>Ciapier na jaje miescy prahrama inšaha vydaŭca, tamu viarnuć pryładu vyvadu nielha.</value>
+  </data>
+  <data name="RecoveryIdentityUncertain" xml:space="preserve">
+    <value>Z taho času prahrama była abnoŭlena abo zamieniena. Viartajcie pryładu, tolki kali heta pa-raniejšamu taja samaja prahrama.</value>
+  </data>
+  <data name="RecoveryLost" xml:space="preserve">
+    <value>Zachavanyja danyja pra zychodnyja pryłady vyvadu prahram paškodžanyja, tamu adnavić ich aŭtamatyčna nielha. Praviercie prahramy ŭ mikšary hučnaści Windows.</value>
+  </data>
+  <data name="RecoveryLostTitle" xml:space="preserve">
+    <value>Praviercie pryłady vyvadu prahram</value>
+  </data>
+  <data name="RecoveryNotAnswering" xml:space="preserve">
+    <value>Pakul nie ŭdajecca vyznačyć pryładu vyvadu prahramy. Zapuścicie prahramu i ŭklučycie prajhravannie huku. Sproba adnaŭleńnia paŭtorycca aŭtamatyčna.</value>
+  </data>
+  <data name="RecoveryNotRunning" xml:space="preserve">
+    <value>Prahrama nie zapuščana. Pryłada vyvadu budzie viernuta paśla jaje zapusku.</value>
+  </data>
+  <data name="RecoveryOriginal" xml:space="preserve">
+    <value>Zychodnaja pryłada vyvadu: {0}</value>
+  </data>
+  <data name="RecoveryOutputUnavailable" xml:space="preserve">
+    <value>Zychodnaja pryłada vyvadu niedastupnaja. Padklučycie jaje.</value>
+  </data>
+  <data name="RecoveryOwnershipUncertain" xml:space="preserve">
+    <value>Praca Smart Quiet Cinema zaviaršyłasia da viartańnia pryłady. Z taho času vy mahli sami źmianić naładu, tamu vyrašycie, ci treba viarnuć zychodnuju pryładu.</value>
+  </data>
+  <data name="RecoveryRestore" xml:space="preserve">
+    <value>Viarnuć pryładu</value>
+  </data>
+  <data name="RecoveryRetry" xml:space="preserve">
+    <value>Paŭtaryć sprobu</value>
+  </data>
+  <data name="RecoveryReviewCount" xml:space="preserve">
+    <value>Prahram, dla jakich patrebna vaša rašennie: {0}</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Adnaŭlennie pryład vyvadu prahram</value>
+  </data>
   <data name="RestoreErrorTitle" xml:space="preserve">
     <value>Vyvad huku Windows nie adnoŭleny</value>
   </data>
@@ -377,5 +512,14 @@
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>nieviadomaja pryłada</value>
+  </data>
+  <data name="VirtualOutput" xml:space="preserve">
+    <value>Apracoŭka huku vyklučana, a Windows vyvodzić huk na virtualnuju aŭdyjapryładu. Kali huku niama, vybierycie inšuju pryładu vyvadu ŭ paramietrach huku Windows.</value>
+  </data>
+  <data name="VirtualOutputSettings" xml:space="preserve">
+    <value>Adkryć paramietry huku</value>
+  </data>
+  <data name="VirtualOutputTitle" xml:space="preserve">
+    <value>U Windows vybrana virtualnaja aŭdyjapryłada</value>
   </data>
 </root>

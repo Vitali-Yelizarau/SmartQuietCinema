@@ -36,14 +36,16 @@ public sealed partial class LocalizationResourceTests
     [GeneratedRegex(@"\b(du|dich|dir|dein\w*|euch|euer|eure\w*)\b", RegexOptions.IgnoreCase)]
     private static partial Regex InformalAddress();
 
+    /// <summary>Gets the path of the resource file of one language.</summary>
+    /// <param name="culture">The culture code. English is stored in the neutral file.</param>
+    /// <returns>The path.</returns>
+    private static string GetFile(string culture) => Path.Combine(ResourceDirectory, culture == NeutralCulture ? "AppResources.resx" : $"AppResources.{culture}.resx");
+
     /// <summary>Reads the strings of one language in file order.</summary>
     /// <param name="culture">The culture code. English is stored in the neutral file.</param>
     /// <returns>The keys and values.</returns>
     private static List<KeyValuePair<string, string>> Load(string culture)
-    {
-        string file = culture == NeutralCulture ? "AppResources.resx" : $"AppResources.{culture}.resx";
-        return [.. XDocument.Load(Path.Combine(ResourceDirectory, file)).Root!.Elements("data").Select(data => KeyValuePair.Create((string)data.Attribute("name")!, (string?)data.Element("value") ?? ""))];
-    }
+        => [.. XDocument.Load(GetFile(culture)).Root!.Elements("data").Select(data => KeyValuePair.Create((string)data.Attribute("name")!, (string?)data.Element("value") ?? ""))];
 
     /// <summary>Gets the format items of a string in a comparable order. Escaped braces are not format items.</summary>
     /// <param name="value">The resource string.</param>
@@ -163,6 +165,45 @@ public sealed partial class LocalizationResourceTests
 
         Assert.NotEqual(timedOut, inaccessible);
         Assert.All([timedOut, inaccessible], message => Assert.DoesNotContain("SmartQuietCinema", message));
+    }
+
+    /// <summary>
+    /// No text may contain an en dash or an em dash, because the project owner requires the ordinary hyphen in every language. Both the file and the decoded values
+    /// are checked, so a character reference of XML cannot hide one.
+    /// </summary>
+    /// <param name="culture">The checked language.</param>
+    [Theory]
+    [MemberData(nameof(Cultures))]
+    public void TextsContainOnlyOrdinaryHyphens(string culture)
+    {
+        char[] prohibited = ['\u2013', '\u2014'];
+
+        Assert.Equal(-1, File.ReadAllText(GetFile(culture)).IndexOfAny(prohibited));
+        Assert.All(Load(culture), item => Assert.True(item.Value.IndexOfAny(prohibited) < 0, $"{culture}/{item.Key}: {item.Value}"));
+    }
+
+    /// <summary>
+    /// Every reason for a waiting restoration must have its own text, because the user has to act differently. When the system does not answer, the text must not
+    /// claim that the application is running: a background helper can remain after the user has closed the application.
+    /// </summary>
+    /// <param name="culture">The checked language.</param>
+    /// <param name="running">The word for a running application, which the text about an application that is not running must contain.</param>
+    [Theory]
+    [InlineData("be-Latn", "zapuščana")]
+    [InlineData("be", "запушчана")]
+    [InlineData("de", "ausgeführt")]
+    [InlineData("en", "running")]
+    [InlineData("es", "ejecutando")]
+    [InlineData("uk", "запущено")]
+    [InlineData("ru", "запущено")]
+    public void WaitingReasonsAreDistinctAndClaimNoUncertainState(string culture, string running)
+    {
+        Dictionary<string, string> strings = new(Load(culture));
+        string[] reasons = [nameof(AppResources.RecoveryNotRunning), nameof(AppResources.RecoveryNotAnswering), nameof(AppResources.RecoveryOutputUnavailable), nameof(AppResources.RecoveryIdentityUncertain), nameof(AppResources.RecoveryIdentityReplaced), nameof(AppResources.RecoveryOwnershipUncertain), nameof(AppResources.RecoveryFailed)];
+
+        Assert.Equal(reasons.Length, reasons.Select(key => strings[key]).Distinct().Count());
+        Assert.Contains(running, strings[nameof(AppResources.RecoveryNotRunning)]);
+        Assert.DoesNotContain(running, strings[nameof(AppResources.RecoveryNotAnswering)]);
     }
 
     /// <summary>

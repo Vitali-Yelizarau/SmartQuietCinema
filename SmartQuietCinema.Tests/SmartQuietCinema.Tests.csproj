@@ -32,6 +32,10 @@
     <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\SingleInstanceGate.cs" Link="SingleInstanceGate.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\StartupErrorText.cs" Link="StartupErrorText.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Resources\Localization\AppResources.Designer.cs" Link="AppResources.Designer.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ApplicationCoordinator.cs" Link="ApplicationCoordinator.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ApplicationMessages.cs" Link="ApplicationMessages.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ApplicationRecoveryPrompt.cs" Link="ApplicationRecoveryPrompt.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\ApplicationSelectionPrompt.cs" Link="ApplicationSelectionPrompt.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\CorrectionIntensitySettings.cs" Link="CorrectionIntensitySettings.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\DiagnosticMode.cs" Link="DiagnosticMode.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\DiagnosticModeCommand.cs" Link="DiagnosticModeCommand.cs" />
@@ -48,6 +52,12 @@
     <Compile Include="..\SmartQuietCinema.Maui\Services\StartupOptions.cs" Link="StartupOptions.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\WindowSizePlanner.cs" Link="WindowSizePlanner.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\ViewModels\MainPageViewModel.cs" Link="MainPageViewModel.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Applications\AudioPolicyConfigClient.cs" Link="AudioPolicyConfigClient.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Applications\IAudioPolicyConfig.cs" Link="IAudioPolicyConfig.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Applications\IWindowsProcesses.cs" Link="IWindowsProcesses.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Applications\StoredEndpointId.cs" Link="StoredEndpointId.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Applications\WindowsAudioApplication.cs" Link="WindowsAudioApplication.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Applications\WindowsAudioApplicationSource.cs" Link="WindowsAudioApplicationSource.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Capture\WindowsSampleStorage.cs" Link="WindowsSampleStorage.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\EndpointIdentity.cs" Link="EndpointIdentity.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\WindowsDiagnosticLog.cs" Link="WindowsDiagnosticLog.cs" />

@@ -61,6 +61,231 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Apply.
+        /// </summary>
+        public static string ApplicationsApply {
+            get {
+                return ResourceManager.GetString("ApplicationsApply", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The applications or output devices have changed. Check your selection and confirm it again.
+        /// </summary>
+        public static string ApplicationsChanged {
+            get {
+                return ResourceManager.GetString("ApplicationsChanged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to may be used for calls or voice chat.
+        /// </summary>
+        public static string ApplicationsCommunication {
+            get {
+                return ResourceManager.GetString("ApplicationsCommunication", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Applications that use the Windows default output device are processed automatically and play through the processing output.
+        /// </summary>
+        public static string ApplicationsDefaultFollow {
+            get {
+                return ResourceManager.GetString("ApplicationsDefaultFollow", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows default output device.
+        /// </summary>
+        public static string ApplicationsDefaultOutput {
+            get {
+                return ResourceManager.GetString("ApplicationsDefaultOutput", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select the applications whose audio should be processed. They are grouped by their current output device.
+        /// </summary>
+        public static string ApplicationsDescription {
+            get {
+                return ResourceManager.GetString("ApplicationsDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Several output devices per application.
+        /// </summary>
+        public static string ApplicationsDifferentOutputs {
+            get {
+                return ResourceManager.GetString("ApplicationsDifferentOutputs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable processing.
+        /// </summary>
+        public static string ApplicationsEnable {
+            get {
+                return ResourceManager.GetString("ApplicationsEnable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The output device of these applications could not be changed: {0}. All other audio is processed. To try again, turn audio processing off and on.
+        /// </summary>
+        public static string ApplicationsFailed {
+            get {
+                return ResourceManager.GetString("ApplicationsFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Some selected applications are not processed.
+        /// </summary>
+        public static string ApplicationsFailedTitle {
+            get {
+                return ResourceManager.GetString("ApplicationsFailedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to These applications use their own output device: {0}.
+        /// </summary>
+        public static string ApplicationsFound {
+            get {
+                return ResourceManager.GetString("ApplicationsFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to New applications are not processed.
+        /// </summary>
+        public static string ApplicationsFoundTitle {
+            get {
+                return ResourceManager.GetString("ApplicationsFoundTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows currently plays sound through: {0}. During processing, all applications that use the Windows default output device will be heard through: {1}.
+        /// </summary>
+        public static string ApplicationsOtherDevice {
+            get {
+                return ResourceManager.GetString("ApplicationsOtherDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Processing output: {0}.
+        /// </summary>
+        public static string ApplicationsOutput {
+            get {
+                return ResourceManager.GetString("ApplicationsOutput", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable audio processing?.
+        /// </summary>
+        public static string ApplicationsOutputTitle {
+            get {
+                return ResourceManager.GetString("ApplicationsOutputTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The selected applications get their own output devices back when processing stops, as soon as this is possible.
+        /// </summary>
+        public static string ApplicationsRestore {
+            get {
+                return ResourceManager.GetString("ApplicationsRestore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Review.
+        /// </summary>
+        public static string ApplicationsReview {
+            get {
+                return ResourceManager.GetString("ApplicationsReview", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select applications for audio processing.
+        /// </summary>
+        public static string ApplicationsTitle {
+            get {
+                return ResourceManager.GetString("ApplicationsTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The output device of these applications could not be determined, so they cannot be selected: {0}.
+        /// </summary>
+        public static string ApplicationsUnreadable {
+            get {
+                return ResourceManager.GetString("ApplicationsUnreadable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do not select.
+        /// </summary>
+        public static string ApplicationsWarningCancel {
+            get {
+                return ResourceManager.GetString("ApplicationsWarningCancel", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The audio may include calls or voice chat.
+        /// </summary>
+        public static string ApplicationsWarningCommunication {
+            get {
+                return ResourceManager.GetString("ApplicationsWarningCommunication", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Select anyway.
+        /// </summary>
+        public static string ApplicationsWarningConfirm {
+            get {
+                return ResourceManager.GetString("ApplicationsWarningConfirm", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to {0}: currently {1}, during processing {2}.
+        /// </summary>
+        public static string ApplicationsWarningOutputs {
+            get {
+                return ResourceManager.GetString("ApplicationsWarningOutputs", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to If an application is closed before audio processing stops, it gets its own output device back only after it is started again. Until then, it uses: {0}.
+        /// </summary>
+        public static string ApplicationsWarningRestore {
+            get {
+                return ResourceManager.GetString("ApplicationsWarningRestore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Other people may hear this audio.
+        /// </summary>
+        public static string ApplicationsWarningTitle {
+            get {
+                return ResourceManager.GetString("ApplicationsWarningTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Smart Quiet Cinema.
         /// </summary>
         public static string AppTitle {
@@ -174,6 +399,15 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string CaptureStopping {
             get {
                 return ResourceManager.GetString("CaptureStopping", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Close.
+        /// </summary>
+        public static string Close {
+            get {
+                return ResourceManager.GetString("Close", resourceCulture);
             }
         }
         
@@ -682,6 +916,177 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Applications waiting for their output device: {0}.
+        /// </summary>
+        public static string RecoveryCount {
+            get {
+                return ResourceManager.GetString("RecoveryCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Current output device: {0}.
+        /// </summary>
+        public static string RecoveryCurrent {
+            get {
+                return ResourceManager.GetString("RecoveryCurrent", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing changed the output device of these applications, and they do not have their original device back yet. Smart Quiet Cinema does not start other applications.
+        /// </summary>
+        public static string RecoveryDescription {
+            get {
+                return ResourceManager.GetString("RecoveryDescription", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows did not accept the change. Try again.
+        /// </summary>
+        public static string RecoveryFailed {
+            get {
+                return ResourceManager.GetString("RecoveryFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do not restore.
+        /// </summary>
+        public static string RecoveryForget {
+            get {
+                return ResourceManager.GetString("RecoveryForget", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Do not restore the original output device of this application: {0}? The saved information is deleted. Your Windows settings do not change.
+        /// </summary>
+        public static string RecoveryForgetQuestion {
+            get {
+                return ResourceManager.GetString("RecoveryForgetQuestion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to There is now an application from another publisher in its place, so its output device cannot be restored.
+        /// </summary>
+        public static string RecoveryIdentityReplaced {
+            get {
+                return ResourceManager.GetString("RecoveryIdentityReplaced", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The application has been updated or replaced since then. Restore the device only if it is still the same application.
+        /// </summary>
+        public static string RecoveryIdentityUncertain {
+            get {
+                return ResourceManager.GetString("RecoveryIdentityUncertain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The saved original output devices of applications are damaged and cannot be restored automatically. Check the applications in the Windows volume mixer.
+        /// </summary>
+        public static string RecoveryLost {
+            get {
+                return ResourceManager.GetString("RecoveryLost", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check the output devices of your applications.
+        /// </summary>
+        public static string RecoveryLostTitle {
+            get {
+                return ResourceManager.GetString("RecoveryLostTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The output device of the application cannot be determined yet. Start the application and play audio. The restoration is retried automatically.
+        /// </summary>
+        public static string RecoveryNotAnswering {
+            get {
+                return ResourceManager.GetString("RecoveryNotAnswering", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The application is not running. Its output device is restored after you start it.
+        /// </summary>
+        public static string RecoveryNotRunning {
+            get {
+                return ResourceManager.GetString("RecoveryNotRunning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Original output device: {0}.
+        /// </summary>
+        public static string RecoveryOriginal {
+            get {
+                return ResourceManager.GetString("RecoveryOriginal", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The original output device is not available. Connect it.
+        /// </summary>
+        public static string RecoveryOutputUnavailable {
+            get {
+                return ResourceManager.GetString("RecoveryOutputUnavailable", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Smart Quiet Cinema was closed before it could restore the device. You may have changed the setting yourself since then, so decide whether to restore the original device.
+        /// </summary>
+        public static string RecoveryOwnershipUncertain {
+            get {
+                return ResourceManager.GetString("RecoveryOwnershipUncertain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore device.
+        /// </summary>
+        public static string RecoveryRestore {
+            get {
+                return ResourceManager.GetString("RecoveryRestore", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Try again.
+        /// </summary>
+        public static string RecoveryRetry {
+            get {
+                return ResourceManager.GetString("RecoveryRetry", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Applications that need your decision: {0}.
+        /// </summary>
+        public static string RecoveryReviewCount {
+            get {
+                return ResourceManager.GetString("RecoveryReviewCount", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore application output devices.
+        /// </summary>
+        public static string RecoveryTitle {
+            get {
+                return ResourceManager.GetString("RecoveryTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to The Windows sound output was not restored.
         /// </summary>
         public static string RestoreErrorTitle {
@@ -840,6 +1245,33 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string UnknownDevice {
             get {
                 return ResourceManager.GetString("UnknownDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is off, and Windows is sending sound to a virtual audio device. If you do not hear any sound, select another output device in Windows sound settings.
+        /// </summary>
+        public static string VirtualOutput {
+            get {
+                return ResourceManager.GetString("VirtualOutput", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open sound settings.
+        /// </summary>
+        public static string VirtualOutputSettings {
+            get {
+                return ResourceManager.GetString("VirtualOutputSettings", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A virtual audio device is selected in Windows.
+        /// </summary>
+        public static string VirtualOutputTitle {
+            get {
+                return ResourceManager.GetString("VirtualOutputTitle", resourceCulture);
             }
         }
     }

@@ -117,6 +117,81 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ApplicationsApply" xml:space="preserve">
+    <value>Apply</value>
+  </data>
+  <data name="ApplicationsChanged" xml:space="preserve">
+    <value>The applications or output devices have changed. Check your selection and confirm it again.</value>
+  </data>
+  <data name="ApplicationsCommunication" xml:space="preserve">
+    <value>may be used for calls or voice chat</value>
+  </data>
+  <data name="ApplicationsDefaultFollow" xml:space="preserve">
+    <value>Applications that use the Windows default output device are processed automatically and play through the processing output.</value>
+  </data>
+  <data name="ApplicationsDefaultOutput" xml:space="preserve">
+    <value>Windows default output device</value>
+  </data>
+  <data name="ApplicationsDescription" xml:space="preserve">
+    <value>Select the applications whose audio should be processed. They are grouped by their current output device.</value>
+  </data>
+  <data name="ApplicationsDifferentOutputs" xml:space="preserve">
+    <value>Several output devices per application</value>
+  </data>
+  <data name="ApplicationsEnable" xml:space="preserve">
+    <value>Enable processing</value>
+  </data>
+  <data name="ApplicationsFailed" xml:space="preserve">
+    <value>The output device of these applications could not be changed: {0}. All other audio is processed. To try again, turn audio processing off and on.</value>
+  </data>
+  <data name="ApplicationsFailedTitle" xml:space="preserve">
+    <value>Some selected applications are not processed</value>
+  </data>
+  <data name="ApplicationsFound" xml:space="preserve">
+    <value>These applications use their own output device: {0}</value>
+  </data>
+  <data name="ApplicationsFoundTitle" xml:space="preserve">
+    <value>New applications are not processed</value>
+  </data>
+  <data name="ApplicationsOtherDevice" xml:space="preserve">
+    <value>Windows currently plays sound through: {0}. During processing, all applications that use the Windows default output device will be heard through: {1}.</value>
+  </data>
+  <data name="ApplicationsOutput" xml:space="preserve">
+    <value>Processing output: {0}</value>
+  </data>
+  <data name="ApplicationsOutputTitle" xml:space="preserve">
+    <value>Enable audio processing?</value>
+  </data>
+  <data name="ApplicationsRestore" xml:space="preserve">
+    <value>The selected applications get their own output devices back when processing stops, as soon as this is possible.</value>
+  </data>
+  <data name="ApplicationsReview" xml:space="preserve">
+    <value>Review</value>
+  </data>
+  <data name="ApplicationsTitle" xml:space="preserve">
+    <value>Select applications for audio processing</value>
+  </data>
+  <data name="ApplicationsUnreadable" xml:space="preserve">
+    <value>The output device of these applications could not be determined, so they cannot be selected: {0}</value>
+  </data>
+  <data name="ApplicationsWarningCancel" xml:space="preserve">
+    <value>Do not select</value>
+  </data>
+  <data name="ApplicationsWarningCommunication" xml:space="preserve">
+    <value>The audio may include calls or voice chat.</value>
+  </data>
+  <data name="ApplicationsWarningConfirm" xml:space="preserve">
+    <value>Select anyway</value>
+  </data>
+  <data name="ApplicationsWarningOutputs" xml:space="preserve">
+    <value>{0}: currently {1}, during processing {2}.</value>
+  </data>
+  <data name="ApplicationsWarningRestore" xml:space="preserve">
+    <value>If an application is closed before audio processing stops, it gets its own output device back only after it is started again. Until then, it uses: {0}.</value>
+  </data>
+  <data name="ApplicationsWarningTitle" xml:space="preserve">
+    <value>Other people may hear this audio</value>
+  </data>
   <data name="AppTitle" xml:space="preserve">
     <value>Smart Quiet Cinema</value>
   </data>
@@ -155,6 +230,9 @@
   </data>
   <data name="CaptureStopping" xml:space="preserve">
     <value>Stopping capture...</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Close</value>
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Correction intensity</value>
@@ -324,6 +402,63 @@
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>Audio processing is off. The virtual audio device (SmartQuietCinema or CABLE Input) was already the Windows output before processing started, so there is no sound now. Select your output device in Windows sound settings.</value>
   </data>
+  <data name="RecoveryCount" xml:space="preserve">
+    <value>Applications waiting for their output device: {0}</value>
+  </data>
+  <data name="RecoveryCurrent" xml:space="preserve">
+    <value>Current output device: {0}</value>
+  </data>
+  <data name="RecoveryDescription" xml:space="preserve">
+    <value>Audio processing changed the output device of these applications, and they do not have their original device back yet. Smart Quiet Cinema does not start other applications.</value>
+  </data>
+  <data name="RecoveryFailed" xml:space="preserve">
+    <value>Windows did not accept the change. Try again.</value>
+  </data>
+  <data name="RecoveryForget" xml:space="preserve">
+    <value>Do not restore</value>
+  </data>
+  <data name="RecoveryForgetQuestion" xml:space="preserve">
+    <value>Do not restore the original output device of this application: {0}? The saved information is deleted. Your Windows settings do not change.</value>
+  </data>
+  <data name="RecoveryIdentityReplaced" xml:space="preserve">
+    <value>There is now an application from another publisher in its place, so its output device cannot be restored.</value>
+  </data>
+  <data name="RecoveryIdentityUncertain" xml:space="preserve">
+    <value>The application has been updated or replaced since then. Restore the device only if it is still the same application.</value>
+  </data>
+  <data name="RecoveryLost" xml:space="preserve">
+    <value>The saved original output devices of applications are damaged and cannot be restored automatically. Check the applications in the Windows volume mixer.</value>
+  </data>
+  <data name="RecoveryLostTitle" xml:space="preserve">
+    <value>Check the output devices of your applications</value>
+  </data>
+  <data name="RecoveryNotAnswering" xml:space="preserve">
+    <value>The output device of the application cannot be determined yet. Start the application and play audio. The restoration is retried automatically.</value>
+  </data>
+  <data name="RecoveryNotRunning" xml:space="preserve">
+    <value>The application is not running. Its output device is restored after you start it.</value>
+  </data>
+  <data name="RecoveryOriginal" xml:space="preserve">
+    <value>Original output device: {0}</value>
+  </data>
+  <data name="RecoveryOutputUnavailable" xml:space="preserve">
+    <value>The original output device is not available. Connect it.</value>
+  </data>
+  <data name="RecoveryOwnershipUncertain" xml:space="preserve">
+    <value>Smart Quiet Cinema was closed before it could restore the device. You may have changed the setting yourself since then, so decide whether to restore the original device.</value>
+  </data>
+  <data name="RecoveryRestore" xml:space="preserve">
+    <value>Restore device</value>
+  </data>
+  <data name="RecoveryRetry" xml:space="preserve">
+    <value>Try again</value>
+  </data>
+  <data name="RecoveryReviewCount" xml:space="preserve">
+    <value>Applications that need your decision: {0}</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Restore application output devices</value>
+  </data>
   <data name="RestoreErrorTitle" xml:space="preserve">
     <value>The Windows sound output was not restored</value>
   </data>
@@ -377,5 +512,14 @@
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>unknown device</value>
+  </data>
+  <data name="VirtualOutput" xml:space="preserve">
+    <value>Audio processing is off, and Windows is sending sound to a virtual audio device. If you do not hear any sound, select another output device in Windows sound settings.</value>
+  </data>
+  <data name="VirtualOutputSettings" xml:space="preserve">
+    <value>Open sound settings</value>
+  </data>
+  <data name="VirtualOutputTitle" xml:space="preserve">
+    <value>A virtual audio device is selected in Windows</value>
   </data>
 </root>

@@ -35,6 +35,18 @@ namespace SmartQuietCinema.Maui.Services
 
         /// <summary>Processing is off and the default outputs could not be returned to an available device.</summary>
         RestoreFailed,
+
+        /// <summary>Processing is active, but selected applications could not be redirected.</summary>
+        ApplicationsFailed,
+
+        /// <summary>Processing is active, and applications with their own output appeared.</summary>
+        ApplicationsFound,
+
+        /// <summary>Stored original outputs of applications were damaged.</summary>
+        ApplicationRecoveryLost,
+
+        /// <summary>Processing is off, and Windows plays on the virtual device without a known reason.</summary>
+        VirtualOutput,
     }
 
     /// <summary>How urgent the notification is. It decides the color of the border, which only supports the text.</summary>
@@ -90,13 +102,31 @@ namespace SmartQuietCinema.Maui.Services
             return isLostOutput ? ProcessingNoticeKind.OutputReturned : ProcessingNoticeKind.OtherOutputSelected;
         }
 
+        /// <summary>Selects a notification about single applications or the virtual device. It appears only when nothing more important is shown.</summary>
+        /// <param name="status">The current processing status.</param>
+        /// <param name="applications">What there is to tell about applications.</param>
+        /// <param name="isVirtualOutput">Whether the hint about the virtual device is due.</param>
+        /// <returns>The content.</returns>
+        public static ProcessingNoticeKind SelectApplications(AudioProcessingStatus status, ApplicationProcessingStatus applications, bool isVirtualOutput)
+        {
+            if (status.State == AudioProcessingState.Running && applications.Failed.Count > 0) return ProcessingNoticeKind.ApplicationsFailed;
+            if (status.State == AudioProcessingState.Running && applications.New.Count > 0) return ProcessingNoticeKind.ApplicationsFound;
+            if (applications.HasLostRecovery) return ProcessingNoticeKind.ApplicationRecoveryLost;
+            return isVirtualOutput && status.State == AudioProcessingState.Off ? ProcessingNoticeKind.VirtualOutput : ProcessingNoticeKind.None;
+        }
+
+        /// <summary>Gets whether the user can close a notification. The others describe a state that closing would not end.</summary>
+        /// <param name="kind">The content of the notification.</param>
+        /// <returns>Whether it has a button for that.</returns>
+        public static bool IsDismissible(ProcessingNoticeKind kind) => kind is ProcessingNoticeKind.ApplicationsFailed or ProcessingNoticeKind.ApplicationsFound or ProcessingNoticeKind.ApplicationRecoveryLost or ProcessingNoticeKind.VirtualOutput;
+
         /// <summary>Gets the urgency of a notification.</summary>
         /// <param name="kind">The content of the notification.</param>
         /// <returns>The tone. It has no meaning while no notification is shown.</returns>
         public static ProcessingNoticeTone GetTone(ProcessingNoticeKind kind) => kind switch
         {
             ProcessingNoticeKind.TimedOut or ProcessingNoticeKind.ContinueFailed or ProcessingNoticeKind.RestoreFailed => ProcessingNoticeTone.Error,
-            ProcessingNoticeKind.OutputReturned or ProcessingNoticeKind.OtherOutputSelected => ProcessingNoticeTone.Action,
+            ProcessingNoticeKind.OutputReturned or ProcessingNoticeKind.OtherOutputSelected or ProcessingNoticeKind.ApplicationsFound or ProcessingNoticeKind.VirtualOutput => ProcessingNoticeTone.Action,
             _ => ProcessingNoticeTone.Warning,
         };
     }

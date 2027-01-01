@@ -145,6 +145,7 @@ namespace SmartQuietCinema.Tests
         {
             Instance owner = await StartOwnerAsync();
             owner.Crash();
+            owner.WaitForEnd(); // Until the thread is gone it still owns the mutex, so a start at that moment correctly tries to activate it.
             Instance next = Create();
 
             Assert.Equal(StartupDecision.Start, await next.EnterAsync().WaitAsync(Unreached));
@@ -317,6 +318,9 @@ namespace SmartQuietCinema.Tests
 
             /// <summary>Ends the thread without a release. Windows then marks an owned mutex as abandoned.</summary>
             public void Crash() => _work.CompleteAdding();
+
+            /// <summary>Waits until the system has noticed the end of the process, which abandons its mutex.</summary>
+            public void WaitForEnd() => Assert.True(_thread.Join(Unreached));
 
             /// <summary>Ends the process after a test. The mutex is abandoned if the process still owned it.</summary>
             public void Dispose()

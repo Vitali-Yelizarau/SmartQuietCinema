@@ -52,6 +52,11 @@ namespace SmartQuietCinema.Core.Routing
     /// processing can start or continue, and the same watch gives the default outputs back when that becomes possible. Processing is off
     /// afterwards, and the application stays open: only the user decides whether it closes.
     /// </para>
+    /// <para>
+    /// Applications with their own output are the matter of <see cref="ApplicationProcessing"/>, which shares the semaphore and is called at fixed points: after the
+    /// default outputs were taken, and before they are given back. A consent of the user covers one output. It is checked before every activation, and nothing is
+    /// started when it does not fit anymore. Every other problem with an application leaves processing running and is reported separately.
+    /// </para>
     /// </remarks>
     public sealed class AudioProcessingController : IAsyncDisposable
     {
@@ -111,6 +116,7 @@ namespace SmartQuietCinema.Core.Routing
         // Guarded by _lifecycle. The output is set from a successful activation until processing is off, also while no session exists because the output is
         // lost or the computer has slept. The virtual endpoint belongs to it as long as the default outputs are owned.
         private readonly DefaultRenderRouting _routing;
+        private readonly ApplicationProcessing? _applications;
         private AudioRouteSession? _session;
         private AudioOutputDevice? _output;
         private string? _virtualEndpointId;
@@ -132,7 +138,11 @@ namespace SmartQuietCinema.Core.Routing
         /// <param name="powerMonitor">Reports sleep and resume. The controller does not dispose it.</param>
         /// <param name="time">The clock of the waiting periods.</param>
         /// <param name="log">Receives every status with its technical details.</param>
-        public AudioProcessingController(IAudioOutputDeviceProvider endpointProvider, IAudioRouteSessionFactory sessionFactory, IDefaultRenderEndpoints defaultEndpoints, IRoutingRecoveryStore recoveryStore, IAudioEndpointMonitor endpointMonitor, ISystemPowerMonitor powerMonitor, TimeProvider time, IDiagnosticLog log)
+        /// <param name="applications">
+        /// Allows the routing of single applications. Null when the system does not support it: processing then works the same way, but applications with their own
+        /// output are not processed.
+        /// </param>
+        public AudioProcessingController(IAudioOutputDeviceProvider endpointProvider, IAudioRouteSessionFactory sessionFactory, IDefaultRenderEndpoints defaultEndpoints, IRoutingRecoveryStore recoveryStore, IAudioEndpointMonitor endpointMonitor, ISystemPowerMonitor powerMonitor, TimeProvider time, IDiagnosticLog log, ApplicationRoutingPorts? applications = null)
         {
             _endpointProvider = endpointProvider ?? throw new ArgumentNullException(nameof(endpointProvider));
             _sessionFactory = sessionFactory ?? throw new ArgumentNullException(nameof(sessionFactory));
@@ -142,6 +152,7 @@ namespace SmartQuietCinema.Core.Routing
             _time = time ?? throw new ArgumentNullException(nameof(time));
             _log = log ?? throw new ArgumentNullException(nameof(log));
             _routing = new(defaultEndpoints, recoveryStore);
+            if (applications is not null) _applications = new(applications, endpointProvider, defaultEndpoints, () => _routing.OriginalOutputs, _lifecycle, time, log);
             _sleep = new(powerMonitor);
             _endpointMonitor.Changed += OnEndpointsChanged;
             _powerMonitor.Changed += OnPowerChanged;
@@ -155,6 +166,9 @@ namespace SmartQuietCinema.Core.Routing
 
         /// <summary>Gets the current state and the last failure.</summary>
         public AudioProcessingStatus Status => Volatile.Read(ref _status);
+
+        /// <summary>Gets the routing of single applications, or null when the system does not support it. The controller decides when it acts.</summary>
+        public ApplicationProcessing? Applications => _applications;
 
         /// <summary>Gets how long the application still waits for the lost output, or zero when it does not wait.</summary>
         public TimeSpan ReconnectionTimeRemaining => (Volatile.Read(ref _outputWatch) as OutputReconnection)?.Remaining ?? TimeSpan.Zero;
@@ -186,20 +200,26 @@ namespace SmartQuietCinema.Core.Routing
         /// sleep is awaited, the request replaces the answer.
         /// </summary>
         /// <param name="outputId">The opaque ID of the selected output, or null when nothing is selected.</param>
-        /// <returns>A task that completes when the route runs and receives the default outputs, or when the failure was published in <see cref="Status"/>. Start failures are not thrown.</returns>
-        public async Task StartAsync(string? outputId)
+        /// <param name="selection">The applications that the user confirmed, or null when the user was not asked. Then no application is redirected.</param>
+        /// <returns>
+        /// A task that completes when the route runs and receives the default outputs, or when the failure was published in <see cref="Status"/>. Start failures are
+        /// not thrown. Its result is false when nothing was started, because the situation is not the one anymore that the user confirmed: ask again.
+        /// </returns>
+        public async Task<bool> StartAsync(string? outputId, ConfirmedApplicationSelection? selection = null)
         {
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (_shutdown.IsCancellationRequested || Volatile.Read(ref _isExitRequested)) return;
-                await Task.Run(async () =>
+                if (_shutdown.IsCancellationRequested || Volatile.Read(ref _isExitRequested)) return true;
+                return await Task.Run(async () =>
                 {
                     await ApplySleepAsync().ConfigureAwait(false);
-                    if (_output is not null && Status.State != AudioProcessingState.AwaitingConfirmation) return;
+                    if (_output is not null && Status.State != AudioProcessingState.AwaitingConfirmation) return true;
+                    if (!IsConsentValid(selection, outputId)) return false;
                     _output = null;
                     AttemptResult result = await ActivateAsync(outputId).ConfigureAwait(false);
-                    if (result.Failure is not null) Publish(new(AudioProcessingState.Off, result.Failure, result.Error));
+                    if (result.Failure is not null || result.IsConsentRequired) Publish(new(AudioProcessingState.Off, result.Failure, result.Error));
+                    return !result.IsConsentRequired;
                 }).ConfigureAwait(false);
             }
             finally
@@ -213,25 +233,36 @@ namespace SmartQuietCinema.Core.Routing
         /// reconnection. Has no effect when processing was turned off meanwhile.
         /// </summary>
         /// <param name="outputId">The opaque ID of the selected output, or null when nothing is selected.</param>
-        /// <returns>A task that completes when the route runs, or when the failure was published in <see cref="Status"/>. Failures are not thrown and leave processing suspended.</returns>
+        /// <param name="selection">
+        /// The applications that the user confirmed for this output, or null when the user was not asked. Null is enough for the output of the present consent, and
+        /// for another one while no application is redirected.
+        /// </param>
+        /// <returns>
+        /// A task that completes when the route runs, or when the failure was published in <see cref="Status"/>. Failures are not thrown and leave processing
+        /// suspended. Its result is false when the user has to be asked about the applications first. Processing is suspended then as well, without a wait for the lost
+        /// output, because the user has decided against it.
+        /// </returns>
         /// <remarks>
         /// The selection wins over an automatic reconnection that finished just before: a route to another output is replaced. Unlike the
         /// automatic reconnection, this request takes the default outputs again if they were changed during the interruption, because the user
         /// asked for processing now. The outputs selected meanwhile are recorded and restored later.
         /// </remarks>
-        public async Task ResumeAsync(string? outputId)
+        public async Task<bool> ResumeAsync(string? outputId, ConfirmedApplicationSelection? selection = null)
         {
-            if (Volatile.Read(ref _isExitRequested)) return;
+            if (Volatile.Read(ref _isExitRequested)) return true;
             Volatile.Read(ref _outputWatch)?.Cancel();
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                await Task.Run(async () =>
+                return await Task.Run(async () =>
                 {
                     await ApplySleepAsync().ConfigureAwait(false);
-                    if (_output is null || IsEnding) return;
-                    if (_session is not null && AudioEndpointSnapshot.IsSameEndpoint(_output.Id, outputId)) return;
-                    await ContinueOnSelectedOutputAsync(outputId).ConfigureAwait(false);
+                    if (_output is null || IsEnding) return true;
+                    if (_session is not null && AudioEndpointSnapshot.IsSameEndpoint(_output.Id, outputId)) return true;
+                    if (IsConsentValid(selection, outputId)) return await ContinueOnSelectedOutputAsync(outputId).ConfigureAwait(false);
+                    // A route that was reconnected meanwhile keeps running on the output that the user has agreed to.
+                    if (_session is null) await SuspendWithoutWaitAsync(default, Status.SleepCycle).ConfigureAwait(false);
+                    return false;
                 }).ConfigureAwait(false);
             }
             finally
@@ -245,20 +276,57 @@ namespace SmartQuietCinema.Core.Routing
         /// not current anymore, for example because the computer has slept again.
         /// </summary>
         /// <param name="sleepCycle">The <see cref="AudioProcessingStatus.SleepCycle"/> of the question that the user answered.</param>
+        /// <param name="selection">The applications that the user confirmed now, or null to use the consent from before the sleep again.</param>
         /// <returns>
         /// A task that completes when the route runs, or when the failure was published in <see cref="Status"/>. After a failure the default outputs are
-        /// given back again and the question stays open.
+        /// given back again and the question stays open. Its result is false when the earlier consent does not cover the present situation. Nothing was changed
+        /// then, and the question stays open until the user has confirmed the applications again.
         /// </returns>
-        public async Task ConfirmResumeAsync(int sleepCycle)
+        public async Task<bool> ConfirmResumeAsync(int sleepCycle, ConfirmedApplicationSelection? selection = null)
         {
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (IsEnding || Volatile.Read(ref _isExitRequested)) return;
-                await Task.Run(async () =>
+                if (IsEnding || Volatile.Read(ref _isExitRequested)) return true;
+                return await Task.Run(async () =>
                 {
                     await ApplySleepAsync().ConfigureAwait(false);
-                    if (IsQuestionOpen(sleepCycle)) await ContinueAfterSleepAsync(sleepCycle).ConfigureAwait(false);
+                    if (!IsQuestionOpen(sleepCycle)) return true;
+                    return IsConsentValid(selection ?? _applications?.Consent, _output!.Id) && await ContinueAfterSleepAsync(sleepCycle).ConfigureAwait(false);
+                }).ConfigureAwait(false);
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
+        /// <summary>
+        /// Applies a changed selection of applications while processing is active, because the user reviewed them. Applications that are not selected anymore get their
+        /// outputs back. Has no effect without a running route.
+        /// </summary>
+        /// <param name="selection">The applications that the user confirmed for the output in use.</param>
+        /// <returns>A task whose result is false when an application has changed since the dialog, so the user has to be asked again. Processing continues in any case.</returns>
+        public async Task<bool> ApplySelectionAsync(ConfirmedApplicationSelection selection)
+        {
+            ArgumentNullException.ThrowIfNull(selection);
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (_applications is null || IsEnding || Volatile.Read(ref _isExitRequested)) return true;
+                return await Task.Run(async () =>
+                {
+                    await ApplySleepAsync().ConfigureAwait(false);
+                    if (_session is null) return true;
+                    if (!IsConsentValid(selection, _output!.Id)) return false;
+                    try
+                    {
+                        await _applications.RestoreUnselectedAsync().ConfigureAwait(false);
+                        await _applications.RedirectAsync(_virtualEndpointId!, _shutdown.Token).ConfigureAwait(false);
+                        return true;
+                    }
+                    catch (ApplicationConsentException) { return false; }
+                    catch (OperationCanceledException) { return true; } // The shutdown that follows gives everything back.
                 }).ConfigureAwait(false);
             }
             finally
@@ -296,7 +364,8 @@ namespace SmartQuietCinema.Core.Routing
                 if (_session is not null || _output is not AudioOutputDevice lost) return [];
                 return await Task.Run(() =>
                 {
-                    IReadOnlyList<string> restorable = _routing.FindRestorableOutputs();
+                    // Applications with an own output are heard there again as well.
+                    IReadOnlyList<string> restorable = [.. _routing.FindRestorableOutputs(), .. _applications?.RedirectedOutputs ?? []];
                     return restorable.Count == 0 ? [] : _endpointProvider.GetActiveEndpoints().OutputDevices
                         .Where(device => restorable.Contains(device.Id, StringComparer.OrdinalIgnoreCase) && !AudioEndpointSnapshot.IsSameEndpoint(device.Id, lost.Id))
                         .Select(device => device.Name).ToArray();
@@ -374,6 +443,7 @@ namespace SmartQuietCinema.Core.Routing
                 {
                     // Checked again, because the device can have disappeared since it was displayed.
                     if (_endpointProvider.GetActiveEndpoints().FindRouteTarget(outputId) is not AudioOutputDevice output) return ExitOutputResult.OutputUnavailable;
+                    await RestoreApplicationsAsync().ConfigureAwait(false);
                     DefaultRenderRouting.RestoreResult result = await _routing.AssignAsync(output.Id).ConfigureAwait(false);
                     await EndProcessingAsync(result).ConfigureAwait(false);
                     return _restoration is null ? ExitOutputResult.Applied : ExitOutputResult.Failed;
@@ -455,6 +525,7 @@ namespace SmartQuietCinema.Core.Routing
             }
             finally
             {
+                _applications?.Dispose();
                 _lifecycle.Release();
             }
         }
@@ -466,6 +537,8 @@ namespace SmartQuietCinema.Core.Routing
         /// <returns>A task that completes when the outcome was published.</returns>
         private async Task RecoverRoutingAsync()
         {
+            // First, as at a normal end: the default outputs can still be silent, and then nothing is heard on a wrong device in between.
+            if (_applications is not null) await _applications.RecoverAsync().ConfigureAwait(false);
             PendingRestoration? before = _restoration;
             DefaultRenderRouting.RestoreResult result = before is null ? await _routing.RecoverAsync().ConfigureAwait(false) : await GiveRoutingBackAsync().ConfigureAwait(false);
             TrackRestoration(result.Pending);
@@ -508,6 +581,7 @@ namespace SmartQuietCinema.Core.Routing
             PendingRestoration? pending = _routing.FindMissingOutputs();
             if (pending is null)
             {
+                await RestoreApplicationsAsync().ConfigureAwait(false);
                 DefaultRenderRouting.RestoreResult result = await _routing.RestoreAsync().ConfigureAwait(false);
                 bool wasUserAsked = _restoration is not null;
                 if (result.Pending is not null || wasUserAsked)
@@ -615,12 +689,15 @@ namespace SmartQuietCinema.Core.Routing
                 session = _sessionFactory.Create(virtualEndpointId, output!.Id);
                 await session.StartAsync(_shutdown.Token, _sleep.CreateGuard(_enteredSleepCycle)).ConfigureAwait(false);
                 await _routing.SwitchAsync(virtualEndpointId, _shutdown.Token).ConfigureAwait(false);
+                // Last, because an application that is redirected earlier would be heard without processing on the default output of Windows.
+                if (_applications is not null) await _applications.RedirectAsync(virtualEndpointId, _shutdown.Token).ConfigureAwait(false);
                 ThrowIfSleepPending();
             }
             catch (Exception exception)
             {
                 // Asked again, because the streams can also have failed because of the sleep.
                 bool isSleep = output is not null && !_shutdown.IsCancellationRequested && IsSleepPending();
+                await RestoreApplicationsAsync(isConsentKept: true).ConfigureAwait(false);
                 // Without the ownership nothing was changed, and an earlier restoration can still be pending.
                 if (_routing.IsOwned) TrackRestoration((await _routing.RestoreAsync().ConfigureAwait(false)).Pending);
                 if (session is not null) await ReleaseAsync(session).ConfigureAwait(false);
@@ -631,6 +708,7 @@ namespace SmartQuietCinema.Core.Routing
                     return new(isPresent);
                 }
 
+                if (exception is ApplicationConsentException) return new(isPresent, IsConsentRequired: true);
                 if (exception is not OperationCanceledException || !_shutdown.IsCancellationRequested) return new(isPresent, Classify(exception), exception);
                 Publish(new(AudioProcessingState.Off));
                 return new(isPresent);
@@ -641,6 +719,29 @@ namespace SmartQuietCinema.Core.Routing
             _virtualEndpointId = virtualEndpointId;
             Run(session, output);
             return new(isPresent);
+        }
+
+        /// <summary>
+        /// Gives the applications their own outputs back. Must run before the default outputs are given back, because an application with the default output would be
+        /// heard on the device of Windows in between. The caller holds the lifecycle semaphore.
+        /// </summary>
+        /// <param name="isConsentKept">Whether another attempt or the question after a sleep can use the consent of the user again.</param>
+        /// <returns>A task that completes when every application was tried.</returns>
+        private Task RestoreApplicationsAsync(bool isConsentKept = false) => _applications?.RestoreAsync(isConsentKept) ?? Task.CompletedTask;
+
+        /// <summary>Checks whether the consent of the user covers the present situation. The caller holds the lifecycle semaphore.</summary>
+        /// <param name="selection">The consent, or null when the user was not asked.</param>
+        /// <param name="outputId">The output that processing will use.</param>
+        /// <returns>Whether processing may go on.</returns>
+        private bool IsConsentValid(ConfirmedApplicationSelection? selection, string? outputId)
+        {
+            try { return _applications?.Check(selection, outputId) ?? true; }
+            catch (Exception exception)
+            {
+                // The endpoints cannot be read. The activation reads them again and reports the error.
+                _log.Write("The confirmed applications could not be checked.", exception);
+                return true;
+            }
         }
 
         /// <summary>Checks whether the computer is about to sleep, or has slept since the last <see cref="ApplySleepAsync"/>.</summary>
@@ -713,7 +814,12 @@ namespace SmartQuietCinema.Core.Routing
                 ThrowIfSleepPending();
                 session = _sessionFactory.Create(_virtualEndpointId!, output.Id);
                 await session.StartAsync(cancellationToken, _sleep.CreateGuard(_enteredSleepCycle)).ConfigureAwait(false);
-                if (takesDefaultOutputs) await _routing.SwitchAsync(_virtualEndpointId!, cancellationToken).ConfigureAwait(false);
+                if (takesDefaultOutputs)
+                {
+                    await _routing.SwitchAsync(_virtualEndpointId!, cancellationToken).ConfigureAwait(false);
+                    if (_applications is not null) await _applications.RedirectAsync(_virtualEndpointId!, cancellationToken).ConfigureAwait(false);
+                }
+
                 cancellationToken.ThrowIfCancellationRequested();
                 ThrowIfSleepPending();
                 Run(session, output);
@@ -722,14 +828,14 @@ namespace SmartQuietCinema.Core.Routing
             catch (Exception exception)
             {
                 if (session is not null) await ReleaseAsync(session).ConfigureAwait(false);
-                return new(isPresent, Classify(exception), exception);
+                return exception is ApplicationConsentException ? new(isPresent, IsConsentRequired: true) : new(isPresent, Classify(exception), exception);
             }
         }
 
         /// <summary>Replaces the lost output, or a route that was reconnected meanwhile, by the output the user selected. The caller holds the lifecycle semaphore.</summary>
-        /// <param name="outputId">The selected output ID, or null.</param>
-        /// <returns>A task that completes when the outcome was published.</returns>
-        private async Task ContinueOnSelectedOutputAsync(string? outputId)
+        /// <param name="outputId">The selected output ID, or null. The consent for it was checked.</param>
+        /// <returns>A task that completes when the outcome was published. Its result is false when an application changed meanwhile, so the user has to be asked again.</returns>
+        private async Task<bool> ContinueOnSelectedOutputAsync(string? outputId)
         {
             int sleepCycle = Status.SleepCycle;
             Volatile.Write(ref _outputWatch, null);
@@ -741,12 +847,29 @@ namespace SmartQuietCinema.Core.Routing
                 await ReleaseAsync(reconnected).ConfigureAwait(false);
             }
 
+            // Before the new output plays, so an application that the user left out is not heard there.
+            if (_applications is not null) await _applications.RestoreUnselectedAsync().ConfigureAwait(false);
             // After a sleep the default outputs can already have been given back. Taking them again is a complete activation.
             AttemptResult result = _routing.IsOwned ? await ReopenAsync(outputId, takesDefaultOutputs: true, _shutdown.Token).ConfigureAwait(false) : await ActivateAsync(outputId).ConfigureAwait(false);
             // A stop or shutdown that was requested meanwhile publishes the final state itself.
-            if (result.Failure is null || IsEnding) return;
-            if (IsSleepPending()) await SuspendForSleepAsync().ConfigureAwait(false);
-            else Publish(new(AudioProcessingState.Suspended, result.Failure, result.Error, _output, SleepCycle: sleepCycle));
+            if (!result.IsConsentRequired && result.Failure is null || IsEnding) return true;
+            await SuspendWithoutWaitAsync(result, sleepCycle).ConfigureAwait(false);
+            return !result.IsConsentRequired;
+        }
+
+        /// <summary>
+        /// Keeps processing suspended after an unsuccessful request of the user, which has ended the wait for the lost output. The caller holds the lifecycle
+        /// semaphore.
+        /// </summary>
+        /// <param name="result">The result of the attempt.</param>
+        /// <param name="sleepCycle">The sleep that interrupted processing, or zero.</param>
+        /// <returns>A task that completes when the state was published.</returns>
+        private Task SuspendWithoutWaitAsync(AttemptResult result, int sleepCycle)
+        {
+            if (IsSleepPending()) return SuspendForSleepAsync();
+            Volatile.Write(ref _outputWatch, null);
+            Publish(new(AudioProcessingState.Suspended, result.Failure, result.Error, _output, SleepCycle: sleepCycle));
+            return Task.CompletedTask;
         }
 
         /// <summary>
@@ -754,8 +877,8 @@ namespace SmartQuietCinema.Core.Routing
         /// lifecycle semaphore and has checked that the question is open.
         /// </summary>
         /// <param name="sleepCycle">The cycle of the question. It stays the same after a failure, because the user can answer it again.</param>
-        /// <returns>A task that completes when the outcome was published.</returns>
-        private async Task ContinueAfterSleepAsync(int sleepCycle)
+        /// <returns>A task that completes when the outcome was published. Its result is false when an application changed meanwhile, so the user has to be asked again.</returns>
+        private async Task<bool> ContinueAfterSleepAsync(int sleepCycle)
         {
             AudioOutputDevice output = _output!;
             AttemptResult result = await ActivateAsync(output.Id).ConfigureAwait(false);
@@ -765,7 +888,8 @@ namespace SmartQuietCinema.Core.Routing
                 result = await ActivateAsync(output.Id).ConfigureAwait(false);
             }
 
-            if (result.Failure is not null) Publish(new(AudioProcessingState.AwaitingConfirmation, result.Failure, result.Error, _output, SleepCycle: sleepCycle));
+            if (result.Failure is not null || result.IsConsentRequired) Publish(new(AudioProcessingState.AwaitingConfirmation, result.Failure, result.Error, _output, SleepCycle: sleepCycle));
+            return !result.IsConsentRequired;
         }
 
         /// <summary>Checks whether a question after a sleep still waits for its answer. The caller holds the lifecycle semaphore.</summary>
@@ -971,6 +1095,7 @@ namespace SmartQuietCinema.Core.Routing
         /// <returns>A task that completes when the question was published.</returns>
         private async Task AskAsync()
         {
+            await RestoreApplicationsAsync(isConsentKept: true).ConfigureAwait(false);
             DefaultRenderRouting.RestoreResult result = await GiveRoutingBackAsync().ConfigureAwait(false);
             Volatile.Write(ref _outputWatch, null);
             _virtualEndpointId = null;
@@ -1060,6 +1185,7 @@ namespace SmartQuietCinema.Core.Routing
         {
             Volatile.Read(ref _outputWatch)?.Signal();
             Volatile.Read(ref _restorationWatch)?.Signal();
+            _applications?.OnEndpointsChanged();
             if (Status.State is AudioProcessingState.Starting or AudioProcessingState.Running && Interlocked.Exchange(ref _isOutputCheckScheduled, 1) == 0) _ = Task.Run(SuspendIfOutputIsGoneAsync);
         }
 
@@ -1113,6 +1239,7 @@ namespace SmartQuietCinema.Core.Routing
             Volatile.Read(ref _outputWatch)?.Cancel();
             // After a sleep there can be nothing to stop: the route is gone and the outputs were given back.
             if (_session is not null || _routing.IsOwned) Publish(new(AudioProcessingState.Stopping));
+            await RestoreApplicationsAsync().ConfigureAwait(false);
             await EndProcessingAsync(await GiveRoutingBackAsync().ConfigureAwait(false)).ConfigureAwait(false);
         }
 
@@ -1201,6 +1328,7 @@ namespace SmartQuietCinema.Core.Routing
         /// <param name="IsOutputPresent">Whether the requested output was an active endpoint, so another attempt can succeed without a device change.</param>
         /// <param name="Failure">Why no route runs, or null after a success and after an end that is no failure.</param>
         /// <param name="Error">The exception behind the failure, when one exists.</param>
-        private readonly record struct AttemptResult(bool IsOutputPresent, AudioProcessingFailure? Failure = null, Exception? Error = null);
+        /// <param name="IsConsentRequired">Whether no route runs because a confirmed application has changed. Everything was undone, and nothing failed.</param>
+        private readonly record struct AttemptResult(bool IsOutputPresent, AudioProcessingFailure? Failure = null, Exception? Error = null, bool IsConsentRequired = false);
     }
 }

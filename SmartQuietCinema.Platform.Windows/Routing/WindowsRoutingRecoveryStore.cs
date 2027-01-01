@@ -13,10 +13,11 @@ namespace SmartQuietCinema.Platform.Windows.Routing
     /// </remarks>
     public sealed class WindowsRoutingRecoveryStore : IRoutingRecoveryStore
     {
-        private const string StateFileName = "routing-recovery.json";
-        private const string LockFileName = "routing-recovery.lock";
+        private const string DefaultOutputsName = "routing-recovery";
+        private const string ApplicationsName = "application-recovery";
         private const int SharingViolationResult = unchecked((int)0x80070020); // HRESULT_FROM_WIN32(ERROR_SHARING_VIOLATION)
         private readonly string? _directory;
+        private readonly string _name = DefaultOutputsName;
 
         /// <summary>Uses the default folder of the current Windows user, which is resolved when it is needed for the first time.</summary>
         public WindowsRoutingRecoveryStore() { }
@@ -25,6 +26,19 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <param name="directory">The folder for the state and lock files.</param>
         internal WindowsRoutingRecoveryStore(string directory) => _directory = directory;
 
+        /// <summary>Uses other files of the same folder.</summary>
+        /// <param name="directory">The folder, or null for the default one.</param>
+        /// <param name="name">The file name without extension.</param>
+        private WindowsRoutingRecoveryStore(string? directory, string name) => (_directory, _name) = (directory, name);
+
+        /// <summary>
+        /// Creates the separate store for the outputs of applications. Its state and its ownership are independent, because a closed application can wait much
+        /// longer for its restoration than the default outputs, and damage to one state must not affect the other.
+        /// </summary>
+        /// <param name="directory">The folder for tests, or null for the default one.</param>
+        /// <returns>The store.</returns>
+        public static WindowsRoutingRecoveryStore ForApplications(string? directory = null) => new(directory, ApplicationsName);
+
         /// <inheritdoc />
         public IRoutingRecoveryLease? TryAcquire()
         {
@@ -32,7 +46,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             Directory.CreateDirectory(directory);
             try
             {
-                return new Lease(directory, new FileStream(Path.Combine(directory, LockFileName), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
+                return new Lease(directory, _name, new FileStream(Path.Combine(directory, _name + ".lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
             }
             catch (IOException exception) when (exception.HResult == SharingViolationResult)
             {
@@ -51,10 +65,11 @@ namespace SmartQuietCinema.Platform.Windows.Routing
 
         /// <summary>The ownership of one folder for as long as the lock file is open.</summary>
         /// <param name="directory">The state folder.</param>
+        /// <param name="name">The file name without extension.</param>
         /// <param name="lockFile">The exclusively opened lock file.</param>
-        private sealed class Lease(string directory, FileStream lockFile) : IRoutingRecoveryLease
+        private sealed class Lease(string directory, string name, FileStream lockFile) : IRoutingRecoveryLease
         {
-            private readonly string _statePath = Path.Combine(directory, StateFileName);
+            private readonly string _statePath = Path.Combine(directory, name + ".json");
 
             /// <inheritdoc />
             public string? Read() => File.Exists(_statePath) ? File.ReadAllText(_statePath) : null;
@@ -81,7 +96,7 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             /// <inheritdoc />
             public string Quarantine()
             {
-                string path = Path.Combine(directory, $"routing-recovery.invalid-{DateTime.UtcNow:yyyyMMddHHmmssfff}.json");
+                string path = Path.Combine(directory, $"{name}.invalid-{DateTime.UtcNow:yyyyMMddHHmmssfff}.json");
                 File.Move(_statePath, path);
                 return path;
             }

@@ -117,6 +117,81 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ApplicationsApply" xml:space="preserve">
+    <value>Застосувати</value>
+  </data>
+  <data name="ApplicationsChanged" xml:space="preserve">
+    <value>Програми або пристрої виведення змінилися. Перевірте вибір і підтвердьте його ще раз.</value>
+  </data>
+  <data name="ApplicationsCommunication" xml:space="preserve">
+    <value>може використовуватися для дзвінків або голосового чату</value>
+  </data>
+  <data name="ApplicationsDefaultFollow" xml:space="preserve">
+    <value>Звук програм, що використовують пристрій виведення Windows за замовчуванням, обробляється автоматично й відтворюється через виведення обробленого звуку.</value>
+  </data>
+  <data name="ApplicationsDefaultOutput" xml:space="preserve">
+    <value>пристрій виведення Windows за замовчуванням</value>
+  </data>
+  <data name="ApplicationsDescription" xml:space="preserve">
+    <value>Виберіть програми, звук яких потрібно обробляти. Їх згруповано за поточним пристроєм виведення.</value>
+  </data>
+  <data name="ApplicationsDifferentOutputs" xml:space="preserve">
+    <value>Кілька пристроїв виведення в одній програмі</value>
+  </data>
+  <data name="ApplicationsEnable" xml:space="preserve">
+    <value>Увімкнути обробку</value>
+  </data>
+  <data name="ApplicationsFailed" xml:space="preserve">
+    <value>Не вдалося змінити пристрій виведення цих програм: {0}. Решта звуку обробляється. Щоб повторити спробу, вимкніть і знову ввімкніть обробку звуку.</value>
+  </data>
+  <data name="ApplicationsFailedTitle" xml:space="preserve">
+    <value>Звук частини вибраних програм не обробляється</value>
+  </data>
+  <data name="ApplicationsFound" xml:space="preserve">
+    <value>Ці програми використовують власний пристрій виведення: {0}</value>
+  </data>
+  <data name="ApplicationsFoundTitle" xml:space="preserve">
+    <value>Звук нових програм не обробляється</value>
+  </data>
+  <data name="ApplicationsOtherDevice" xml:space="preserve">
+    <value>Зараз Windows виводить звук через цей пристрій: {0}. Під час обробки всі програми, що використовують пристрій виведення Windows за замовчуванням, звучатимуть через цей пристрій: {1}.</value>
+  </data>
+  <data name="ApplicationsOutput" xml:space="preserve">
+    <value>Виведення обробленого звуку: {0}</value>
+  </data>
+  <data name="ApplicationsOutputTitle" xml:space="preserve">
+    <value>Увімкнути обробку звуку?</value>
+  </data>
+  <data name="ApplicationsRestore" xml:space="preserve">
+    <value>Після вимкнення обробки вибраним програмам буде повернено їхні власні пристрої виведення, щойно це стане можливо.</value>
+  </data>
+  <data name="ApplicationsReview" xml:space="preserve">
+    <value>Переглянути</value>
+  </data>
+  <data name="ApplicationsTitle" xml:space="preserve">
+    <value>Виберіть програми для обробки звуку</value>
+  </data>
+  <data name="ApplicationsUnreadable" xml:space="preserve">
+    <value>Не вдалося визначити пристрій виведення цих програм, тому вибрати їх не можна: {0}</value>
+  </data>
+  <data name="ApplicationsWarningCancel" xml:space="preserve">
+    <value>Не вибирати</value>
+  </data>
+  <data name="ApplicationsWarningCommunication" xml:space="preserve">
+    <value>Серед цього звуку можуть бути дзвінки або голосовий чат.</value>
+  </data>
+  <data name="ApplicationsWarningConfirm" xml:space="preserve">
+    <value>Усе одно вибрати</value>
+  </data>
+  <data name="ApplicationsWarningOutputs" xml:space="preserve">
+    <value>{0}: зараз - {1}, під час обробки - {2}.</value>
+  </data>
+  <data name="ApplicationsWarningRestore" xml:space="preserve">
+    <value>Якщо закрити програму до вимкнення обробки звуку, її власний пристрій виведення повернеться лише після нового запуску програми. До того використовується: {0}.</value>
+  </data>
+  <data name="ApplicationsWarningTitle" xml:space="preserve">
+    <value>Цей звук можуть почути інші</value>
+  </data>
   <data name="AppTitle" xml:space="preserve">
     <value>Smart Quiet Cinema</value>
   </data>
@@ -155,6 +230,9 @@
   </data>
   <data name="CaptureStopping" xml:space="preserve">
     <value>Зупинення захоплення...</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрити</value>
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Інтенсивність корекції</value>
@@ -324,6 +402,63 @@
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>Обробку звуку вимкнено. Віртуальний аудіопристрій (SmartQuietCinema або CABLE Input) було вибрано у Windows ще до ввімкнення обробки, тому звуку зараз немає. Виберіть свій пристрій виведення в параметрах звуку Windows.</value>
   </data>
+  <data name="RecoveryCount" xml:space="preserve">
+    <value>Програм, що очікують повернення пристрою виведення: {0}</value>
+  </data>
+  <data name="RecoveryCurrent" xml:space="preserve">
+    <value>Поточний пристрій виведення: {0}</value>
+  </data>
+  <data name="RecoveryDescription" xml:space="preserve">
+    <value>Обробка звуку змінила пристрій виведення цих програм, і початковий пристрій їм ще не повернено. Smart Quiet Cinema не запускає інших програм.</value>
+  </data>
+  <data name="RecoveryFailed" xml:space="preserve">
+    <value>Windows не прийняла зміну. Повторіть спробу.</value>
+  </data>
+  <data name="RecoveryForget" xml:space="preserve">
+    <value>Не повертати</value>
+  </data>
+  <data name="RecoveryForgetQuestion" xml:space="preserve">
+    <value>Не повертати початковий пристрій виведення цій програмі: {0}? Збережені відомості буде видалено. Налаштування Windows не зміняться.</value>
+  </data>
+  <data name="RecoveryIdentityReplaced" xml:space="preserve">
+    <value>Тепер на її місці програма іншого видавця, тому повернути пристрій виведення не можна.</value>
+  </data>
+  <data name="RecoveryIdentityUncertain" xml:space="preserve">
+    <value>Відтоді програму було оновлено або замінено. Повертайте пристрій, лише якщо це досі та сама програма.</value>
+  </data>
+  <data name="RecoveryLost" xml:space="preserve">
+    <value>Збережені дані про початкові пристрої виведення програм пошкоджено, тому відновити їх автоматично неможливо. Перевірте програми в мікшері гучності Windows.</value>
+  </data>
+  <data name="RecoveryLostTitle" xml:space="preserve">
+    <value>Перевірте пристрої виведення програм</value>
+  </data>
+  <data name="RecoveryNotAnswering" xml:space="preserve">
+    <value>Поки не вдається визначити пристрій виведення програми. Запустіть програму й увімкніть відтворення звуку. Спроба відновлення повториться автоматично.</value>
+  </data>
+  <data name="RecoveryNotRunning" xml:space="preserve">
+    <value>Програму не запущено. Пристрій виведення буде повернено після її запуску.</value>
+  </data>
+  <data name="RecoveryOriginal" xml:space="preserve">
+    <value>Початковий пристрій виведення: {0}</value>
+  </data>
+  <data name="RecoveryOutputUnavailable" xml:space="preserve">
+    <value>Початковий пристрій виведення недоступний. Підключіть його.</value>
+  </data>
+  <data name="RecoveryOwnershipUncertain" xml:space="preserve">
+    <value>Роботу Smart Quiet Cinema було завершено до повернення пристрою. Відтоді ви могли самі змінити налаштування, тому вирішіть, чи потрібно повернути початковий пристрій.</value>
+  </data>
+  <data name="RecoveryRestore" xml:space="preserve">
+    <value>Повернути пристрій</value>
+  </data>
+  <data name="RecoveryRetry" xml:space="preserve">
+    <value>Повторити спробу</value>
+  </data>
+  <data name="RecoveryReviewCount" xml:space="preserve">
+    <value>Програм, для яких потрібне ваше рішення: {0}</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Відновлення пристроїв виведення програм</value>
+  </data>
   <data name="RestoreErrorTitle" xml:space="preserve">
     <value>Виведення звуку Windows не відновлено</value>
   </data>
@@ -377,5 +512,14 @@
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>невідомий пристрій</value>
+  </data>
+  <data name="VirtualOutput" xml:space="preserve">
+    <value>Обробку звуку вимкнено, а Windows виводить звук на віртуальний аудіопристрій. Якщо звуку немає, виберіть інший пристрій виведення в параметрах звуку Windows.</value>
+  </data>
+  <data name="VirtualOutputSettings" xml:space="preserve">
+    <value>Відкрити параметри звуку</value>
+  </data>
+  <data name="VirtualOutputTitle" xml:space="preserve">
+    <value>У Windows вибрано віртуальний аудіопристрій</value>
   </data>
 </root>

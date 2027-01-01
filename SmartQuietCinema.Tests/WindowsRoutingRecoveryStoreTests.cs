@@ -64,6 +64,25 @@ public sealed class WindowsRoutingRecoveryStoreTests : IDisposable
     }
 
     /// <summary>
+    /// The states of the default outputs and of the applications share a folder, but neither their ownership nor their content, also when one of them is damaged.
+    /// Prevents that a closed application blocks the recovery of the default outputs.
+    /// </summary>
+    [Fact]
+    public void ApplicationStateIsIndependent()
+    {
+        using IRoutingRecoveryLease outputs = new WindowsRoutingRecoveryStore(_directory).TryAcquire()!;
+        using IRoutingRecoveryLease applications = WindowsRoutingRecoveryStore.ForApplications(_directory).TryAcquire()!;
+        Assert.Null(WindowsRoutingRecoveryStore.ForApplications(_directory).TryAcquire());
+        outputs.Write("outputs");
+        applications.Write("applications");
+
+        Assert.Contains("application-recovery.invalid-", applications.Quarantine());
+
+        Assert.Null(applications.Read());
+        Assert.Equal("outputs", outputs.Read());
+    }
+
+    /// <summary>
     /// The folder must follow the current user's LocalAppData path and must not fall back to the working directory when it is unknown.
     /// </summary>
     [Fact]

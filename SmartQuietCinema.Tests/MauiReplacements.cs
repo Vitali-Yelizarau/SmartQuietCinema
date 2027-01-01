@@ -14,6 +14,25 @@ namespace Microsoft.Maui.ApplicationModel
         /// <param name="action">The action.</param>
         public static void BeginInvokeOnMainThread(Action action) => Context?.Post(_ => action(), null);
     }
+
+    /// <summary>Replaces the part of MAUI that opens addresses. Nothing is opened in a test.</summary>
+    internal sealed class Launcher
+    {
+        /// <summary>Gets the only launcher.</summary>
+        public static Launcher Default { get; } = new();
+
+        /// <summary>Gets the requested addresses in order.</summary>
+        public List<Uri> Opened { get; } = [];
+
+        /// <summary>Records an address.</summary>
+        /// <param name="uri">The address.</param>
+        /// <returns>True, as after a success.</returns>
+        public Task<bool> OpenAsync(Uri uri)
+        {
+            Opened.Add(uri);
+            return Task.FromResult(true);
+        }
+    }
 }
 
 namespace Microsoft.Maui.Controls

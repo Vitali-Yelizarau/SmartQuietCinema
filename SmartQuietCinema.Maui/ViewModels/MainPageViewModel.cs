@@ -15,7 +15,7 @@ namespace SmartQuietCinema.Maui.ViewModels
     /// Provides audio output device selection, the audio processing toggle, the notification about a lost output or an unrestored Windows output,
     /// the correction intensity, capture controls, and diagnostic information for the main application page.
     /// </summary>
-    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, DiagnosticMode diagnosticMode, IDiagnosticLog log)
+    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, DiagnosticMode diagnosticMode, ApplicationCoordinator applications, IDiagnosticLog log)
         : INotifyPropertyChanged
     {
         /// <summary>
@@ -62,6 +62,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         private readonly IAudioCaptureSessionFactory _captureFactory = captureFactory ?? throw new ArgumentNullException(nameof(captureFactory));
         private readonly AudioProcessingController _processingController = processingController ?? throw new ArgumentNullException(nameof(processingController));
         private readonly CorrectionIntensitySettings _intensitySettings = intensitySettings ?? throw new ArgumentNullException(nameof(intensitySettings));
+        private readonly ApplicationCoordinator _applications = applications ?? throw new ArgumentNullException(nameof(applications));
         private readonly IDiagnosticLog _log = log ?? throw new ArgumentNullException(nameof(log));
 
 
@@ -192,6 +193,25 @@ namespace SmartQuietCinema.Maui.ViewModels
         private Command? _continueProcessingCommand;
         private Command? _turnOffProcessingCommand;
         private Command? _keepProcessingCommand;
+        private Command? _noticeActionCommand;
+        private Command? _dismissNoticeCommand;
+        private Command? _showRecoveryCommand;
+
+        /// <summary>
+        /// What the page shows about single applications. It is read on the UI thread, like the processing status.
+        /// </summary>
+        private ApplicationProcessingStatus _applicationStatus = ApplicationProcessingStatus.Empty;
+
+        /// <summary>
+        /// Decides when the hint about the virtual device is due, and whether it is visible now.
+        /// </summary>
+        private readonly VirtualOutputReminder _virtualOutputReminder = new();
+        private bool _isVirtualOutputHintVisible;
+
+        /// <summary>
+        /// Whether a request of the user is being carried out, including its questions. The page shows a transition until it ends.
+        /// </summary>
+        private bool _isRequesting;
 
         /// <summary>
         /// Indicates whether the ViewModel is subscribed to processing status changes.
@@ -291,6 +311,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             OnPropertyChanged(nameof(CaptureStatus));
             OnPropertyChanged(nameof(ProcessingStatusText));
             RefreshNotice();
+            OnPropertyChanged(nameof(RecoveryCaption));
             OnPropertyChanged(nameof(ActiveCaptureSourceText));
             OnPropertyChanged(nameof(CapturedBytesText));
             OnPropertyChanged(nameof(CorrectionIntensityText));
@@ -435,6 +456,10 @@ namespace SmartQuietCinema.Maui.ViewModels
 
             _idleStatus = new(AudioProcessingState.Off, endpoints.VirtualEndpointProblem, endpoints.VirtualEndpointError);
             OnPropertyChanged(nameof(ProcessingStatusText));
+
+            bool isVirtualDefault = endpoints.VirtualEndpointIds.Contains(endpoints.DefaultOutputId, StringComparer.OrdinalIgnoreCase);
+            _isVirtualOutputHintVisible = _virtualOutputReminder.Update(_processingStatus, isVirtualDefault) || (_isVirtualOutputHintVisible && isVirtualDefault && _processingStatus is { State: AudioProcessingState.Off, Restoration: null });
+            RefreshNotice();
         }
 
 
@@ -469,7 +494,14 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <summary>
         /// Gets what the notification is about.
         /// </summary>
-        private ProcessingNoticeKind NoticeKind => ProcessingNotice.Select(_processingStatus, SelectedOutputDevice, _wasLostOutputMissing);
+        private ProcessingNoticeKind NoticeKind
+        {
+            get
+            {
+                ProcessingNoticeKind kind = ProcessingNotice.Select(_processingStatus, SelectedOutputDevice, _wasLostOutputMissing);
+                return kind == ProcessingNoticeKind.None ? ProcessingNotice.SelectApplications(_processingStatus, _applicationStatus, _isVirtualOutputHintVisible) : kind;
+            }
+        }
 
         /// <summary>
         /// Gets whether the notification is visible: the output is lost, or Windows did not get its own output back yet.
@@ -484,12 +516,56 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <summary>
         /// Gets the title of the notification, which names the situation and the device.
         /// </summary>
-        public string NoticeTitle => ProcessingMessages.GetNoticeTitle(NoticeKind, _processingStatus, SelectedOutputDevice?.Name, Localization);
+        public string NoticeTitle => IsNoticeDismissible ? ApplicationMessages.GetNoticeTitle(NoticeKind, Localization) : ProcessingMessages.GetNoticeTitle(NoticeKind, _processingStatus, SelectedOutputDevice?.Name, Localization);
 
         /// <summary>
         /// Gets the explanation of the notification with the remaining waiting time.
         /// </summary>
-        public string NoticeDetails => ProcessingMessages.GetNoticeDetails(NoticeKind, _processingStatus, _processingController.ReconnectionTimeRemaining, _restoredOutputNames, Localization);
+        public string NoticeDetails => IsNoticeDismissible ? ApplicationMessages.GetNoticeDetails(NoticeKind, _applicationStatus, Localization) : ProcessingMessages.GetNoticeDetails(NoticeKind, _processingStatus, _processingController.ReconnectionTimeRemaining, _restoredOutputNames, Localization);
+
+        /// <summary>
+        /// Gets whether the notification can be closed, because it only informs.
+        /// </summary>
+        public bool IsNoticeDismissible => ProcessingNotice.IsDismissible(NoticeKind);
+
+        /// <summary>
+        /// Gets the caption of the action that an informing notification offers.
+        /// </summary>
+        public string NoticeActionCaption => ApplicationMessages.GetNoticeAction(NoticeKind, Localization);
+
+        /// <summary>
+        /// Gets whether an informing notification offers an action.
+        /// </summary>
+        public bool HasNoticeAction => NoticeActionCaption.Length > 0;
+
+        /// <summary>
+        /// Gets the command for that action: the review of new applications, or the sound settings of Windows.
+        /// </summary>
+        public Command NoticeActionCommand => _noticeActionCommand ??= new Command(async () =>
+        {
+            if (NoticeKind == ProcessingNoticeKind.ApplicationsFound) await ReviewApplicationsAsync();
+            else if (NoticeKind == ProcessingNoticeKind.VirtualOutput) await OpenSoundSettingsAsync();
+        });
+
+        /// <summary>
+        /// Gets the command that closes an informing notification. Nothing else changes.
+        /// </summary>
+        public Command DismissNoticeCommand => _dismissNoticeCommand ??= new Command(async () => await DismissNoticeAsync());
+
+        /// <summary>
+        /// Gets the caption of the button for applications that wait for their original output.
+        /// </summary>
+        public string RecoveryCaption => ApplicationMessages.GetRecoveryCaption(_applicationStatus.Pending, Localization);
+
+        /// <summary>
+        /// Gets whether that button is visible. During processing the waiting applications use the default output as intended, and nothing can be restored.
+        /// </summary>
+        public bool IsRecoveryVisible => _applicationStatus.Pending.Count > 0 && _processingStatus.State is (AudioProcessingState.Off or AudioProcessingState.AwaitingConfirmation);
+
+        /// <summary>
+        /// Gets the command that shows the waiting applications.
+        /// </summary>
+        public Command ShowRecoveryCommand => _showRecoveryCommand ??= new Command(async () => await _applications.ShowRecoveryAsync());
 
         /// <summary>
         /// Gets whether the notification asks for a confirmation before sound returns to another device.
@@ -510,6 +586,60 @@ namespace SmartQuietCinema.Maui.ViewModels
             OnPropertyChanged(nameof(NoticeTone));
             OnPropertyChanged(nameof(NoticeTitle));
             OnPropertyChanged(nameof(NoticeDetails));
+            OnPropertyChanged(nameof(IsNoticeDismissible));
+            OnPropertyChanged(nameof(NoticeActionCaption));
+            OnPropertyChanged(nameof(HasNoticeAction));
+        }
+
+        /// <summary>
+        /// Lets the user review the applications that appeared during processing. Afterwards they are not announced again, also if the user canceled.
+        /// </summary>
+        /// <returns>A task that completes when the choice was applied or canceled.</returns>
+        private async Task ReviewApplicationsAsync()
+        {
+            if (SelectedOutputDevice is not AudioOutputDevice output || _processingStatus.State != AudioProcessingState.Running) return;
+            if (await _applications.ReviewAsync(output.Id) == ApplicationConsent.Refused) await DismissNoticeAsync();
+        }
+
+        /// <summary>
+        /// Opens the sound settings of Windows, where the user selects another output. The application selects none by itself.
+        /// </summary>
+        /// <returns>A task that completes when Windows received the request.</returns>
+        private async Task OpenSoundSettingsAsync()
+        {
+            try { await Launcher.Default.OpenAsync(new Uri("ms-settings:sound")); }
+            catch (Exception exception) { _log.Write("The sound settings of Windows could not be opened.", exception); }
+        }
+
+        /// <summary>
+        /// Closes the informing notification.
+        /// </summary>
+        /// <returns>A task that completes when it is closed.</returns>
+        private async Task DismissNoticeAsync()
+        {
+            ProcessingNoticeKind kind = NoticeKind;
+            if (kind == ProcessingNoticeKind.VirtualOutput)
+            {
+                _isVirtualOutputHintVisible = false;
+                RefreshNotice();
+            }
+            else if (_processingController.Applications is ApplicationProcessing applications)
+            {
+                if (kind == ProcessingNoticeKind.ApplicationsFailed) await applications.AcknowledgeFailedAsync();
+                else if (kind == ProcessingNoticeKind.ApplicationsFound) await applications.AcknowledgeNewAsync();
+                else if (kind == ProcessingNoticeKind.ApplicationRecoveryLost) await applications.AcknowledgeLostRecoveryAsync();
+            }
+        }
+
+        /// <summary>
+        /// Reads what the page shows about single applications. Must be called from the UI thread.
+        /// </summary>
+        private void ApplyApplicationStatus()
+        {
+            _applicationStatus = _processingController.Applications?.Status ?? ApplicationProcessingStatus.Empty;
+            RefreshNotice();
+            OnPropertyChanged(nameof(RecoveryCaption));
+            OnPropertyChanged(nameof(IsRecoveryVisible));
         }
 
         /// <summary>
@@ -587,6 +717,22 @@ namespace SmartQuietCinema.Maui.ViewModels
             => ProcessingMessages.GetStatus(_processingStatus is { State: AudioProcessingState.Off or AudioProcessingState.AwaitingConfirmation, Failure: null } ? _idleStatus : _processingStatus, _processingOutputName, Localization);
 
         /// <summary>
+        /// Carries out a request of the user that can need a question about applications. The page shows the start until the end, so the switch cannot be used twice.
+        /// When the user cancels, it returns to the state that is still active. Must be called from the UI thread.
+        /// </summary>
+        /// <param name="request">The request.</param>
+        /// <returns>A task that completes when the outcome is displayed.</returns>
+        private async Task RequestProcessingAsync(Func<Task> request)
+        {
+            _isRequesting = true;
+            ApplyProcessingStatus(new(AudioProcessingState.Starting));
+            try { await request(); }
+            catch (Exception exception) { _log.Write("A request to process audio failed.", exception); }
+            _isRequesting = false;
+            ApplyProcessingStatus(_processingController.Status);
+        }
+
+        /// <summary>
         /// Starts the production audio route into the selected output device and directs the Windows
         /// default outputs to it. Must be called from the UI thread.
         /// </summary>
@@ -598,11 +744,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             AudioOutputDevice output = SelectedOutputDevice!;
 
             _processingOutputName = output.Name;
-            ApplyProcessingStatus(new(AudioProcessingState.Starting));
-
-            await _processingController.StartAsync(output.Id);
-
-            ApplyProcessingStatus(_processingController.Status);
+            await RequestProcessingAsync(() => _applications.StartAsync(output.Id));
         }
 
         /// <summary>
@@ -617,11 +759,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             if (!IsOutputLossVisible || SelectedOutputDevice is not AudioOutputDevice output) return;
 
             _processingOutputName = output.Name;
-            ApplyProcessingStatus(new(AudioProcessingState.Starting));
-
-            await _processingController.ResumeAsync(output.Id);
-
-            ApplyProcessingStatus(_processingController.Status);
+            await RequestProcessingAsync(() => _applications.ContinueAsync(output.Id));
         }
 
         /// <summary>
@@ -731,7 +869,8 @@ namespace SmartQuietCinema.Maui.ViewModels
         {
             // The controller raises the event on a background thread. The current status is read on the UI
             // thread, so delayed notifications cannot restore an older state.
-            _processingController.StatusChanged += () => MainThread.BeginInvokeOnMainThread(() => ApplyProcessingStatus(_processingController.Status));
+            _processingController.StatusChanged += () => MainThread.BeginInvokeOnMainThread(() => { if (!_isRequesting) ApplyProcessingStatus(_processingController.Status); });
+            if (_processingController.Applications is ApplicationProcessing applications) applications.Changed += () => MainThread.BeginInvokeOnMainThread(ApplyApplicationStatus);
             // Raised on a system thread that must not wait, which posting to the UI thread does not do.
             _endpointMonitor.Changed += () => MainThread.BeginInvokeOnMainThread(() => _ = RefreshOutputDevicesAsync());
             _isProcessingSubscribed = true;
@@ -794,6 +933,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             // A new state answers the question or makes it obsolete. This also raises the toggle.
             SetRestoredOutputNames(status.IsOutputLost && !isNewState ? _restoredOutputNames : null);
             RefreshNotice();
+            OnPropertyChanged(nameof(IsRecoveryVisible));
             OnPropertyChanged(nameof(CanSelectOutputDevice));
             OnPropertyChanged(nameof(ProcessingStatusText));
             UpdateCommandStates();

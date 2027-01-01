@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Globalization;
 using SmartQuietCinema.Core.DSP;
 using SmartQuietCinema.Core.Interfaces;
@@ -14,9 +13,10 @@ namespace SmartQuietCinema.Tests
     /// Tests the diagnostic mode together with the real view model of the main page and the real processing controller, with simulated audio. The view model runs on
     /// one simulated thread of the user interface, as in the application.
     /// </summary>
+    [Collection(nameof(PageScenario))]
     public sealed class DiagnosticCaptureTests
     {
-        private static readonly AudioOutputDevice Second = new("second", "Headphones", IsRouteTarget: true);
+        private static readonly AudioOutputDevice Second = PageScenario.Second;
 
         /// <summary>Hides the controls during a capture. The capture must be released before they disappear, and its result must stay readable.</summary>
         [Fact]
@@ -143,135 +143,6 @@ namespace SmartQuietCinema.Tests
         /// <summary>Runs a scenario with a loaded page on the simulated thread of the user interface.</summary>
         /// <param name="isDiagnosticMode">The mode of the start.</param>
         /// <param name="scenario">The scenario.</param>
-        private static void Run(bool isDiagnosticMode, Func<PageScenario, Task> scenario)
-        {
-            new UserInterfaceThread().Run(async () =>
-            {
-                var page = new PageScenario(isDiagnosticMode);
-                await page.Model.LoadOutputDevicesAsync();
-                await scenario(page);
-            });
-        }
-
-        /// <summary>The view model with its real services and simulated audio.</summary>
-        private sealed class PageScenario : IAudioCaptureSessionFactory, ICorrectionIntensityStore, ILanguagePreferenceStore
-        {
-            /// <summary>Creates the objects as the application does.</summary>
-            /// <param name="isDiagnosticMode">The mode of the start.</param>
-            public PageScenario(bool isDiagnosticMode)
-            {
-                Audio.Endpoints = AudioProcessingFixture.Snapshot(1, AudioProcessingFixture.Output, Second);
-                Localization = new LocalizationService(CultureInfo.GetCultureInfo("en"), this);
-                Intensity = new CorrectionIntensitySettings(new CorrectionIntensity(), this, TimeProvider.System);
-                Mode = new DiagnosticMode(isDiagnosticMode);
-                Model = new MainPageViewModel(Audio, Audio.Monitor, this, Audio.Controller, Intensity, Localization, Mode, Audio.Log);
-                Mode.Connect(Model.EndCaptureAsync, () => false);
-            }
-
-            public AudioProcessingFixture Audio { get; } = new();
-            public LocalizationService Localization { get; }
-            public CorrectionIntensitySettings Intensity { get; }
-            public DiagnosticMode Mode { get; }
-            public MainPageViewModel Model { get; }
-            public List<CaptureSession> Sessions { get; } = [];
-
-            /// <summary>Gets a text of the application.</summary>
-            /// <param name="key">The resource key.</param>
-            /// <returns>The text in the current language.</returns>
-            public string Text(string key) => Localization[key];
-
-            /// <summary>Waits for a result of background work.</summary>
-            /// <param name="condition">The expected state.</param>
-            public async Task UntilAsync(Func<bool> condition)
-            {
-                DateTime end = DateTime.UtcNow + AudioProcessingFixture.Timeout;
-                while (!condition())
-                {
-                    Assert.True(DateTime.UtcNow < end, "The expected state was not reached.");
-                    await Task.Delay(5);
-                }
-            }
-
-            /// <inheritdoc />
-            public IAudioCaptureSession Create()
-            {
-                var session = new CaptureSession();
-                Sessions.Add(session);
-                return session;
-            }
-
-            /// <summary>Nothing is stored, as at the first start.</summary>
-            /// <returns>Always null.</returns>
-            public string? Read() => null;
-
-            /// <summary>Ignores the value.</summary>
-            /// <param name="value">The language or the intensity.</param>
-            public void Write(string value) { }
-        }
-
-        /// <summary>A simulated capture, whose release a test can delay or let fail.</summary>
-        private sealed class CaptureSession : IAudioCaptureSession
-        {
-            /// <summary>The number of bytes after the release, when the last buffers have arrived.</summary>
-            public const long FinalBytes = 4800;
-
-            public TaskCompletionSource? Release { get; set; }
-            public Exception? Error { get; set; }
-            public int Disposals { get; private set; }
-
-            /// <inheritdoc />
-            public long CapturedBytes => Disposals == 0 ? 100 : FinalBytes;
-
-            /// <inheritdoc />
-            public int? SampleRate => 48000;
-
-            /// <inheritdoc />
-            public int? Channels => 2;
-
-            /// <inheritdoc />
-            public void Start(string deviceId) { }
-
-            /// <inheritdoc />
-            public async ValueTask DisposeAsync()
-            {
-                Disposals++;
-                if (Release is not null) await Release.Task;
-                if (Error is not null) throw Error;
-            }
-        }
-
-        /// <summary>One thread that runs all continuations in order, as the dispatcher of the application does.</summary>
-        private sealed class UserInterfaceThread : SynchronizationContext
-        {
-            private readonly BlockingCollection<(SendOrPostCallback Callback, object? State)> _queue = [];
-
-            /// <inheritdoc />
-            public override void Post(SendOrPostCallback callback, object? state)
-            {
-                // Refreshes of the device list can still finish after the end of a test, as after the end of the application.
-                try { _queue.Add((callback, state)); }
-                catch (InvalidOperationException) { }
-            }
-
-            /// <summary>Runs an asynchronous action to its end and rethrows its error.</summary>
-            /// <param name="action">The action.</param>
-            public void Run(Func<Task> action)
-            {
-                SynchronizationContext? previous = Current;
-                SetSynchronizationContext(MainThread.Context = this);
-                try
-                {
-                    Task task = action();
-                    task.ContinueWith(_ => _queue.CompleteAdding(), CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-                    foreach ((SendOrPostCallback callback, object? state) in _queue.GetConsumingEnumerable()) callback(state);
-                    task.GetAwaiter().GetResult();
-                }
-                finally
-                {
-                    MainThread.Context = null;
-                    SetSynchronizationContext(previous);
-                }
-            }
-        }
+        private static void Run(bool isDiagnosticMode, Func<PageScenario, Task> scenario) => PageScenario.Run(scenario, isDiagnosticMode);
     }
 }

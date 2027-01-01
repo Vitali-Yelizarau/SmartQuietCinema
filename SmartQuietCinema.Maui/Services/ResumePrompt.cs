@@ -77,6 +77,14 @@ namespace SmartQuietCinema.Maui.Services
         /// <summary>Gets whether the user refused to continue, so the same question must not appear again.</summary>
         public bool IsDeclined { get; private set; }
 
+        /// <summary>
+        /// Gets whether the user wants to continue, but the applications changed during the sleep. Another dialog has to ask about them, so this one disappears.
+        /// </summary>
+        public bool IsConsentRequired { get; private set; }
+
+        /// <summary>Gets the output on which processing would continue.</summary>
+        public string OutputId => _output.Id;
+
         /// <summary>Gets whether processing is being started. The dialog accepts no decision meanwhile, because the outcome decides what is left to ask.</summary>
         public bool IsStarting { get; private set; }
 
@@ -109,7 +117,7 @@ namespace SmartQuietCinema.Maui.Services
             IsStarting = true;
             RaiseChanged();
 
-            try { await _controller.ConfirmResumeAsync(SleepCycle).WaitAsync(StartTimeout, _time); }
+            try { IsConsentRequired = !await _controller.ConfirmResumeAsync(SleepCycle).WaitAsync(StartTimeout, _time); }
             catch (TimeoutException exception)
             {
                 _log.Write("Audio processing did not start in time after the computer resumed from sleep.", exception);
@@ -117,6 +125,7 @@ namespace SmartQuietCinema.Maui.Services
             }
 
             IsStarting = false;
+            if (IsConsentRequired) Complete();
             UpdateStatus(); // A change that arrived meanwhile was postponed.
             RaiseChanged();
             _ = RefreshAsync(TimeSpan.Zero);
