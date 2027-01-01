@@ -37,6 +37,13 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>Gets whether this instance owns the routing, which is the case from an activation until the outputs are given back.</summary>
         public bool IsOwned => _lease is not null;
 
+        /// <summary>
+        /// Gets the default outputs that processing has replaced, or null without ownership. Empty when one of them was the virtual endpoint already, because then it
+        /// is not known where Windows would play.
+        /// </summary>
+        public IReadOnlyList<string>? OriginalOutputs => _lease is null || _state is not RoutingRecoveryState state ? null
+            : Roles.Any(role => !state[role].RestorePending) ? [] : [.. Roles.Select(role => state[role].OriginalEndpointId).Distinct(StringComparer.OrdinalIgnoreCase)];
+
         /// <summary>Takes the routing ownership for a new activation. The caller must end it with <see cref="RestoreAsync"/>, also after an exception.</summary>
         /// <exception cref="AudioRoutingException">Another instance owns the routing, or the stored recovery state is unusable.</exception>
         public void Acquire()

@@ -82,12 +82,30 @@ public sealed class ProcessingMessagesTests
             (Question with { Restoration = new([Other.Name]) }, Lost, true, ProcessingNoticeKind.RestorePending),
         ];
         Assert.All(cases, item => Assert.Equal(item.Expected, ProcessingNotice.Select(item.Status, item.Selected, item.HasReturned)));
-        Assert.Equal(Enum.GetValues<ProcessingNoticeKind>(), cases.Select(item => item.Expected).Distinct().Order());
+        Assert.Equal(Enum.GetValues<ProcessingNoticeKind>().Where(kind => !ProcessingNotice.IsDismissible(kind)), cases.Select(item => item.Expected).Distinct().Order());
 
         Dictionary<ProcessingNoticeKind, ProcessingNoticeTone> tones = Notices.ToDictionary(notice => notice.Kind, notice => ProcessingNotice.GetTone(notice.Kind));
         Assert.Equal([ProcessingNoticeKind.Reconnecting, ProcessingNoticeKind.Resuming, ProcessingNoticeKind.WaitingAfterSleep, ProcessingNoticeKind.RestorePending], tones.Where(tone => tone.Value == ProcessingNoticeTone.Warning).Select(tone => tone.Key));
         Assert.Equal([ProcessingNoticeKind.TimedOut, ProcessingNoticeKind.ContinueFailed, ProcessingNoticeKind.RestoreFailed], tones.Where(tone => tone.Value == ProcessingNoticeTone.Error).Select(tone => tone.Key));
         Assert.Equal([ProcessingNoticeKind.OutputReturned, ProcessingNoticeKind.OtherOutputSelected], tones.Where(tone => tone.Value == ProcessingNoticeTone.Action).Select(tone => tone.Key));
+    }
+
+    /// <summary>
+    /// Only one notification about applications or the virtual device is shown at a time, the most important one first, and only in the state that it describes.
+    /// Prevents a message about new applications that hides a failed one, and a hint about the virtual device while processing uses it.
+    /// </summary>
+    [Fact]
+    public void ApplicationNotificationsHaveAnOrder()
+    {
+        AudioProcessingStatus running = new(AudioProcessingState.Running), off = new(AudioProcessingState.Off);
+        var route = new ApplicationRoute(ManualApplications.Identity("new"), new("stamp"), "new", Lost.Id, Lost.Id, CommunicationEvidence.None);
+        var all = new ApplicationProcessingStatus([route], ["failed"], [], HasLostRecovery: true);
+        Assert.Equal(ProcessingNoticeKind.ApplicationsFailed, ProcessingNotice.SelectApplications(running, all, isVirtualOutput: true));
+        Assert.Equal(ProcessingNoticeKind.ApplicationsFound, ProcessingNotice.SelectApplications(running, all with { Failed = [] }, isVirtualOutput: true));
+        Assert.Equal(ProcessingNoticeKind.ApplicationRecoveryLost, ProcessingNotice.SelectApplications(off, all, isVirtualOutput: true));
+        Assert.Equal(ProcessingNoticeKind.VirtualOutput, ProcessingNotice.SelectApplications(off, ApplicationProcessingStatus.Empty, isVirtualOutput: true));
+        Assert.Equal(ProcessingNoticeKind.None, ProcessingNotice.SelectApplications(running, ApplicationProcessingStatus.Empty, isVirtualOutput: true));
+        Assert.Equal(ProcessingNoticeKind.None, ProcessingNotice.SelectApplications(off, ApplicationProcessingStatus.Empty, isVirtualOutput: false));
     }
 
     /// <summary>

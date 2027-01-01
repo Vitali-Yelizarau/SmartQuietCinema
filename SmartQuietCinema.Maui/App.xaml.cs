@@ -90,7 +90,9 @@ namespace SmartQuietCinema.Maui
                 if (args.WindowActivationState != Microsoft.UI.Xaml.WindowActivationState.Deactivated) presence.OnWindowActivated();
             };
             Services.LocalizationService localization = services.GetRequiredService<Services.LocalizationService>();
-            services.GetRequiredService<Services.ResumeCoordinator>().Start(prompt => WinUI.ResumeDialog.ShowAsync(nativeWindow, prompt, localization));
+            Services.ApplicationCoordinator applications = services.GetRequiredService<Services.ApplicationCoordinator>();
+            applications.Start(prompt => WinUI.ApplicationSelectionDialog.ShowAsync(nativeWindow, prompt, localization), prompt => WinUI.ApplicationRecoveryDialog.ShowAsync(nativeWindow, prompt, localization));
+            services.GetRequiredService<Services.ResumeCoordinator>().Start(prompt => WinUI.ResumeDialog.ShowAsync(nativeWindow, prompt, localization), applications.ContinueAfterSleepAsync);
 
             // The page shows the notification, but the window can be minimized or covered when the sound stops.
             ViewModels.MainPageViewModel viewModel = services.GetRequiredService<ViewModels.MainPageViewModel>();
@@ -125,7 +127,8 @@ namespace SmartQuietCinema.Maui
         /// <para>
         /// Until the decision is final, the application is still operating and a later start activates this window, which then also shows the open
         /// dialog. Only after that does it announce that it closes, and a later start waits for the end of this process. No dialog appears while the
-        /// Windows session ends. A question after a sleep disappears first, and appears again when the application stays open.
+        /// Windows session ends. A question after a sleep disappears first, and appears again when the application stays open. A dialog about applications also
+        /// disappears without a change.
         /// </para>
         /// </remarks>
         private async void OnNativeWindowClosing(Microsoft.UI.Xaml.Window nativeWindow, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
@@ -140,9 +143,12 @@ namespace SmartQuietCinema.Maui
                 {
                     Services.LocalizationService localization = services.GetRequiredService<Services.LocalizationService>();
                     Services.ResumeCoordinator resume = services.GetRequiredService<Services.ResumeCoordinator>();
+                    Services.ApplicationCoordinator applications = services.GetRequiredService<Services.ApplicationCoordinator>();
+                    await applications.BlockAsync();
                     await resume.BlockAsync();
                     if (!await coordinator.RequestExitAsync(prompt => WinUI.ExitDialog.ShowAsync(nativeWindow, prompt, localization)))
                     {
+                        applications.Unblock();
                         resume.Unblock();
                         return;
                     }

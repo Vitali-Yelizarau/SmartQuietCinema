@@ -54,7 +54,7 @@ public sealed class SharedModeRouteModelTests
     }
 
     /// <summary>
-    /// Render wakes delayed by 25–28 ms make the client request up to three periods at once, but capture keeps filling the FIFO
+    /// Render wakes delayed by 25-28 ms make the client request up to three periods at once, but capture keeps filling the FIFO
     /// meanwhile, so no underflow occurs. Late render scheduling alone does not explain the observed underflows.
     /// </summary>
     [Fact]

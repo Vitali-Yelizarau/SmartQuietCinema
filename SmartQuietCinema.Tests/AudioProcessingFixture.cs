@@ -25,11 +25,12 @@ internal sealed class AudioProcessingFixture : IAudioOutputDeviceProvider, IAudi
     /// <summary>Creates the controller under test and starts recording its states.</summary>
     /// <param name="defaults">Default outputs shared with another fixture, or null for new ones.</param>
     /// <param name="store">Recovery store shared with another fixture, or null for an empty one.</param>
-    public AudioProcessingFixture(ManualDefaultEndpoints? defaults = null, MemoryRecoveryStore? store = null)
+    /// <param name="applications">Simulated applications, or null for a system that does not support their routing.</param>
+    public AudioProcessingFixture(ManualDefaultEndpoints? defaults = null, MemoryRecoveryStore? store = null, ManualApplicationParts? applications = null)
     {
         Defaults = defaults ?? new ManualDefaultEndpoints();
         Store = store ?? new MemoryRecoveryStore();
-        Controller = new AudioProcessingController(this, this, Defaults, Store, Monitor, Power, Time, Log);
+        Controller = new AudioProcessingController(this, this, Defaults, Store, Monitor, Power, Time, Log, applications?.Ports);
         Controller.StatusChanged += () => _states.Enqueue(Controller.Status.State);
     }
 
@@ -140,6 +141,51 @@ internal sealed class AudioProcessingFixture : IAudioOutputDeviceProvider, IAudi
     {
         /// <summary>Gets whether both streams were disposed.</summary>
         public bool IsReleased => Capture.Disposed && Playback.Disposed;
+    }
+}
+
+/// <summary>Everything that the routing of single applications needs, simulated. A second fixture over the same parts is the next start of the application.</summary>
+internal sealed class ManualApplicationParts : IAudioSessionMonitor, IFullscreenState
+{
+    private readonly List<Action> _observers = [];
+
+    /// <summary>Gets the simulated applications.</summary>
+    public ManualApplications Applications { get; } = new();
+
+    /// <summary>Gets the stored original outputs of applications.</summary>
+    public MemoryRecoveryStore Store { get; init; } = new();
+
+    /// <summary>Gets the parts for the controller.</summary>
+    public ApplicationRoutingPorts Ports => new(Applications, Store, this, this);
+
+    /// <inheritdoc />
+    public bool IsFullscreen { get; set; }
+
+    /// <summary>Gets how many registrations for new audio sessions exist.</summary>
+    public int Observers { get { lock (_observers) return _observers.Count; } }
+
+    /// <summary>Reports a new audio session of any application.</summary>
+    public void RaiseSession()
+    {
+        Action[] observers;
+        lock (_observers) observers = [.. _observers];
+        foreach (Action observer in observers) observer();
+    }
+
+    /// <inheritdoc />
+    public IDisposable Watch(Action onSessionCreated)
+    {
+        lock (_observers) _observers.Add(onSessionCreated);
+        return new Registration(this, onSessionCreated);
+    }
+
+    /// <summary>A registration that ends once.</summary>
+    /// <param name="owner">The owner.</param>
+    /// <param name="observer">The registered action.</param>
+    private sealed class Registration(ManualApplicationParts owner, Action observer) : IDisposable
+    {
+        /// <summary>Removes the registration.</summary>
+        public void Dispose() { lock (owner._observers) owner._observers.Remove(observer); }
     }
 }
 

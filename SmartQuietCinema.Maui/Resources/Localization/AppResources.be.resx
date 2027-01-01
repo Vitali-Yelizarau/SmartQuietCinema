@@ -117,6 +117,81 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ApplicationsApply" xml:space="preserve">
+    <value>Прымяніць</value>
+  </data>
+  <data name="ApplicationsChanged" xml:space="preserve">
+    <value>Праграмы або прылады вываду змяніліся. Праверце выбар і пацвердзіце яго яшчэ раз.</value>
+  </data>
+  <data name="ApplicationsCommunication" xml:space="preserve">
+    <value>можа выкарыстоўвацца для званкоў або галасавога чата</value>
+  </data>
+  <data name="ApplicationsDefaultFollow" xml:space="preserve">
+    <value>Гук праграм, якія выкарыстоўваюць прыладу вываду Windows па змаўчанні, апрацоўваецца аўтаматычна і прайграваецца праз вывад апрацаванага гуку.</value>
+  </data>
+  <data name="ApplicationsDefaultOutput" xml:space="preserve">
+    <value>прылада вываду Windows па змаўчанні</value>
+  </data>
+  <data name="ApplicationsDescription" xml:space="preserve">
+    <value>Выберыце праграмы, гук якіх трэба апрацоўваць. Яны згрупаваныя паводле бягучай прылады вываду.</value>
+  </data>
+  <data name="ApplicationsDifferentOutputs" xml:space="preserve">
+    <value>Некалькі прылад вываду ў адной праграме</value>
+  </data>
+  <data name="ApplicationsEnable" xml:space="preserve">
+    <value>Уключыць апрацоўку</value>
+  </data>
+  <data name="ApplicationsFailed" xml:space="preserve">
+    <value>Не атрымалася змяніць прыладу вываду гэтых праграм: {0}. Астатні гук апрацоўваецца. Каб паўтарыць спробу, выключыце і зноў уключыце апрацоўку гуку.</value>
+  </data>
+  <data name="ApplicationsFailedTitle" xml:space="preserve">
+    <value>Гук часткі выбраных праграм не апрацоўваецца</value>
+  </data>
+  <data name="ApplicationsFound" xml:space="preserve">
+    <value>Гэтыя праграмы выкарыстоўваюць уласную прыладу вываду: {0}</value>
+  </data>
+  <data name="ApplicationsFoundTitle" xml:space="preserve">
+    <value>Гук новых праграм не апрацоўваецца</value>
+  </data>
+  <data name="ApplicationsOtherDevice" xml:space="preserve">
+    <value>Зараз Windows выводзіць гук праз гэтую прыладу: {0}. Падчас апрацоўкі ўсе праграмы, якія выкарыстоўваюць прыладу вываду Windows па змаўчанні, будуць гучаць праз гэтую прыладу: {1}.</value>
+  </data>
+  <data name="ApplicationsOutput" xml:space="preserve">
+    <value>Вывад апрацаванага гуку: {0}</value>
+  </data>
+  <data name="ApplicationsOutputTitle" xml:space="preserve">
+    <value>Уключыць апрацоўку гуку?</value>
+  </data>
+  <data name="ApplicationsRestore" xml:space="preserve">
+    <value>Пасля выключэння апрацоўкі выбраным праграмам будуць вернуты іх уласныя прылады вываду, як толькі гэта стане магчыма.</value>
+  </data>
+  <data name="ApplicationsReview" xml:space="preserve">
+    <value>Прагледзець</value>
+  </data>
+  <data name="ApplicationsTitle" xml:space="preserve">
+    <value>Выберыце праграмы для апрацоўкі гуку</value>
+  </data>
+  <data name="ApplicationsUnreadable" xml:space="preserve">
+    <value>Не атрымалася вызначыць прыладу вываду гэтых праграм, таму выбраць іх нельга: {0}</value>
+  </data>
+  <data name="ApplicationsWarningCancel" xml:space="preserve">
+    <value>Не выбіраць</value>
+  </data>
+  <data name="ApplicationsWarningCommunication" xml:space="preserve">
+    <value>Сярод гэтага гуку могуць быць званкі або галасавы чат.</value>
+  </data>
+  <data name="ApplicationsWarningConfirm" xml:space="preserve">
+    <value>Усё роўна выбраць</value>
+  </data>
+  <data name="ApplicationsWarningOutputs" xml:space="preserve">
+    <value>{0}: зараз - {1}, падчас апрацоўкі - {2}.</value>
+  </data>
+  <data name="ApplicationsWarningRestore" xml:space="preserve">
+    <value>Калі закрыць праграму да выключэння апрацоўкі гуку, яе ўласная прылада вываду вернецца толькі пасля новага запуску праграмы. Да гэтага выкарыстоўваецца: {0}.</value>
+  </data>
+  <data name="ApplicationsWarningTitle" xml:space="preserve">
+    <value>Гэты гук могуць пачуць іншыя</value>
+  </data>
   <data name="AppTitle" xml:space="preserve">
     <value>Smart Quiet Cinema</value>
   </data>
@@ -155,6 +230,9 @@
   </data>
   <data name="CaptureStopping" xml:space="preserve">
     <value>Спыненне захопу...</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрыць</value>
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Інтэнсіўнасць карэкцыі</value>
@@ -324,6 +402,63 @@
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>Апрацоўка гуку выключана. Віртуальная аўдыяпрылада (SmartQuietCinema або CABLE Input) была выбрана ў Windows яшчэ да ўключэння апрацоўкі, таму гуку зараз няма. Выберыце сваю прыладу вываду ў параметрах гуку Windows.</value>
   </data>
+  <data name="RecoveryCount" xml:space="preserve">
+    <value>Праграм, якія чакаюць вяртання прылады вываду: {0}</value>
+  </data>
+  <data name="RecoveryCurrent" xml:space="preserve">
+    <value>Бягучая прылада вываду: {0}</value>
+  </data>
+  <data name="RecoveryDescription" xml:space="preserve">
+    <value>Апрацоўка гуку змяніла прыладу вываду гэтых праграм, і зыходная прылада ім яшчэ не вернута. Smart Quiet Cinema не запускае іншых праграм.</value>
+  </data>
+  <data name="RecoveryFailed" xml:space="preserve">
+    <value>Windows не прыняла змену. Паўтарыце спробу.</value>
+  </data>
+  <data name="RecoveryForget" xml:space="preserve">
+    <value>Не вяртаць</value>
+  </data>
+  <data name="RecoveryForgetQuestion" xml:space="preserve">
+    <value>Не вяртаць зыходную прыладу вываду гэтай праграме: {0}? Захаваныя звесткі будуць выдалены. Налады Windows не зменяцца.</value>
+  </data>
+  <data name="RecoveryIdentityReplaced" xml:space="preserve">
+    <value>Цяпер на яе месцы праграма іншага выдаўца, таму вярнуць прыладу вываду нельга.</value>
+  </data>
+  <data name="RecoveryIdentityUncertain" xml:space="preserve">
+    <value>З таго часу праграма была абноўлена або заменена. Вяртайце прыладу, толькі калі гэта па-ранейшаму тая самая праграма.</value>
+  </data>
+  <data name="RecoveryLost" xml:space="preserve">
+    <value>Захаваныя даныя пра зыходныя прылады вываду праграм пашкоджаныя, таму аднавіць іх аўтаматычна нельга. Праверце праграмы ў мікшары гучнасці Windows.</value>
+  </data>
+  <data name="RecoveryLostTitle" xml:space="preserve">
+    <value>Праверце прылады вываду праграм</value>
+  </data>
+  <data name="RecoveryNotAnswering" xml:space="preserve">
+    <value>Пакуль не ўдаецца вызначыць прыладу вываду праграмы. Запусціце праграму і ўключыце прайграванне гуку. Спроба аднаўлення паўторыцца аўтаматычна.</value>
+  </data>
+  <data name="RecoveryNotRunning" xml:space="preserve">
+    <value>Праграма не запушчана. Прылада вываду будзе вернута пасля яе запуску.</value>
+  </data>
+  <data name="RecoveryOriginal" xml:space="preserve">
+    <value>Зыходная прылада вываду: {0}</value>
+  </data>
+  <data name="RecoveryOutputUnavailable" xml:space="preserve">
+    <value>Зыходная прылада вываду недаступная. Падключыце яе.</value>
+  </data>
+  <data name="RecoveryOwnershipUncertain" xml:space="preserve">
+    <value>Праца Smart Quiet Cinema завяршылася да вяртання прылады. З таго часу вы маглі самі змяніць наладу, таму вырашыце, ці трэба вярнуць зыходную прыладу.</value>
+  </data>
+  <data name="RecoveryRestore" xml:space="preserve">
+    <value>Вярнуць прыладу</value>
+  </data>
+  <data name="RecoveryRetry" xml:space="preserve">
+    <value>Паўтарыць спробу</value>
+  </data>
+  <data name="RecoveryReviewCount" xml:space="preserve">
+    <value>Праграм, для якіх патрэбна ваша рашэнне: {0}</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Аднаўленне прылад вываду праграм</value>
+  </data>
   <data name="RestoreErrorTitle" xml:space="preserve">
     <value>Вывад гуку Windows не адноўлены</value>
   </data>
@@ -377,5 +512,14 @@
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>невядомая прылада</value>
+  </data>
+  <data name="VirtualOutput" xml:space="preserve">
+    <value>Апрацоўка гуку выключана, а Windows выводзіць гук на віртуальную аўдыяпрыладу. Калі гуку няма, выберыце іншую прыладу вываду ў параметрах гуку Windows.</value>
+  </data>
+  <data name="VirtualOutputSettings" xml:space="preserve">
+    <value>Адкрыць параметры гуку</value>
+  </data>
+  <data name="VirtualOutputTitle" xml:space="preserve">
+    <value>У Windows выбрана віртуальная аўдыяпрылада</value>
   </data>
 </root>

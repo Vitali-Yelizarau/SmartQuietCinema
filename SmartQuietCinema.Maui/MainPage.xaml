@@ -86,6 +86,25 @@
 
                 </Grid>
 
+                <!-- A notification that only informs: an optional action, and always the possibility to close it -->
+                <Grid
+                    IsVisible="{Binding IsNoticeDismissible}"
+                    ColumnDefinitions="*,*"
+                    ColumnSpacing="10">
+
+                    <Button
+                        Grid.Column="0"
+                        Text="{Binding NoticeActionCaption}"
+                        IsVisible="{Binding HasNoticeAction}"
+                        Command="{Binding NoticeActionCommand}" />
+
+                    <Button
+                        Grid.Column="1"
+                        Text="{Binding Localization[Close]}"
+                        Command="{Binding DismissNoticeCommand}" />
+
+                </Grid>
+
             </VerticalStackLayout>
 
         </Border>
@@ -221,6 +240,12 @@
                     Text="{Binding ProcessingStatusText}"
                     MinimumHeightRequest="40"
                     FontSize="14" />
+
+                <!-- Applications that did not get their original output back yet. Only visible while there are any, so the window normally keeps its size. -->
+                <Button
+                    Text="{Binding RecoveryCaption}"
+                    IsVisible="{Binding IsRecoveryVisible}"
+                    Command="{Binding ShowRecoveryCommand}" />
 
             </VerticalStackLayout>
 

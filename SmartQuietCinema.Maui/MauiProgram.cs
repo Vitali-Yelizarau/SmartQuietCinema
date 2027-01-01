@@ -1,6 +1,7 @@
 ﻿#if WINDOWS
 using SmartQuietCinema.Core.DSP;
 using SmartQuietCinema.Core.Interfaces;
+using SmartQuietCinema.Platform.Windows.Applications;
 using SmartQuietCinema.Platform.Windows.Devices;
 using SmartQuietCinema.Maui.ViewModels;
 using SmartQuietCinema.Platform.Windows.Capture;
@@ -55,7 +56,13 @@ namespace SmartQuietCinema.Maui
             builder.Services.AddSingleton<IRoutingRecoveryStore, WindowsRoutingRecoveryStore>();
             builder.Services.AddSingleton<IAudioEndpointMonitor, WindowsAudioEndpointMonitor>();
             builder.Services.AddSingleton(TimeProvider.System);
+            // Register the routing of single applications. Its recovery store is a separate file, so it is not registered as a second IRoutingRecoveryStore.
+            builder.Services.AddSingleton<IAudioApplicationSource>(services => WindowsAudioApplications.Create(services.GetRequiredService<IDefaultRenderEndpoints>(), services.GetRequiredService<IDiagnosticLog>()));
+            builder.Services.AddSingleton<IAudioSessionMonitor, WindowsAudioSessionMonitor>();
+            builder.Services.AddSingleton<IFullscreenState, WindowsFullscreenState>();
+            builder.Services.AddSingleton(services => new ApplicationRoutingPorts(services.GetRequiredService<IAudioApplicationSource>(), WindowsRoutingRecoveryStore.ForApplications(), services.GetRequiredService<IAudioSessionMonitor>(), services.GetRequiredService<IFullscreenState>()));
             builder.Services.AddSingleton<AudioProcessingController>();
+            builder.Services.AddSingleton<ApplicationCoordinator>();
 
             // Register the decision whether the application may close, and forward the end and the lock of the Windows session.
             builder.Services.AddSingleton<ExitCoordinator>();

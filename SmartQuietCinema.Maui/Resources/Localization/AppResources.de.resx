@@ -117,6 +117,81 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ApplicationsApply" xml:space="preserve">
+    <value>Übernehmen</value>
+  </data>
+  <data name="ApplicationsChanged" xml:space="preserve">
+    <value>Die Anwendungen oder Ausgabegeräte haben sich geändert. Prüfen Sie Ihre Auswahl und bestätigen Sie sie erneut.</value>
+  </data>
+  <data name="ApplicationsCommunication" xml:space="preserve">
+    <value>wird möglicherweise für Anrufe oder Sprachchats verwendet</value>
+  </data>
+  <data name="ApplicationsDefaultFollow" xml:space="preserve">
+    <value>Anwendungen, die das Standardausgabegerät von Windows verwenden, werden automatisch verarbeitet und über die Ausgabe der Audioverarbeitung wiedergegeben.</value>
+  </data>
+  <data name="ApplicationsDefaultOutput" xml:space="preserve">
+    <value>Standardausgabegerät von Windows</value>
+  </data>
+  <data name="ApplicationsDescription" xml:space="preserve">
+    <value>Wählen Sie die Anwendungen aus, deren Ton verarbeitet werden soll. Sie sind nach ihrem aktuellen Ausgabegerät gruppiert.</value>
+  </data>
+  <data name="ApplicationsDifferentOutputs" xml:space="preserve">
+    <value>Mehrere Ausgabegeräte pro Anwendung</value>
+  </data>
+  <data name="ApplicationsEnable" xml:space="preserve">
+    <value>Verarbeitung aktivieren</value>
+  </data>
+  <data name="ApplicationsFailed" xml:space="preserve">
+    <value>Das Ausgabegerät dieser Anwendungen konnte nicht geändert werden: {0}. Der übrige Ton wird verarbeitet. Um es erneut zu versuchen, deaktivieren Sie die Audioverarbeitung und aktivieren Sie sie wieder.</value>
+  </data>
+  <data name="ApplicationsFailedTitle" xml:space="preserve">
+    <value>Einige ausgewählte Anwendungen werden nicht verarbeitet</value>
+  </data>
+  <data name="ApplicationsFound" xml:space="preserve">
+    <value>Diese Anwendungen verwenden ein eigenes Ausgabegerät: {0}</value>
+  </data>
+  <data name="ApplicationsFoundTitle" xml:space="preserve">
+    <value>Neue Anwendungen werden nicht verarbeitet</value>
+  </data>
+  <data name="ApplicationsOtherDevice" xml:space="preserve">
+    <value>Aktuelles Windows-Ausgabegerät: {0}. Während der Verarbeitung sind alle Anwendungen, die das Standardausgabegerät von Windows verwenden, über dieses Gerät zu hören: {1}.</value>
+  </data>
+  <data name="ApplicationsOutput" xml:space="preserve">
+    <value>Ausgabe der Audioverarbeitung: {0}</value>
+  </data>
+  <data name="ApplicationsOutputTitle" xml:space="preserve">
+    <value>Audioverarbeitung aktivieren?</value>
+  </data>
+  <data name="ApplicationsRestore" xml:space="preserve">
+    <value>Nach dem Ende der Verarbeitung erhalten die ausgewählten Anwendungen ihre eigenen Ausgabegeräte zurück, sobald dies möglich ist.</value>
+  </data>
+  <data name="ApplicationsReview" xml:space="preserve">
+    <value>Überprüfen</value>
+  </data>
+  <data name="ApplicationsTitle" xml:space="preserve">
+    <value>Anwendungen für die Audioverarbeitung auswählen</value>
+  </data>
+  <data name="ApplicationsUnreadable" xml:space="preserve">
+    <value>Das Ausgabegerät dieser Anwendungen konnte nicht ermittelt werden. Sie können daher nicht ausgewählt werden: {0}</value>
+  </data>
+  <data name="ApplicationsWarningCancel" xml:space="preserve">
+    <value>Nicht auswählen</value>
+  </data>
+  <data name="ApplicationsWarningCommunication" xml:space="preserve">
+    <value>Dazu können Anrufe oder Sprachchats gehören.</value>
+  </data>
+  <data name="ApplicationsWarningConfirm" xml:space="preserve">
+    <value>Trotzdem auswählen</value>
+  </data>
+  <data name="ApplicationsWarningOutputs" xml:space="preserve">
+    <value>{0}: derzeit {1}, während der Verarbeitung {2}.</value>
+  </data>
+  <data name="ApplicationsWarningRestore" xml:space="preserve">
+    <value>Wenn eine Anwendung geschlossen wird, bevor die Audioverarbeitung beendet ist, erhält sie ihr eigenes Ausgabegerät erst nach ihrem nächsten Start zurück. Bis dahin verwendet sie: {0}.</value>
+  </data>
+  <data name="ApplicationsWarningTitle" xml:space="preserve">
+    <value>Andere Personen könnten diesen Ton hören</value>
+  </data>
   <data name="AppTitle" xml:space="preserve">
     <value>Smart Quiet Cinema</value>
   </data>
@@ -155,6 +230,9 @@
   </data>
   <data name="CaptureStopping" xml:space="preserve">
     <value>Aufnahme wird beendet...</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Schließen</value>
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Korrekturstärke</value>
@@ -324,6 +402,63 @@
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>Die Audioverarbeitung ist deaktiviert. Das virtuelle Audiogerät (SmartQuietCinema oder CABLE Input) war schon vor dem Start der Verarbeitung als Windows-Ausgabe eingestellt. Deshalb ist jetzt kein Ton zu hören. Wählen Sie Ihr Ausgabegerät in den Windows-Soundeinstellungen aus.</value>
   </data>
+  <data name="RecoveryCount" xml:space="preserve">
+    <value>Anwendungen, die auf ihr Ausgabegerät warten: {0}</value>
+  </data>
+  <data name="RecoveryCurrent" xml:space="preserve">
+    <value>Aktuelles Ausgabegerät: {0}</value>
+  </data>
+  <data name="RecoveryDescription" xml:space="preserve">
+    <value>Die Audioverarbeitung hat das Ausgabegerät dieser Anwendungen geändert, und sie haben ihr ursprüngliches Gerät noch nicht zurückerhalten. Smart Quiet Cinema startet keine anderen Anwendungen.</value>
+  </data>
+  <data name="RecoveryFailed" xml:space="preserve">
+    <value>Windows hat die Änderung nicht übernommen. Versuchen Sie es erneut.</value>
+  </data>
+  <data name="RecoveryForget" xml:space="preserve">
+    <value>Nicht wiederherstellen</value>
+  </data>
+  <data name="RecoveryForgetQuestion" xml:space="preserve">
+    <value>Das ursprüngliche Ausgabegerät dieser Anwendung nicht wiederherstellen: {0}? Die gespeicherten Angaben werden gelöscht. Ihre Windows-Einstellungen ändern sich nicht.</value>
+  </data>
+  <data name="RecoveryIdentityReplaced" xml:space="preserve">
+    <value>An ihrer Stelle befindet sich jetzt eine Anwendung eines anderen Herausgebers. Das Ausgabegerät kann daher nicht wiederhergestellt werden.</value>
+  </data>
+  <data name="RecoveryIdentityUncertain" xml:space="preserve">
+    <value>Die Anwendung wurde seitdem aktualisiert oder ersetzt. Stellen Sie das Gerät nur wieder her, wenn es noch dieselbe Anwendung ist.</value>
+  </data>
+  <data name="RecoveryLost" xml:space="preserve">
+    <value>Die gespeicherten ursprünglichen Ausgabegeräte von Anwendungen sind beschädigt und können nicht automatisch wiederhergestellt werden. Überprüfen Sie die Anwendungen im Windows-Lautstärkemixer.</value>
+  </data>
+  <data name="RecoveryLostTitle" xml:space="preserve">
+    <value>Ausgabegeräte Ihrer Anwendungen überprüfen</value>
+  </data>
+  <data name="RecoveryNotAnswering" xml:space="preserve">
+    <value>Das Ausgabegerät der Anwendung kann noch nicht ermittelt werden. Starten Sie die Anwendung und geben Sie Ton wieder. Die Wiederherstellung wird automatisch erneut versucht.</value>
+  </data>
+  <data name="RecoveryNotRunning" xml:space="preserve">
+    <value>Die Anwendung wird nicht ausgeführt. Ihr Ausgabegerät wird wiederhergestellt, nachdem Sie sie gestartet haben.</value>
+  </data>
+  <data name="RecoveryOriginal" xml:space="preserve">
+    <value>Ursprüngliches Ausgabegerät: {0}</value>
+  </data>
+  <data name="RecoveryOutputUnavailable" xml:space="preserve">
+    <value>Das ursprüngliche Ausgabegerät ist nicht verfügbar. Verbinden Sie es.</value>
+  </data>
+  <data name="RecoveryOwnershipUncertain" xml:space="preserve">
+    <value>Smart Quiet Cinema wurde beendet, bevor das Gerät wiederhergestellt werden konnte. Möglicherweise haben Sie die Einstellung seitdem selbst geändert. Entscheiden Sie daher, ob das ursprüngliche Gerät wiederhergestellt werden soll.</value>
+  </data>
+  <data name="RecoveryRestore" xml:space="preserve">
+    <value>Gerät wiederherstellen</value>
+  </data>
+  <data name="RecoveryRetry" xml:space="preserve">
+    <value>Erneut versuchen</value>
+  </data>
+  <data name="RecoveryReviewCount" xml:space="preserve">
+    <value>Anwendungen, die Ihre Entscheidung benötigen: {0}</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Ausgabegeräte von Anwendungen wiederherstellen</value>
+  </data>
   <data name="RestoreErrorTitle" xml:space="preserve">
     <value>Windows-Tonausgabe wurde nicht wiederhergestellt</value>
   </data>
@@ -377,5 +512,14 @@
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>unbekanntes Gerät</value>
+  </data>
+  <data name="VirtualOutput" xml:space="preserve">
+    <value>Die Audioverarbeitung ist deaktiviert, und Windows gibt den Ton über ein virtuelles Audiogerät aus. Wenn Sie keinen Ton hören, wählen Sie in den Windows-Soundeinstellungen ein anderes Ausgabegerät aus.</value>
+  </data>
+  <data name="VirtualOutputSettings" xml:space="preserve">
+    <value>Soundeinstellungen öffnen</value>
+  </data>
+  <data name="VirtualOutputTitle" xml:space="preserve">
+    <value>In Windows ist ein virtuelles Audiogerät ausgewählt</value>
   </data>
 </root>

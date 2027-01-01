@@ -18,6 +18,9 @@ namespace SmartQuietCinema.Maui.Services
     {
         private readonly SynchronizationContext _context = SynchronizationContext.Current ?? throw new InvalidOperationException("The coordinator needs the synchronization context of the UI thread.");
         private Func<ResumePrompt, Task>? _showDialogAsync;
+        private Func<string, int, Task<ApplicationConsent>>? _askForApplicationsAsync;
+        // The user has answered, and the question about the applications decides the rest.
+        private bool _isAskingForApplications;
         private ResumePrompt? _prompt;
         // Completes when the dialog of _prompt has disappeared.
         private Task _dialog = Task.CompletedTask;
@@ -28,10 +31,13 @@ namespace SmartQuietCinema.Maui.Services
 
         /// <summary>Begins to observe the question. Must be called once, when the main window exists.</summary>
         /// <param name="showDialogAsync">Shows the dialog until <see cref="ResumePrompt.Completion"/> completes. It must not bring the window to the foreground.</param>
-        public void Start(Func<ResumePrompt, Task> showDialogAsync)
+        /// <param name="askForApplicationsAsync">
+        /// Continues processing on an output for a sleep after the user has confirmed the applications again. Without it a changed selection keeps processing off.
+        /// </param>
+        public void Start(Func<ResumePrompt, Task> showDialogAsync, Func<string, int, Task<ApplicationConsent>>? askForApplicationsAsync = null)
         {
             if (_showDialogAsync is not null) return;
-            _showDialogAsync = showDialogAsync;
+            (_showDialogAsync, _askForApplicationsAsync) = (showDialogAsync, askForApplicationsAsync);
             controller.StatusChanged += Schedule;
             presence.Changed += Schedule;
             ShowIfPossible();
@@ -62,7 +68,7 @@ namespace SmartQuietCinema.Maui.Services
         private void ShowIfPossible()
         {
             AudioProcessingStatus status = controller.Status;
-            if (_prompt is not null || _blocks > 0 || status.State != AudioProcessingState.AwaitingConfirmation || status.SleepCycle == _settledSleepCycle || !presence.CanInteract) return;
+            if (_prompt is not null || _blocks > 0 || _isAskingForApplications || status.State != AudioProcessingState.AwaitingConfirmation || status.SleepCycle == _settledSleepCycle || !presence.CanInteract) return;
             _prompt = new ResumePrompt(status, controller, deviceProvider, endpointMonitor, localization, time, log);
             _dialog = ShowAsync(_prompt);
         }
@@ -87,7 +93,32 @@ namespace SmartQuietCinema.Maui.Services
 
             prompt.Dispose();
             _prompt = null;
-            Schedule(); // A newer question can have been published while this dialog was closing.
+            if (prompt.IsConsentRequired) _ = AskForApplicationsAsync(prompt.OutputId, prompt.SleepCycle);
+            else Schedule(); // A newer question can have been published while this dialog was closing.
+        }
+
+        /// <summary>
+        /// Lets the user confirm the applications again. It is not part of the task of the first dialog, because the second one waits for the end of that task. A
+        /// refusal keeps processing off. When the question only disappeared, the one after the sleep returns.
+        /// </summary>
+        /// <param name="outputId">The output.</param>
+        /// <param name="sleepCycle">The sleep.</param>
+        /// <returns>A task that completes when the request ended.</returns>
+        private async Task AskForApplicationsAsync(string outputId, int sleepCycle)
+        {
+            _isAskingForApplications = true;
+            ApplicationConsent consent = ApplicationConsent.Refused;
+            try { if (_askForApplicationsAsync is not null) consent = await _askForApplicationsAsync(outputId, sleepCycle); }
+            catch (Exception exception) { log.Write("The applications could not be confirmed after a sleep.", exception); }
+
+            _isAskingForApplications = false;
+            if (consent == ApplicationConsent.Refused)
+            {
+                _settledSleepCycle = sleepCycle;
+                await controller.DeclineResumeAsync(sleepCycle);
+            }
+
+            Schedule();
         }
     }
 }

@@ -117,6 +117,81 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ApplicationsApply" xml:space="preserve">
+    <value>Применить</value>
+  </data>
+  <data name="ApplicationsChanged" xml:space="preserve">
+    <value>Приложения или устройства вывода изменились. Проверьте выбор и подтвердите его ещё раз.</value>
+  </data>
+  <data name="ApplicationsCommunication" xml:space="preserve">
+    <value>может использоваться для звонков или голосового чата</value>
+  </data>
+  <data name="ApplicationsDefaultFollow" xml:space="preserve">
+    <value>Звук приложений, использующих устройство вывода Windows по умолчанию, обрабатывается автоматически и воспроизводится через вывод обработанного звука.</value>
+  </data>
+  <data name="ApplicationsDefaultOutput" xml:space="preserve">
+    <value>устройство вывода Windows по умолчанию</value>
+  </data>
+  <data name="ApplicationsDescription" xml:space="preserve">
+    <value>Выберите приложения, звук которых нужно обрабатывать. Они сгруппированы по текущему устройству вывода.</value>
+  </data>
+  <data name="ApplicationsDifferentOutputs" xml:space="preserve">
+    <value>Несколько устройств вывода у одного приложения</value>
+  </data>
+  <data name="ApplicationsEnable" xml:space="preserve">
+    <value>Включить обработку</value>
+  </data>
+  <data name="ApplicationsFailed" xml:space="preserve">
+    <value>Не удалось изменить устройство вывода этих приложений: {0}. Остальной звук обрабатывается. Чтобы повторить попытку, выключите и снова включите обработку звука.</value>
+  </data>
+  <data name="ApplicationsFailedTitle" xml:space="preserve">
+    <value>Звук части выбранных приложений не обрабатывается</value>
+  </data>
+  <data name="ApplicationsFound" xml:space="preserve">
+    <value>Эти приложения используют собственное устройство вывода: {0}</value>
+  </data>
+  <data name="ApplicationsFoundTitle" xml:space="preserve">
+    <value>Звук новых приложений не обрабатывается</value>
+  </data>
+  <data name="ApplicationsOtherDevice" xml:space="preserve">
+    <value>Сейчас Windows выводит звук через это устройство: {0}. Во время обработки все приложения, использующие устройство вывода Windows по умолчанию, будут звучать через это устройство: {1}.</value>
+  </data>
+  <data name="ApplicationsOutput" xml:space="preserve">
+    <value>Вывод обработанного звука: {0}</value>
+  </data>
+  <data name="ApplicationsOutputTitle" xml:space="preserve">
+    <value>Включить обработку звука?</value>
+  </data>
+  <data name="ApplicationsRestore" xml:space="preserve">
+    <value>После выключения обработки выбранным приложениям будут возвращены их собственные устройства вывода, как только это станет возможно.</value>
+  </data>
+  <data name="ApplicationsReview" xml:space="preserve">
+    <value>Просмотреть</value>
+  </data>
+  <data name="ApplicationsTitle" xml:space="preserve">
+    <value>Выберите приложения для обработки звука</value>
+  </data>
+  <data name="ApplicationsUnreadable" xml:space="preserve">
+    <value>Не удалось определить устройство вывода этих приложений, поэтому выбрать их нельзя: {0}</value>
+  </data>
+  <data name="ApplicationsWarningCancel" xml:space="preserve">
+    <value>Не выбирать</value>
+  </data>
+  <data name="ApplicationsWarningCommunication" xml:space="preserve">
+    <value>Среди этого звука могут быть звонки или голосовой чат.</value>
+  </data>
+  <data name="ApplicationsWarningConfirm" xml:space="preserve">
+    <value>Всё равно выбрать</value>
+  </data>
+  <data name="ApplicationsWarningOutputs" xml:space="preserve">
+    <value>{0}: сейчас - {1}, во время обработки - {2}.</value>
+  </data>
+  <data name="ApplicationsWarningRestore" xml:space="preserve">
+    <value>Если закрыть приложение до выключения обработки звука, его собственное устройство вывода вернётся только после нового запуска приложения. До этого используется: {0}.</value>
+  </data>
+  <data name="ApplicationsWarningTitle" xml:space="preserve">
+    <value>Этот звук могут услышать другие</value>
+  </data>
   <data name="AppTitle" xml:space="preserve">
     <value>Smart Quiet Cinema</value>
   </data>
@@ -155,6 +230,9 @@
   </data>
   <data name="CaptureStopping" xml:space="preserve">
     <value>Остановка захвата...</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Закрыть</value>
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Интенсивность коррекции</value>
@@ -324,6 +402,63 @@
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>Обработка звука выключена. Виртуальное аудиоустройство (SmartQuietCinema или CABLE Input) было выбрано в Windows ещё до включения обработки, поэтому звука сейчас нет. Выберите своё устройство вывода в параметрах звука Windows.</value>
   </data>
+  <data name="RecoveryCount" xml:space="preserve">
+    <value>Приложений, ожидающих возврата устройства вывода: {0}</value>
+  </data>
+  <data name="RecoveryCurrent" xml:space="preserve">
+    <value>Текущее устройство вывода: {0}</value>
+  </data>
+  <data name="RecoveryDescription" xml:space="preserve">
+    <value>Обработка звука изменила устройство вывода этих приложений, и исходное устройство им ещё не возвращено. Smart Quiet Cinema не запускает другие приложения.</value>
+  </data>
+  <data name="RecoveryFailed" xml:space="preserve">
+    <value>Windows не приняла изменение. Повторите попытку.</value>
+  </data>
+  <data name="RecoveryForget" xml:space="preserve">
+    <value>Не возвращать</value>
+  </data>
+  <data name="RecoveryForgetQuestion" xml:space="preserve">
+    <value>Не возвращать исходное устройство вывода этому приложению: {0}? Сохранённые сведения будут удалены. Настройки Windows не изменятся.</value>
+  </data>
+  <data name="RecoveryIdentityReplaced" xml:space="preserve">
+    <value>Теперь на его месте находится приложение другого издателя, поэтому вернуть устройство вывода нельзя.</value>
+  </data>
+  <data name="RecoveryIdentityUncertain" xml:space="preserve">
+    <value>С тех пор приложение было обновлено или заменено. Возвращайте устройство, только если это по-прежнему то же приложение.</value>
+  </data>
+  <data name="RecoveryLost" xml:space="preserve">
+    <value>Сохранённые данные об исходных устройствах вывода приложений повреждены, поэтому восстановить их автоматически нельзя. Проверьте приложения в микшере громкости Windows.</value>
+  </data>
+  <data name="RecoveryLostTitle" xml:space="preserve">
+    <value>Проверьте устройства вывода приложений</value>
+  </data>
+  <data name="RecoveryNotAnswering" xml:space="preserve">
+    <value>Пока не удаётся определить устройство вывода приложения. Запустите приложение и включите воспроизведение звука. Попытка восстановления повторится автоматически.</value>
+  </data>
+  <data name="RecoveryNotRunning" xml:space="preserve">
+    <value>Приложение не запущено. Устройство вывода будет возвращено после его запуска.</value>
+  </data>
+  <data name="RecoveryOriginal" xml:space="preserve">
+    <value>Исходное устройство вывода: {0}</value>
+  </data>
+  <data name="RecoveryOutputUnavailable" xml:space="preserve">
+    <value>Исходное устройство вывода недоступно. Подключите его.</value>
+  </data>
+  <data name="RecoveryOwnershipUncertain" xml:space="preserve">
+    <value>Работа Smart Quiet Cinema завершилась до возврата устройства. С тех пор вы могли сами изменить настройку, поэтому решите, нужно ли вернуть исходное устройство.</value>
+  </data>
+  <data name="RecoveryRestore" xml:space="preserve">
+    <value>Вернуть устройство</value>
+  </data>
+  <data name="RecoveryRetry" xml:space="preserve">
+    <value>Повторить попытку</value>
+  </data>
+  <data name="RecoveryReviewCount" xml:space="preserve">
+    <value>Приложений, для которых нужно ваше решение: {0}</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Восстановление устройств вывода приложений</value>
+  </data>
   <data name="RestoreErrorTitle" xml:space="preserve">
     <value>Вывод звука Windows не восстановлен</value>
   </data>
@@ -377,5 +512,14 @@
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>неизвестное устройство</value>
+  </data>
+  <data name="VirtualOutput" xml:space="preserve">
+    <value>Обработка звука выключена, а Windows выводит звук на виртуальное аудиоустройство. Если звука нет, выберите другое устройство вывода в параметрах звука Windows.</value>
+  </data>
+  <data name="VirtualOutputSettings" xml:space="preserve">
+    <value>Открыть параметры звука</value>
+  </data>
+  <data name="VirtualOutputTitle" xml:space="preserve">
+    <value>В Windows выбрано виртуальное аудиоустройство</value>
   </data>
 </root>

@@ -99,7 +99,7 @@ Default sizes (`AudioRouteBufferOptions.ForSampleRate`) assume the 10 ms shared 
 - **Isolation:** each session has its own FIFO and DSP state. The DSP runs adaptive dynamics and its limiter, then the original-frame-guided transient controller. The 12 ms lookahead is retained live. Shutdown discards pending FIFO frames and the DSP tail.
 - **Callback cost:** producer and consumer publish their own SPSC indices through atomic operations. Occupancy is a bounded snapshot for observers. Session scratch storage is allocated at startup. The DSP can allocate its format state on the first packet, and NAudio can allocate or grow a reusable buffer for silent packets.
 
-The earlier 80–90 ms estimate combines 12 ms of DSP lookahead, the nominal 30 ms FIFO target, a 40 ms playback buffer request, and period scheduling. The engine's actual queue depth, FIFO occupancy and schedule determine the route delay. End-to-end latency has not yet been measured.
+The earlier 80-90 ms estimate combines 12 ms of DSP lookahead, the nominal 30 ms FIFO target, a 40 ms playback buffer request, and period scheduling. The engine's actual queue depth, FIFO occupancy and schedule determine the route delay. End-to-end latency has not yet been measured.
 
 ### Clock drift
 
@@ -142,7 +142,7 @@ Limitations:
 
 ### Automatic Windows routing
 
-The processing toggle moves the Windows **Console** and **Multimedia** default outputs to the virtual endpoint and returns them afterwards. The Communications role is read for verification and never written; `RoutedRenderRole` has no value for it. Capture endpoints and the per-application volume mixer are not touched. Applications assigned to a fixed output there keep that output and bypass processing. A possible solution is recorded as [a future requirement](APPLICATION-ROUTING-REQUIREMENTS.md) and is not implemented.
+The processing toggle moves the Windows **Console** and **Multimedia** default outputs to the virtual endpoint and returns them afterwards. The Communications role is read for verification and never written; `RoutedRenderRole` has no value for it. Capture endpoints are not touched. An application with its own output in the Windows volume mixer bypasses processing, unless the user selects it: see [Applications with their own output](#applications-with-their-own-output).
 
 - **Activation:** take the routing ownership, start the route, read the original output of each role, store the recovery state, switch both roles, and verify all three roles through MMDevice. The toggle reports processing as active only after that. A failure at any step restores the changed roles and releases the route.
 - **Deactivation, a failure other than a lost output, and closing the window:** restore each role to its own original output, verify it, then stop the route. A role is restored only while it still names the virtual endpoint. Any other output is treated as the user's choice and kept.
@@ -157,7 +157,21 @@ Limitations:
 - `IPolicyConfig` is undocumented. Microsoft documents reading the default endpoints, not setting them, and any Windows update can break the interface. It is isolated in `PolicyConfigClient`. An unknown layout under another interface ID is rejected before any call.
 - Closing the window waits at most five seconds for the audio devices, and the end of a Windows session at most three. What is not restored by then follows at the next application start. By decision of the project owner no service, helper process or scheduled task exists, so sound is silent until then.
 - After a crash, the recovery cannot distinguish a role that the application switched from one that the user moved to the virtual endpoint manually afterwards. It restores both.
-- **Windows can select the silent virtual device by itself after processing has ended.** On December 31, 2026 all roles had been returned to the Bluetooth speaker, the application was closed and no recovery state existed. After the speaker was switched off, Console and Multimedia named CABLE Input. When the speaker was connected again, Windows returned both roles to it by itself, still without the application: 10:41:47 MIDDLETON, 10:42:41 CABLE Input, 10:44:15 MIDDLETON. The cause is not established. An undocumented device order of Windows, raised by every assignment, is a possible explanation that has not been verified. The application does not notice this situation and shows no message. It is recorded for a separate investigation, Task #014.2.4 (Windows audio endpoint fallback priorities), which has not started; a solution needs a decision of the project owner, because it could change the order of other devices.
+- **Windows can select the silent virtual device by itself after processing has ended.** On December 31, 2026 all roles had been returned to the Bluetooth speaker, the application was closed and no recovery state existed. After the speaker was switched off, Console and Multimedia named CABLE Input. When the speaker was connected again, Windows returned both roles to it by itself, still without the application: 10:41:47 MIDDLETON, 10:42:41 CABLE Input, 10:44:15 MIDDLETON. The cause is not established. An undocumented device order of Windows, raised by every assignment, is a possible explanation that has not been verified. The running application points it out with a neutral hint while processing is off and changes nothing. After it was closed, nothing notices the situation. An automatic fallback output is not implemented, because it could change the order of other devices; it needs a decision of the project owner.
+
+### Applications with their own output
+
+Windows can assign an own output to an application, which then bypasses processing. Before processing starts, a dialog lists such applications, and the selected ones temporarily use the Windows default output. They get their own output back when processing ends. Nothing is changed without a confirmation, and applications with the default output see no dialog.
+
+- **Preselection:** only applications whose sound stays on the device where it is heard already. Every other one, above all with signs of a conversation, needs the confirmation of a warning.
+- **Other device:** if processing plays on another device than Windows, the dialog explains that all applications with the default output move there.
+- **New applications** during processing are combined in one notification in the main window. They are never redirected by themselves.
+- **Manual change:** if the user selects another device for a redirected application in Windows, that choice is kept. Selecting Default again cannot be recognized, because the application uses Default already; the original output then returns.
+- **Application closed meanwhile:** Windows accepts a change only through a running process. The restoration stays stored without a time limit in `%LOCALAPPDATA%\SmartQuietCinema\Routing\application-recovery.json` and continues when the application runs again. No other application is started. A button in the main window lists what is waiting.
+- **After a restart or crash** of SmartQuietCinema the user decides about a stored restoration, because a later choice of the user can look the same as the temporary output.
+- **Interface:** the undocumented `IAudioPolicyConfigFactory`, isolated in `AudioPolicyConfigClient`. Before Windows build 21390 the function is not offered, and processing works as before.
+
+[The requirements document](APPLICATION-ROUTING-REQUIREMENTS.md#implemented-behaviour) contains the rules, the decisions and the limitations. On January 2, 2027 the project owner accepted application package v13 with one application (Spotify from the Microsoft Store) on one computer. [That acceptance](APPLICATION-ROUTING-REQUIREMENTS.md#physical-acceptance-january-2-2027) says nothing about other applications; everything else was verified by simulation only.
 
 ### Lost output device
 
@@ -247,6 +261,7 @@ What happens after a resume depends on the situation before the sleep:
 - **Checking the output:** by endpoint ID, and only an active physical output counts. Two successful checks one second apart are required, because Bluetooth and the audio services need some time after a resume. A failing query counts as unavailable. Notifications wake the wait; there is no fast polling.
 - **Default outputs:** the rules of [Automatic Windows routing](#automatic-windows-routing) apply without exception. A role is written only if it still names the virtual endpoint. If Windows or the user has selected another output, it stays. Console and Multimedia are resolved independently, and Communications is never written. While the output is missing, the default outputs stay silent, as for a lost output, because another original output would otherwise play the sound.
 - **The question** (`ResumeCoordinator`, `ResumePrompt`, `ResumeDialog`) names the device and follows its availability; without the device it cannot be confirmed. It appears when a user is present: after a resume by a user, an unlock or an activation of the window, and only in an unlocked, active session (`WindowsUserPresence`). The window is not brought to the foreground; the taskbar button is highlighted. The keyboard focus is on the button that changes nothing.
+- **Applications with an own output** are restored together with the default outputs. The earlier selection is used again only if nothing relevant changed; otherwise the [selection dialog](#applications-with-their-own-output) follows. It also appears if the Windows default output was changed meanwhile.
 - **Resume audio processing** repeats every check of a normal activation, including the search for applications that record from VB-CABLE. A temporary error is retried, at most three attempts one second apart. After a failure the dialog stays open with an explanation, the default outputs are the original ones, and the user can try again. While a start is running, the dialog accepts no other decision.
 - **Keep processing disabled**, Escape and every other dismissal keep processing off, and this sleep is not asked about again. There is no option to remember the choice. The switch on the main page works as usual afterwards.
 - **After a crash** or a normal restart no question appears and processing stays off. Only the default outputs are recovered, as before.
@@ -262,7 +277,7 @@ Limitations:
 
 ### Closing the application
 
-When the user closes the window, `ExitCoordinator` first returns the default outputs. If that succeeds, the application closes as before, without a question. If an original output is missing or was rejected, a dialog inside the window explains that Windows would stay silent:
+When the user closes the window, `ExitCoordinator` first returns the outputs of redirected applications and the default outputs. An application that cannot be restored never prevents the exit. If the default outputs were returned, the application closes as before, without a question. If an original output is missing or was rejected, a dialog inside the window explains that Windows would stay silent:
 
 | Decision | Effect |
 | --- | --- |
@@ -452,8 +467,8 @@ Tasks #014.2.2 and #014.2.3 are complete. Their physical acceptance covers one c
 
 - **Not verified on a physical computer:** the selection of another physical output, in the notification or in the dialog; output changes that the user makes in Windows during a recovery; a shutdown or sign-out of Windows.
 - **Not verified with a real sleep:** the scenarios listed in [the record of Task #014.2.3](#sleep-and-resume-on-the-physical-host-december-31-2026).
-- **Task #014.2.4:** the order in which Windows selects outputs by itself, including the silent virtual device; see [Automatic Windows routing](#automatic-windows-routing).
-- **Task #014.3:** applications with a fixed output in the Windows volume mixer, which bypass processing; see [the requirements](APPLICATION-ROUTING-REQUIREMENTS.md).
+- **Task #014.2.4:** the outputs that Windows selects by itself, including the silent virtual device. A hint exists; an automatic fallback does not. See [Automatic Windows routing](#automatic-windows-routing).
+- **Task #014.3:** accepted for one application. The [remaining untested cases](APPLICATION-ROUTING-REQUIREMENTS.md#remaining-work) of [applications with their own output](#applications-with-their-own-output) include other applications, a disconnected own output, sleep, and a restoration after a crash.
 - **WinUI hang in a simulation:** while several simulated application windows ran at the same time and UI Automation opened the device list of the main page, that window stopped responding. The scenario stopped at the same place with the sources of package v9. A memory dump shows an endless loop inside WinUI (`CPendingMessages`), entered from the MAUI `PickerHandler` while the list was opening. With one window at a time the list opened normally, by keyboard and by UI Automation. The trigger is not established, and whether it can happen in normal use is unknown.
 - **Corrected in Task #014.2.5, an error of earlier packages, reproduced with v11:** the application could end without a message when the list of output devices was open at the moment a device disappeared. The list of WinUI remembers the index of the selected item when it opens and restores it when it closes. The application replaced the items about 0.5 seconds after the change, so the index could be invalid, and WinUI ends the process then (`0xC000027B` in `Selector::OnSelectedIndexChanged`, called from `ComboBox::OnClose`). In a simulation on a busy computer, packages v11 and the first state of v12 failed within four attempts; with the correction, 32 attempts passed. The main page and the dialog before closing now close the list before they replace its items. Whether the hang above has the same cause is not established.
 
@@ -505,10 +520,10 @@ Modern Standby is not supported by this computer. The evidence is stored outside
 
 Host-side measurements (development PC, `MeasuresTelemetryOverheadOnThisMachine`, three runs, delegate-call harness) gave these medians:
 
-- 74–78 ns per recorded event for one writer (single repetitions 67–85 ns);
-- 4.1–4.3 ns per disabled call site against a 3.1–3.5 ns empty-loop baseline, so about 1 ns for the null check;
-- 138–143 ns per event in wall time with four writers contending on the shared counter (single repetitions 88–162 ns);
-- 28–30 ms against 20–21 ms for the simulated 20.75 s route, 38–47% relative overhead. This figure includes allocating and zeroing the 7.5 MiB buffer per run. The simulation does almost no other work, so it overstates the share of a real route.
+- 74-78 ns per recorded event for one writer (single repetitions 67-85 ns);
+- 4.1-4.3 ns per disabled call site against a 3.1-3.5 ns empty-loop baseline, so about 1 ns for the null check;
+- 138-143 ns per event in wall time with four writers contending on the shared counter (single repetitions 88-162 ns);
+- 28-30 ms against 20-21 ms for the simulated 20.75 s route, 38-47% relative overhead. This figure includes allocating and zeroing the 7.5 MiB buffer per run. The simulation does almost no other work, so it overstates the share of a real route.
 
 Real-time audio performance in the VMware guest is unmeasured.
 

@@ -117,6 +117,81 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="ApplicationsApply" xml:space="preserve">
+    <value>Aplicar</value>
+  </data>
+  <data name="ApplicationsChanged" xml:space="preserve">
+    <value>Las aplicaciones o los dispositivos de salida han cambiado. Revise la selección y confírmela de nuevo.</value>
+  </data>
+  <data name="ApplicationsCommunication" xml:space="preserve">
+    <value>puede usarse para llamadas o chats de voz</value>
+  </data>
+  <data name="ApplicationsDefaultFollow" xml:space="preserve">
+    <value>Las aplicaciones que usan el dispositivo de salida predeterminado de Windows se procesan automáticamente y se reproducen por la salida del audio procesado.</value>
+  </data>
+  <data name="ApplicationsDefaultOutput" xml:space="preserve">
+    <value>dispositivo de salida predeterminado de Windows</value>
+  </data>
+  <data name="ApplicationsDescription" xml:space="preserve">
+    <value>Seleccione las aplicaciones cuyo audio se debe procesar. Están agrupadas por su dispositivo de salida actual.</value>
+  </data>
+  <data name="ApplicationsDifferentOutputs" xml:space="preserve">
+    <value>Varios dispositivos de salida por aplicación</value>
+  </data>
+  <data name="ApplicationsEnable" xml:space="preserve">
+    <value>Activar el procesamiento</value>
+  </data>
+  <data name="ApplicationsFailed" xml:space="preserve">
+    <value>No se pudo cambiar el dispositivo de salida de estas aplicaciones: {0}. El resto del audio se procesa. Para volver a intentarlo, desactive el procesamiento de audio y actívelo de nuevo.</value>
+  </data>
+  <data name="ApplicationsFailedTitle" xml:space="preserve">
+    <value>No se procesan algunas de las aplicaciones seleccionadas</value>
+  </data>
+  <data name="ApplicationsFound" xml:space="preserve">
+    <value>Estas aplicaciones usan su propio dispositivo de salida: {0}</value>
+  </data>
+  <data name="ApplicationsFoundTitle" xml:space="preserve">
+    <value>No se procesan las aplicaciones nuevas</value>
+  </data>
+  <data name="ApplicationsOtherDevice" xml:space="preserve">
+    <value>Windows reproduce ahora el sonido a través de este dispositivo: {0}. Durante el procesamiento, todas las aplicaciones que usan el dispositivo de salida predeterminado de Windows se oirán a través de este dispositivo: {1}.</value>
+  </data>
+  <data name="ApplicationsOutput" xml:space="preserve">
+    <value>Salida del audio procesado: {0}</value>
+  </data>
+  <data name="ApplicationsOutputTitle" xml:space="preserve">
+    <value>¿Activar el procesamiento de audio?</value>
+  </data>
+  <data name="ApplicationsRestore" xml:space="preserve">
+    <value>Cuando termine el procesamiento, las aplicaciones seleccionadas recuperarán sus propios dispositivos de salida en cuanto sea posible.</value>
+  </data>
+  <data name="ApplicationsReview" xml:space="preserve">
+    <value>Revisar</value>
+  </data>
+  <data name="ApplicationsTitle" xml:space="preserve">
+    <value>Seleccione las aplicaciones para el procesamiento de audio</value>
+  </data>
+  <data name="ApplicationsUnreadable" xml:space="preserve">
+    <value>No se pudo determinar el dispositivo de salida de estas aplicaciones, por lo que no se pueden seleccionar: {0}</value>
+  </data>
+  <data name="ApplicationsWarningCancel" xml:space="preserve">
+    <value>No seleccionar</value>
+  </data>
+  <data name="ApplicationsWarningCommunication" xml:space="preserve">
+    <value>El audio puede incluir llamadas o chats de voz.</value>
+  </data>
+  <data name="ApplicationsWarningConfirm" xml:space="preserve">
+    <value>Seleccionar de todos modos</value>
+  </data>
+  <data name="ApplicationsWarningOutputs" xml:space="preserve">
+    <value>{0}: ahora {1}, durante el procesamiento {2}.</value>
+  </data>
+  <data name="ApplicationsWarningRestore" xml:space="preserve">
+    <value>Si una aplicación se cierra antes de que termine el procesamiento de audio, no recuperará su propio dispositivo de salida hasta que se inicie de nuevo. Hasta entonces usará: {0}.</value>
+  </data>
+  <data name="ApplicationsWarningTitle" xml:space="preserve">
+    <value>Otras personas podrían oír este audio</value>
+  </data>
   <data name="AppTitle" xml:space="preserve">
     <value>Smart Quiet Cinema</value>
   </data>
@@ -155,6 +230,9 @@
   </data>
   <data name="CaptureStopping" xml:space="preserve">
     <value>Deteniendo captura...</value>
+  </data>
+  <data name="Close" xml:space="preserve">
+    <value>Cerrar</value>
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Intensidad de la corrección</value>
@@ -324,6 +402,63 @@
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
     <value>El procesamiento de audio está desactivado. El dispositivo de audio virtual (SmartQuietCinema o CABLE Input) ya era el dispositivo de salida de Windows antes de activar el procesamiento, por lo que ahora no hay sonido. Seleccione su dispositivo de salida en la configuración de sonido de Windows.</value>
   </data>
+  <data name="RecoveryCount" xml:space="preserve">
+    <value>Aplicaciones a la espera de su dispositivo de salida: {0}</value>
+  </data>
+  <data name="RecoveryCurrent" xml:space="preserve">
+    <value>Dispositivo de salida actual: {0}</value>
+  </data>
+  <data name="RecoveryDescription" xml:space="preserve">
+    <value>El procesamiento de audio cambió el dispositivo de salida de estas aplicaciones y todavía no han recuperado el original. Smart Quiet Cinema no inicia otras aplicaciones.</value>
+  </data>
+  <data name="RecoveryFailed" xml:space="preserve">
+    <value>Windows no aceptó el cambio. Vuelva a intentarlo.</value>
+  </data>
+  <data name="RecoveryForget" xml:space="preserve">
+    <value>No restaurar</value>
+  </data>
+  <data name="RecoveryForgetQuestion" xml:space="preserve">
+    <value>¿No restaurar el dispositivo de salida original de esta aplicación: {0}? Se eliminarán los datos guardados. La configuración de Windows no cambiará.</value>
+  </data>
+  <data name="RecoveryIdentityReplaced" xml:space="preserve">
+    <value>En su lugar hay ahora una aplicación de otro editor, por lo que no se puede restaurar el dispositivo de salida.</value>
+  </data>
+  <data name="RecoveryIdentityUncertain" xml:space="preserve">
+    <value>Desde entonces, la aplicación se ha actualizado o reemplazado. Restaure el dispositivo solo si sigue siendo la misma aplicación.</value>
+  </data>
+  <data name="RecoveryLost" xml:space="preserve">
+    <value>Los datos guardados sobre los dispositivos de salida originales de las aplicaciones están dañados, por lo que no se pueden restaurar automáticamente. Compruebe las aplicaciones en el mezclador de volumen de Windows.</value>
+  </data>
+  <data name="RecoveryLostTitle" xml:space="preserve">
+    <value>Compruebe los dispositivos de salida de las aplicaciones</value>
+  </data>
+  <data name="RecoveryNotAnswering" xml:space="preserve">
+    <value>Todavía no se puede determinar el dispositivo de salida de la aplicación. Inicie la aplicación y reproduzca sonido. El intento de restauración se repetirá automáticamente.</value>
+  </data>
+  <data name="RecoveryNotRunning" xml:space="preserve">
+    <value>La aplicación no se está ejecutando. Su dispositivo de salida se restaurará después de que la inicie.</value>
+  </data>
+  <data name="RecoveryOriginal" xml:space="preserve">
+    <value>Dispositivo de salida original: {0}</value>
+  </data>
+  <data name="RecoveryOutputUnavailable" xml:space="preserve">
+    <value>El dispositivo de salida original no está disponible. Conéctelo.</value>
+  </data>
+  <data name="RecoveryOwnershipUncertain" xml:space="preserve">
+    <value>Smart Quiet Cinema se cerró antes de poder restaurar el dispositivo. Es posible que usted haya cambiado la configuración desde entonces, así que decida si quiere restaurar el dispositivo original.</value>
+  </data>
+  <data name="RecoveryRestore" xml:space="preserve">
+    <value>Restaurar el dispositivo</value>
+  </data>
+  <data name="RecoveryRetry" xml:space="preserve">
+    <value>Volver a intentarlo</value>
+  </data>
+  <data name="RecoveryReviewCount" xml:space="preserve">
+    <value>Aplicaciones que necesitan su decisión: {0}</value>
+  </data>
+  <data name="RecoveryTitle" xml:space="preserve">
+    <value>Restaurar los dispositivos de salida de las aplicaciones</value>
+  </data>
   <data name="RestoreErrorTitle" xml:space="preserve">
     <value>No se restauró la salida de audio de Windows</value>
   </data>
@@ -377,5 +512,14 @@
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>dispositivo desconocido</value>
+  </data>
+  <data name="VirtualOutput" xml:space="preserve">
+    <value>El procesamiento de audio está desactivado y Windows envía el sonido a un dispositivo de audio virtual. Si no oye ningún sonido, seleccione otro dispositivo de salida en la configuración de sonido de Windows.</value>
+  </data>
+  <data name="VirtualOutputSettings" xml:space="preserve">
+    <value>Abrir la configuración de sonido</value>
+  </data>
+  <data name="VirtualOutputTitle" xml:space="preserve">
+    <value>En Windows está seleccionado un dispositivo de audio virtual</value>
   </data>
 </root>
