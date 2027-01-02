@@ -1,0 +1,16 @@
+<Project>
+
+  <!-- The only place with the version of SmartQuietCinema: Major.Minor.Patch, compared as three numbers. The application, the helper, the installer and the entry in the
+       installed apps of Windows take it from here. The Git commit is separate build metadata that the SDK adds to the informational version. It is a development version and no
+       release. Installer/Build-Installer.ps1 can replace it for a test of an upgrade or a downgrade. -->
+  <PropertyGroup>
+    <SmartQuietCinemaVersion Condition="'$(SmartQuietCinemaVersion)' == ''">0.17.0</SmartQuietCinemaVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+    <Version>$(SmartQuietCinemaVersion)</Version>
+    <!-- Windows shows the product name in the properties of a file. The company stays unset, because nobody decided on a name. The folder of the settings does not depend on it. -->
+    <Product>Smart Quiet Cinema</Product>
+  </PropertyGroup>
+
+</Project>
