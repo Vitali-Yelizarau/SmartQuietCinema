@@ -8,6 +8,7 @@ using SmartQuietCinema.Maui.WinUI.SingleInstance;
 namespace SmartQuietCinema.Tests;
 
 /// <summary>Checks the notification about VB-CABLE, its buttons and the dialog before an installation with the real view model and simulated operations.</summary>
+[System.Runtime.Versioning.SupportedOSPlatform("windows")]
 [Collection(nameof(PageScenario))]
 public sealed class VbCableInterfaceTests
 {
