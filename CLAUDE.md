@@ -72,6 +72,12 @@ dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.Vir
 - Find VB-CABLE by hardware ID and form factor directly before its use. Its endpoint identifiers change with a removal and a new installation, so never trust a stored one alone.
 - `SmartQuietCinema.Tools.VbCableLab` can start the setup of the manufacturer. Never weaken its guest check, its typed confirmation or its rule never to end the setup, never let a difference without a rule in `VbCableRules.ps1` give a clean result, and never run `Invoke-VbCableInstallation.ps1` or `Invoke-VbCableRemoval.ps1` from a folder with the vendor archive on the host. Its tests are in `SmartQuietCinema.Tests/VbCableLab.Tests.ps1`.
 
+## Installer Requirements
+
+- `INSTALLER-REQUIREMENTS.md` contains the approved requirements for installation, maintenance and uninstallation, separated from existing behavior and open decisions. Keep this separation, and never describe a planned function as implemented.
+- A downgrade is permitted by a decision of the project owner. Never add a prohibition that is based only on the version.
+- The object names of the single application instance and the location of the settings are a basis for the installer. Never change them, the publisher name or `ApplicationId` without a migration.
+
 ## Host Safety Rules
 
 The host machine is the owner's daily work and gaming computer.
@@ -97,7 +103,7 @@ The host machine is the owner's daily work and gaming computer.
 - Follow `AGENTS.md` for language: explanations and progress reports to the owner use Russian unless requested otherwise, and project documentation and source comments use English. Keep commands, paths, hashes, and identifiers unchanged when translating.
 - Document every method you add from now on, including private helpers, with `///` XML documentation in English. Explain every unusual or complex calculation: prefer extracting it into a documented method or named constant with `<remarks>` describing the formula, units, and assumptions; otherwise use an English `//` comment directly above it. Do not retroactively document existing code unless the owner asks.
 - The em dash (U+2014) and the en dash (U+2013) are not allowed in any project-authored human-readable text. Use the ordinary hyphen-minus (U+002D) instead, with the spacing that the sentence needs. This is permanent and applies to all languages, the interface, documentation, comments, instructions and commit messages; see `AGENTS.md` (section Typography).
-- The interface supports seven languages: `be-Latn`, `be`, `de` (caption DE), `en`, `es`, `uk` and `ru`. The localization rules in `AGENTS.md` (section Localization) are mandatory for every change of a RESX file, of `LanguageCatalog` or of the language selection. In particular, the project owner controls the Belarusian Latin (`be-Latn`) orthography: never remove, replace or normalize its diacritical marks without explicit prior approval.
+- The interface supports seven languages: `be-Latn`, `be`, `de` (caption DE), `en`, `es`, `uk` and `ru`. The localization rules in `AGENTS.md` (section Localization) are mandatory for every change of a RESX file, of `LanguageCatalog` or of the language selection. In particular, the project owner controls the Belarusian Latin (`be-Latn`) orthography: never remove, replace or normalize its diacritical marks without explicit prior approval. Settings are "налады" and "nałady" in Belarusian; `AGENTS.md` defines the use.
 - Any PowerShell command the owner must type manually must fit on one physical line. Package multi-step procedures as Windows PowerShell 5.1 scripts.
 - The Git workflow in `AGENTS.md` (section Git Workflow) is mandatory: `master` holds only manually accepted versions, and every task is implemented in its own `feature/`, `fix/`, `refactor/` or `docs/` branch named `<task-number>-<short-description>`. Create the branch before the first change and prepare the acceptance package from it.
 - Commit, merge (`git merge --no-ff`), push or delete a branch only after explicit authorization by the owner, each one separately. Never force-push, rewrite accepted history, or use `git add -A` while unrelated changes exist.

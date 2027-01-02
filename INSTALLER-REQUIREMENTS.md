@@ -1,6 +1,126 @@
 # Installer and Uninstaller Requirements
 
-Status: approved by the project owner on December 29, 2026. Not implemented. The application supports VB-CABLE since Task #014.2, but it neither installs nor configures it.
+Status: **approved requirements, not implemented.** There is no installer, no maintenance interface and no uninstaller. The rules for VB-CABLE were approved on December 29, 2026 and January 2, 2027, the rules for installation and maintenance on January 2, 2027.
+
+## How to Read This Document
+
+| Kind | Where |
+| --- | --- |
+| Approved requirements of the project owner | All sections, unless a line says something else |
+| Existing behavior of the application | [Existing Basis](#existing-basis), and the links to [README.md](README.md) and [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md) |
+| Verified by experiments | Only what refers to the experiments A to I, to the physical host or to Task #014.1. The limits of these results stay valid |
+| Consequences that were derived and not decided by the owner | Marked as such |
+| Open technical and product decisions, licensing | [Open Points](#open-points) |
+
+No installer technology, packaging format or distribution channel is selected. The requirements are independent of it, and the selection has to prove that it can fulfil them, above all the [downgrade](#downgrade).
+
+## Installation and Maintenance
+
+### Detecting an Installation
+
+Before it offers anything, the installer determines independently whether SmartQuietCinema is installed, in which version and in which condition.
+
+- It uses the installation identity and the version record of the selected technology.
+- The existence of a file or a folder, a display name and a running process are only hints. None of them is sufficient alone.
+- Portable acceptance packages and development builds are no installations. They are never removed, overwritten or changed, also when they run or were used last.
+
+### Maintenance Mode
+
+The first page shows only what fits the detected state, without other wizard pages before it.
+
+| State | Offered |
+| --- | --- |
+| No registered installation, also beside portable or development copies | Install |
+| Same version | Repair, Reinstall, Uninstall, Cancel |
+| Older version installed | Upgrade in place, with both versions shown. Compatible settings are kept |
+| Newer version installed | "Install previous version", with both versions and the possible limits shown; see [Downgrade](#downgrade) |
+| Registered, but damaged or incomplete | Repair or Reinstall, whichever can help |
+| Ambiguous | An explanation and the direct way to clarify it. Nothing destructive happens before the identity is reliable |
+
+Cancel is always possible before the first change and then leaves everything as it was.
+
+### Downgrade
+
+**Explicit decision of the project owner: an older version may be installed over a newer one.** A newer installed version is never by itself a reason to refuse. The technology and the version management must support this.
+
+- The user sees the installed version, the target version and the possible limits, and starts the operation with one direct action. After this informed decision no second confirmation follows. The UAC dialog of Windows stays.
+- Before any change, the existing settings are saved automatically in a recoverable backup. The downgrade begins only after the backup was read back and proven complete.
+- Settings that the older version does not know or cannot use stay in the backup. They are never discarded silently, and the user learns that they were not taken over.
+- The only valid backup is never overwritten, in particular not by incomplete or incompatible data.
+- Waiting restorations are protected. A working VB-CABLE is kept.
+- Only a real technical incompatibility or an unsafe state can prevent a downgrade. It is named exactly. A version number is no such reason.
+
+Derived from the present code, not decided by the owner: the application accepts the two recovery files only in its own format version and moves others aside as unusable. An older version could therefore lose a waiting restoration that a newer one has stored in a later format. Restorations have to be resolved before such a downgrade, or the older version must be proven to read them.
+
+### Repair
+
+- Repair restores missing or damaged parts of the application and nothing else.
+- It keeps the settings, the selected language, the correction intensity, all compatible preferences, the logs, the recovery records and a working VB-CABLE. A repair is no reason to reset a preference.
+
+### Reinstallation
+
+- The program is installed again. The settings are kept by default.
+- A working VB-CABLE is not installed again. No audio routing and no unrelated setting of Windows is reset.
+
+### Uninstallation
+
+- SmartQuietCinema is removed only after an explicit confirmation. The same page offers the optional removals in plain language, so that no further questions follow:
+  - settings and preferences;
+  - diagnostic logs;
+  - VB-CABLE, as a separate decision with its own explanation and "keep" as the default; see [Removing VB-CABLE](#removing-vb-cable-with-smartquietcinema).
+- Components that other applications share are never removed automatically. VB-CABLE is neither removed nor repaired only because the application is uninstalled.
+- Recovery records of a waiting restoration are never deleted silently, also not together with the settings. The installer first offers the direct way to resolve them, which is the existing workflow of the application.
+
+### Running Application and Simultaneous Operations
+
+If SmartQuietCinema runs, the installer offers one action that closes it and then continues the requested operation:
+
+1. End the processing normally.
+2. Give the outputs of Windows and of the applications back.
+3. Verify the restoration.
+4. Confirm that the process has really ended.
+5. Continue when this is safe, without asking again for the same operation.
+
+If the application cannot close safely, for example because an output is missing, the installer explains the reason and offers the suitable action. Terminating the process is not the normal way.
+
+Derived, not decided by the owner: a restoration can wait for an application that does not run, which never prevents the exit today. An operation that keeps the recovery records can continue then. An uninstallation, and a downgrade with the limit above, cannot.
+
+Only one operation runs at a time: installation, repair, upgrade, downgrade, removal and the activation of VB-CABLE exclude each other. SmartQuietCinema must not be able to start during a critical step, also not from a portable copy that uses the same data.
+
+There are three separate tasks, and the first one is solved:
+
+| Task | State |
+| --- | --- |
+| One operating instance of the application | Implemented and accepted, see [Single application instance](README.md#single-application-instance). It is used again and not duplicated |
+| Coordination between application and installer | Not implemented |
+| Coordination with the later helper with administrator rights | Not implemented, see [Later elevation](VB-CABLE-INTEGRATION.md#later-elevation) |
+
+### Failure and Recovery
+
+- After a failed operation the user can recover a working application whenever this is technically possible. No unusable remains are left without a direct way to repair them.
+- Settings and backups survive a failed installation, repair, upgrade or downgrade.
+- Undoing an operation of the application never removes a working VB-CABLE that was installed independently.
+- The way to do this depends on the technology and is not designed yet.
+
+### User Experience
+
+The [User Experience Principles](AGENTS.md#user-experience-principles) apply to every page. In particular:
+
+- Only relevant actions, and no page or question without a necessary decision.
+- Consequences in plain language. Nobody needs to know the Device Manager, the registry or the routing.
+- Safe intermediate steps happen automatically, and every result is verified independently instead of being assumed.
+- A problem comes with the action that solves it. Technical details are available, but not in the way.
+- A cancellation and the existing preferences are respected. The security dialogs of Windows and the informed consent stay.
+
+### Existing Basis
+
+What the application does today and what an installer must take into account. Nothing of this is an installer function.
+
+- **Data.** The logs, the recovery records and the session marker are below `%LOCALAPPDATA%\SmartQuietCinema`. The language and the correction intensity are in the preferences file of MAUI, whose path depends on the publisher name and `ApplicationId`; see [Interface language](README.md#interface-language). Changing one of them would lose the settings without a migration.
+- **Shared data.** Portable packages, development builds and a later installation use the same data of the Windows user. Removing it also affects these copies, and the user must be told so.
+- **Versions.** All builds still have the version 1.0. The application distinguishes them only by commit and build hash, see [Version and Build](LOGGING.md#version-and-build), which has no order. Upgrade and downgrade need real version numbers first.
+- **Single instance.** The protection covers one Windows user in one session. It has no request to close the application, and a start that finds it occupied waits for up to 60 seconds and then shows a message. Its object names must not change. It does not protect an installer with administrator rights or another session by itself.
+- **Closing.** A normal exit already returns the outputs and asks when one is missing, see [Closing the application](README.md#closing-the-application).
 
 ## Removing VB-CABLE with SmartQuietCinema
 
@@ -46,7 +166,7 @@ Installation:
 Removal:
 
 - `PackageWithoutDevice` never starts a repair automatically. An intentional removal is respected; see the next section.
-- The uninstallation of SmartQuietCinema keeps VB-CABLE by default. Its removal needs a separate explicit consent.
+- The uninstallation of SmartQuietCinema keeps VB-CABLE by default, see [Removing VB-CABLE](#removing-vb-cable-with-smartquietcinema).
 
 Transparency and licensing:
 
@@ -96,7 +216,7 @@ These points follow from the requirements above and are not separate owner decis
 
 - Ownership can be stated reliably only if the installer checks for an existing VB-CABLE before it installs anything and stores the result. If that record is missing or contradictory, the dialog must not claim to know who installed VB-CABLE.
 - An unattended uninstallation cannot obtain consent, so it must keep VB-CABLE.
-- The localization rules in `AGENTS.md`, including the owner's control of the Belarusian Latin orthography, apply to the dialog.
+- The localization rules in `AGENTS.md`, including the owner's control of the Belarusian Latin orthography and the approved Belarusian word for settings, apply to all texts of the installer.
 
 ## Default Audio Devices during Installation
 
@@ -130,6 +250,17 @@ Findings of Tasks #014.1D and #014.1E. No automatic configuration is approved or
 
 ## Open Points
 
+Installation and maintenance:
+
+- **Technology.** The installer technology, the packaging and the distribution are not selected. The selection needs a reliable identity, a permitted downgrade, a repair, a protection of the data of the user, and a coordination with the running application.
+- **Version numbers.** A scheme with a reliable order, before the first installable version.
+- **Closing and blocking.** How the installer asks the application to close and prevents a start, also with administrator rights and in other sessions of Windows.
+- **Backup.** Its place, its format, how long it is kept, and how the user gets settings back.
+- **Recovery files between versions**, see [Downgrade](#downgrade).
+- **Preselection at the uninstallation.** Whether settings and logs are kept or removed by default is not decided. For VB-CABLE it is: keep.
+
+VB-CABLE:
+
 - Ask VB-Audio in writing for a supported way to read and set the current latency without user interaction. The registry is not a reliable source for the active value: while the current latency was 3072 for the running session only, the stored values still showed 7168.
-- The official setup program needs administrator rights, the user's own confirmation in its window, and a restart after installation and after removal. The vendor manual states this. [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md#installer-behavior) lists what is known about its command line. The removal has not been observed yet; the `RollbackCheck` stage of the Task #014.1B package records it.
+- The official setup program needs administrator rights, the user's own confirmation in its window, and a restart after installation and after removal. The vendor manual states this. [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md#installer-behavior) lists what is known about its command line. The removal was observed in one guest in the experiments G and H of Task #016.2, see [Findings of the experiments](VB-CABLE-INTEGRATION.md#findings-of-the-experiments).
 - The `readme.txt` in Pack46 does not allow integrating the package into another installer without the author's agreement, while the vendor website describes distribution more permissively. Written confirmation from VB-Audio is needed before distribution. The project owner has requested it, and the answer is pending. [VB-CABLE-LICENSING.md](VB-CABLE-LICENSING.md) compares the sources.
