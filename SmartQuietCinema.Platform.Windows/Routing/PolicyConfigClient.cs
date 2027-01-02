@@ -16,7 +16,22 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         /// <param name="role">The native <c>ERole</c> value.</param>
         /// <exception cref="PlatformNotSupportedException">This Windows version does not provide the expected class or interface.</exception>
         /// <exception cref="COMException">Windows rejected the request.</exception>
-        public static void SetDefaultEndpoint(string endpointId, int role)
+        public static void SetDefaultEndpoint(string endpointId, int role) => Marshal.ThrowExceptionForHR(Call(policy => policy.SetDefaultEndpoint(endpointId, role)));
+
+        /// <summary>Enables an endpoint that is disabled in the sound settings. Disabling one is deliberately not offered.</summary>
+        /// <param name="endpointId">The MMDevice endpoint ID.</param>
+        /// <returns>The HRESULT. A success must be confirmed with the documented MMDevice API.</returns>
+        /// <exception cref="PlatformNotSupportedException">This Windows version does not provide the expected class or interface.</exception>
+        /// <remarks>
+        /// The documented MMDevice API can only read the state of an endpoint, and Microsoft names the sound settings as the place to change it. They use this method.
+        /// </remarks>
+        public static int EnableEndpoint(string endpointId) => Call(policy => policy.SetEndpointVisibility(endpointId, isVisible: 1));
+
+        /// <summary>Creates the component for one call and releases it.</summary>
+        /// <param name="call">The call.</param>
+        /// <returns>The HRESULT of the call.</returns>
+        /// <exception cref="PlatformNotSupportedException">This Windows version does not provide the expected class or interface.</exception>
+        private static int Call(Func<IPolicyConfig, int> call)
         {
             object client;
             try { client = new PolicyConfigClass(); }
@@ -25,8 +40,8 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             try
             {
                 // The cast queries the interface ID, so a different layout under another ID is never called.
-                if (client is not IPolicyConfig policy) throw new PlatformNotSupportedException("This Windows version does not support changing the default audio device.");
-                Marshal.ThrowExceptionForHR(policy.SetDefaultEndpoint(endpointId, role));
+                if (client is not IPolicyConfig policy) throw new PlatformNotSupportedException("This Windows version does not support changing audio devices.");
+                return call(policy);
             }
             finally
             {
@@ -39,8 +54,8 @@ namespace SmartQuietCinema.Platform.Windows.Routing
         private class PolicyConfigClass;
 
         /// <summary>
-        /// The method table of <c>IPolicyConfig</c>. COM calls methods by position: the unused entries keep <see cref="SetDefaultEndpoint"/> at
-        /// its slot and must never be called, removed, or reordered.
+        /// The method table of <c>IPolicyConfig</c>. COM calls methods by position: the unused entries keep the last two methods at their slots and must never be called,
+        /// removed, or reordered.
         /// </summary>
         [ComImport, Guid("F8679F50-850A-41CF-9C72-430F290290C8"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
         private interface IPolicyConfig
@@ -62,6 +77,13 @@ namespace SmartQuietCinema.Platform.Windows.Routing
             /// <returns>The HRESULT.</returns>
             [PreserveSig]
             int SetDefaultEndpoint([MarshalAs(UnmanagedType.LPWStr)] string endpointId, int role);
+
+            /// <summary>Enables or disables an endpoint. It directly follows the method above in every known layout.</summary>
+            /// <param name="endpointId">The endpoint ID.</param>
+            /// <param name="isVisible">A native BOOL: 1 enables the endpoint.</param>
+            /// <returns>The HRESULT.</returns>
+            [PreserveSig]
+            int SetEndpointVisibility([MarshalAs(UnmanagedType.LPWStr)] string endpointId, int isVisible);
         }
     }
 }

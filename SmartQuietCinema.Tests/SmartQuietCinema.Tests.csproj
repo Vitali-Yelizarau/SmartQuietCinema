@@ -68,9 +68,19 @@
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\DeviceQueryNative.cs" Link="DeviceQueryNative.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\EndpointIdentity.cs" Link="EndpointIdentity.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\IWindowsDeviceControl.cs" Link="IWindowsDeviceControl.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\IWindowsEndpointControl.cs" Link="IWindowsEndpointControl.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\IWindowsDeviceSource.cs" Link="IWindowsDeviceSource.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\WindowsVbCableDeviceEnabler.cs" Link="WindowsVbCableDeviceEnabler.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\WindowsVbCableInputEnabler.cs" Link="WindowsVbCableInputEnabler.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\WindowsVbCableInspector.cs" Link="WindowsVbCableInspector.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Elevation\IVbCableSetupProgram.cs" Link="IVbCableSetupProgram.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Elevation\MaintenanceLock.cs" Link="MaintenanceLock.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Elevation\ProtectedFolder.cs" Link="ProtectedFolder.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Elevation\SignatureNative.cs" Link="SignatureNative.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Elevation\VbCableHelperHost.cs" Link="VbCableHelperHost.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Elevation\VbCablePackageReader.cs" Link="VbCablePackageReader.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Elevation\WindowsVbCablePackageSource.cs" Link="WindowsVbCablePackageSource.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Maintenance\UserDataMaintenance.cs" Link="UserDataMaintenance.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\LogEntry.cs" Link="LogEntry.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\LogEntryFormatter.cs" Link="LogEntryFormatter.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\LogPrivacy.cs" Link="LogPrivacy.cs" />
@@ -81,6 +91,7 @@
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Power\WindowsPowerMonitor.cs" Link="WindowsPowerMonitor.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Power\WindowsUserPresence.cs" Link="WindowsUserPresence.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Routing\RouteRenderProvider.cs" Link="RouteRenderProvider.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Routing\WindowsVbCableRoleStore.cs" Link="WindowsVbCableRoleStore.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Routing\WindowsRoutingRecoveryStore.cs" Link="WindowsRoutingRecoveryStore.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VbCableDiagnostics\DiagnosticReport.cs" Link="DiagnosticReport.cs" />
     <Compile Include="..\SmartQuietCinema.Tools.VirtualAudioProbe\RoutePreflight.cs" Link="RoutePreflight.cs" />

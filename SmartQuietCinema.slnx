@@ -1,5 +1,6 @@
 <Solution>
   <Project Path="SmartQuietCinema.Core/SmartQuietCinema.Core.csproj" />
+  <Project Path="SmartQuietCinema.Helper/SmartQuietCinema.Helper.csproj" />
   <Project Path="SmartQuietCinema.Maui/SmartQuietCinema.Maui.csproj">
     <Deploy Solution="Debug|*" />
   </Project>

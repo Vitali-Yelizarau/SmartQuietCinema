@@ -125,7 +125,7 @@ internal sealed class WindowsDeviceSource : IWindowsDeviceSource
                     _ => WindowsEndpointState.NotPresent,
                 };
                 uint? formFactor = properties.TryGetValue(PropertyKeys.PKEY_AudioEndpoint_FormFactor, out uint value) ? value : null;
-                result.Add(new(endpoint.DataFlow == DataFlow.Render, state, formFactor, FindDevice(endpoint.ID) ?? ReadStoredDevice(properties)));
+                result.Add(new(endpoint.DataFlow == DataFlow.Render, state, formFactor, FindDevice(endpoint.ID) ?? ReadStoredDevice(properties), endpoint.ID));
             }
             catch (COMException)
             {

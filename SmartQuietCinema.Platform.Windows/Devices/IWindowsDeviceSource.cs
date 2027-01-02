@@ -17,7 +17,8 @@ internal enum WindowsEndpointState { Active, Disabled, NotPresent, Unplugged }
 /// <param name="State">The state.</param>
 /// <param name="FormFactor">The value of the native <c>EndpointFormFactor</c> enumeration, or null.</param>
 /// <param name="DeviceInstanceId">The instance ID of the device that it belongs to, or null when Windows does not tell it.</param>
-internal sealed record WindowsEndpoint(bool IsPlayback, WindowsEndpointState State, uint? FormFactor, string? DeviceInstanceId);
+/// <param name="Id">The endpoint ID. Valid only for the moment: a new installation of the driver gives new ones.</param>
+internal sealed record WindowsEndpoint(bool IsPlayback, WindowsEndpointState State, uint? FormFactor, string? DeviceInstanceId, string? Id = null);
 
 /// <summary>A driver package of the sound class that Windows keeps.</summary>
 /// <param name="HardwareId">The hardware ID that the package supports.</param>

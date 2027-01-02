@@ -53,6 +53,9 @@ internal sealed class SimulatedWindows : IWindowsDeviceSource
     /// <summary>The hardware ID of the standard VB-CABLE.</summary>
     public const string CableId = "VBAudioVACWDM";
 
+    /// <summary>The endpoint ID of CABLE Input.</summary>
+    public const string InputId = "input";
+
     private const uint Speakers = 1;
     private const uint LineLevel = 2;
 
@@ -91,7 +94,7 @@ internal sealed class SimulatedWindows : IWindowsDeviceSource
     /// <param name="instanceId">The instance ID of the device.</param>
     /// <param name="state">Their state.</param>
     /// <returns>The endpoints.</returns>
-    public static WindowsEndpoint[] EndpointsOf(string? instanceId, WindowsEndpointState state = WindowsEndpointState.Active) => [new(true, state, Speakers, instanceId), new(true, state, LineLevel, instanceId), new(false, state, LineLevel, instanceId)];
+    public static WindowsEndpoint[] EndpointsOf(string? instanceId, WindowsEndpointState state = WindowsEndpointState.Active) => [new(true, state, Speakers, instanceId, InputId), new(true, state, LineLevel, instanceId, "16ch"), new(false, state, LineLevel, instanceId, "output")];
 
     /// <summary>Lets a query fail like Windows with a native error.</summary>
     /// <param name="query">The name of the method.</param>

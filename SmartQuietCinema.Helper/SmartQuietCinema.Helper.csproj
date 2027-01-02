@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The small program that gets administrator rights with the UAC dialog of Windows. The application itself never gets them. See Program.cs for its tasks. -->
+  <PropertyGroup>
+    <!-- No console window. The result is the exit code. -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <!-- Windows shows the description in the UAC dialog. -->
+    <AssemblyTitle>Smart Quiet Cinema Helper</AssemblyTitle>
+    <!-- The environment of the user must not load other code into a process with administrator rights. -->
+    <StartupHookSupport>false</StartupHookSupport>
+    <EventSourceSupport>false</EventSourceSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SmartQuietCinema.Core\SmartQuietCinema.Core.csproj" />
+    <ProjectReference Include="..\SmartQuietCinema.Platform.Windows\SmartQuietCinema.Platform.Windows.csproj" />
+  </ItemGroup>
+
+</Project>

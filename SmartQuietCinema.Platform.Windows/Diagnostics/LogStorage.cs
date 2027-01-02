@@ -65,6 +65,11 @@ namespace SmartQuietCinema.Platform.Windows.Diagnostics
             return Path.Combine(localAppData, "SmartQuietCinema", "Logs");
         }
 
+        /// <summary>Checks whether a file belongs to the log, for its removal by the uninstaller.</summary>
+        /// <param name="name">The file name.</param>
+        /// <returns>Whether this application gives a file such a name.</returns>
+        internal static bool IsOwnName(string name) => name.Equals(ActiveName, StringComparison.OrdinalIgnoreCase) || name.Equals(LegacyName, StringComparison.OrdinalIgnoreCase) || ArchiveName().IsMatch(name);
+
         /// <summary>Matches the name of an archive.</summary>
         /// <returns>The compiled expression.</returns>
         [GeneratedRegex(@"^application-(?<day>\d{8})-(?<number>\d{3,9})\.log$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]

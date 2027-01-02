@@ -3,8 +3,8 @@ using SmartQuietCinema.Core.Interfaces;
 namespace SmartQuietCinema.Core.VirtualCable
 {
     /// <summary>
-    /// Enables the disabled device of VB-CABLE for one click of the user: decides with fresh facts, lets the platform call the system at most once, and verifies the effect with
-    /// independent inspections. It is one step of the later activation and does not enable CABLE Input.
+    /// Enables one disabled component of VB-CABLE for one click of the user, either the device or CABLE Input: decides with fresh facts, lets the platform call the system at most
+    /// once, and verifies the effect with independent inspections. <see cref="VbCableActivationSequence"/> connects both steps.
     /// </summary>
     /// <remarks>
     /// All rules stay in <see cref="VbCableDecisionPolicy"/> and <see cref="VbCableResultEvaluator"/>. The caller is responsible for the question to the user, for preventing a
@@ -13,7 +13,8 @@ namespace SmartQuietCinema.Core.VirtualCable
     /// <param name="enabler">Calls the system.</param>
     /// <param name="inspector">Reads the system after the call.</param>
     /// <param name="timeProvider">Measures the time limits.</param>
-    public sealed class VbCableDeviceActivation(IVbCableDeviceEnabler enabler, IVbCableInspector inspector, TimeProvider timeProvider)
+    /// <param name="operation">What the enabler enables: <see cref="VbCableOperation.EnableDevice"/> or <see cref="VbCableOperation.EnableEndpoints"/>.</param>
+    public sealed class VbCableDeviceActivation(IVbCableDeviceEnabler enabler, IVbCableInspector inspector, TimeProvider timeProvider, VbCableOperation operation = VbCableOperation.EnableDevice)
     {
         /// <summary>The time limit of the search and the call together. It contains one inspection with its usual limit and the same time for the system to start the device.</summary>
         public static readonly TimeSpan CallLimit = 2 * VbCableDiagnostics.DefaultTimeout;
@@ -35,6 +36,7 @@ namespace SmartQuietCinema.Core.VirtualCable
         private readonly IVbCableDeviceEnabler _enabler = enabler ?? throw new ArgumentNullException(nameof(enabler));
         private readonly IVbCableInspector _inspector = inspector ?? throw new ArgumentNullException(nameof(inspector));
         private readonly TimeProvider _timeProvider = timeProvider ?? throw new ArgumentNullException(nameof(timeProvider));
+        private readonly VbCableOperation _operation = operation is VbCableOperation.EnableDevice or VbCableOperation.EnableEndpoints ? operation : throw new ArgumentOutOfRangeException(nameof(operation));
         private int _isRunning;
 
         /// <summary>Tries to enable the device once.</summary>
@@ -47,7 +49,7 @@ namespace SmartQuietCinema.Core.VirtualCable
         public async Task<VbCableActivationResult> EnableAsync(VbCableConsent? consent, Func<VbCableConditions> readConditions, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(readConditions);
-            if (Interlocked.Exchange(ref _isRunning, 1) == 1) return new(VbCableActivationStatus.AlreadyRunning, VbCableResultEvaluator.Evaluate(new(VbCableOperation.EnableDevice, null)));
+            if (Interlocked.Exchange(ref _isRunning, 1) == 1) return new(VbCableActivationStatus.AlreadyRunning, VbCableResultEvaluator.Evaluate(new(_operation, null)));
 
             int phase = Waiting;
             VbCableDecision? decision = null;
@@ -64,7 +66,7 @@ namespace SmartQuietCinema.Core.VirtualCable
                 {
                     abandon.Cancel();
                     bool isCancelled = cancellationToken.IsCancellationRequested;
-                    return new(isCancelled ? VbCableActivationStatus.Cancelled : VbCableActivationStatus.NotPossible, VbCableResultEvaluator.Evaluate(new(VbCableOperation.EnableDevice, null) { WasCancelled = isCancelled }));
+                    return new(isCancelled ? VbCableActivationStatus.Cancelled : VbCableActivationStatus.NotPossible, VbCableResultEvaluator.Evaluate(new(_operation, null) { WasCancelled = isCancelled }));
                 }
 
                 if (!call.IsCompleted) await Task.WhenAny(call, limit).ConfigureAwait(false);
@@ -87,7 +89,7 @@ namespace SmartQuietCinema.Core.VirtualCable
             bool MayStart(VbCableDiagnosis diagnosis)
             {
                 decision = VbCableDecisionPolicy.Decide(diagnosis, readConditions(), consent);
-                return decision is { Operation: VbCableOperation.EnableDevice, Authorization: VbCableAuthorization.Authorized } && !cancellationToken.IsCancellationRequested
+                return decision.Operation == _operation && decision.Authorization == VbCableAuthorization.Authorized && !cancellationToken.IsCancellationRequested
                     && Interlocked.CompareExchange(ref phase, Started, Waiting) == Waiting;
             }
         }
@@ -106,7 +108,7 @@ namespace SmartQuietCinema.Core.VirtualCable
             Exception? error = isCompleted ? call.Exception?.InnerException : null;
             // Without an answer it is not known whether the permitted call was reached, so the more careful assumption is made.
             bool wasStarted = wasPermitted && report?.WasCalled != false;
-            VbCableAttempt attempt = new(VbCableOperation.EnableDevice, report?.Diagnosis ?? decision?.Diagnosis)
+            VbCableAttempt attempt = new(_operation, report?.Diagnosis ?? decision?.Diagnosis)
             {
                 WasRequested = wasPermitted,
                 WasStarted = wasStarted,
@@ -142,18 +144,25 @@ namespace SmartQuietCinema.Core.VirtualCable
             }
         }
 
-        /// <summary>Checks whether waiting cannot improve a state: VB-CABLE works, CABLE Input has to be enabled, or Windows needs a restart.</summary>
+        /// <summary>
+        /// Checks whether waiting cannot improve a state: VB-CABLE works, CABLE Input has to be enabled after the device, or Windows needs a restart. After an attempt to enable
+        /// CABLE Input itself its disabled state is not clear yet, because Windows can show the change a moment later.
+        /// </summary>
         /// <param name="diagnosis">The diagnosis after the call.</param>
         /// <returns>Whether the observation can end.</returns>
-        private static bool IsClear(VbCableDiagnosis diagnosis)
-            => diagnosis.Confidence == VbCableConfidence.Confirmed && VbCableDecisionPolicy.Recommend(diagnosis).Recommendation is VbCableRecommendation.Preserve or VbCableRecommendation.EnableEndpoints or VbCableRecommendation.RestartWindows;
+        private bool IsClear(VbCableDiagnosis diagnosis) => diagnosis.Confidence == VbCableConfidence.Confirmed && VbCableDecisionPolicy.Recommend(diagnosis).Recommendation switch
+        {
+            VbCableRecommendation.Preserve or VbCableRecommendation.RestartWindows => true,
+            VbCableRecommendation.EnableEndpoints => _operation == VbCableOperation.EnableDevice,
+            _ => false,
+        };
 
         /// <summary>Summarizes an attempt that did not call the system.</summary>
         /// <param name="result">The evaluation.</param>
         /// <param name="report">The answer of the platform, or null.</param>
         /// <param name="decision">The decision, or null.</param>
         /// <returns>The status.</returns>
-        private static VbCableActivationStatus DescribeNotStarted(VbCableResult result, VbCableEnableReport? report, VbCableDecision? decision)
+        private VbCableActivationStatus DescribeNotStarted(VbCableResult result, VbCableEnableReport? report, VbCableDecision? decision)
         {
             if (result.Outcome == VbCableOutcome.Cancelled) return VbCableActivationStatus.Cancelled;
             if (result.Attempt.NativeError == VbCableAttempt.AccessDeniedError) return VbCableActivationStatus.ElevationRequired;
@@ -167,14 +176,19 @@ namespace SmartQuietCinema.Core.VirtualCable
                 case VbCableTarget.Unreadable: return VbCableActivationStatus.NotPossible;
             }
 
+            if (report.Diagnosis.State == (_operation == VbCableOperation.EnableDevice ? VbCableState.DeviceDisabled : VbCableState.EndpointDisabled))
+            {
+                if (decision.Reason == VbCableReason.IdentityUncertain) return VbCableActivationStatus.AmbiguousIdentity;
+                return decision.Operation is null ? VbCableActivationStatus.NotPossible : VbCableActivationStatus.NotAuthorized;
+            }
+
             return report.Diagnosis.State switch
             {
-                VbCableState.DeviceDisabled when decision.Reason == VbCableReason.IdentityUncertain => VbCableActivationStatus.AmbiguousIdentity,
-                VbCableState.DeviceDisabled when decision.Operation is not null => VbCableActivationStatus.NotAuthorized,
                 VbCableState.AmbiguousIdentity => VbCableActivationStatus.AmbiguousIdentity,
                 VbCableState.NotInstalled or VbCableState.PackageWithoutDevice => VbCableActivationStatus.DeviceMissing,
                 VbCableState.RestartRequired => VbCableActivationStatus.RestartRequired,
-                VbCableState.Usable or VbCableState.EndpointDisabled or VbCableState.PlaybackEndpointMissing or VbCableState.RecordingEndpointMissing => VbCableActivationStatus.AlreadyEnabled,
+                VbCableState.Usable => VbCableActivationStatus.AlreadyEnabled,
+                VbCableState.EndpointDisabled or VbCableState.PlaybackEndpointMissing or VbCableState.RecordingEndpointMissing when _operation == VbCableOperation.EnableDevice => VbCableActivationStatus.AlreadyEnabled,
                 _ => VbCableActivationStatus.NotPossible,
             };
         }

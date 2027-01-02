@@ -426,11 +426,14 @@ public sealed class VbCableDeviceActivationTests
         Assert.Equal(["CM_Enable_DevNode", "CM_MapCrToWin32Err"], imports.Select(import => import.GetCustomAttribute<DllImportAttribute>()?.EntryPoint).Order(StringComparer.Ordinal));
 
         string root = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..");
-        string[] projects = ["SmartQuietCinema.Core", "SmartQuietCinema.Platform.Windows", "SmartQuietCinema.Maui", "SmartQuietCinema.Tools.VbCableDiagnostics", "SmartQuietCinema.Tools.VirtualAudioProbe"];
+        string[] projects = ["SmartQuietCinema.Core", "SmartQuietCinema.Platform.Windows", "SmartQuietCinema.Helper", "SmartQuietCinema.Maui", "SmartQuietCinema.Tools.VbCableDiagnostics", "SmartQuietCinema.Tools.VirtualAudioProbe"];
         string[] sources = [.. projects.SelectMany(project => Directory.GetFiles(Path.Combine(root, project), "*.cs", SearchOption.AllDirectories)).Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))];
         Assert.Equal(["DeviceControlNative.cs", "WindowsDeviceControl.cs"], FindUsers("DeviceControlNative"));
         Assert.Equal(["WindowsDeviceControl.cs", "WindowsVbCableActivation.cs"], FindUsers("class WindowsDeviceControl", "new WindowsDeviceControl"));
-        Assert.Equal(["WindowsVbCableActivation.cs"], FindUsers("WindowsVbCableActivation"));
+        Assert.Equal(["WindowsVbCableActivation.cs", "WindowsVbCableHelperHost.cs"], FindUsers("class WindowsVbCableActivation", "WindowsVbCableActivation.Create("));
+        Assert.Equal(["WindowsEndpointControl.cs"], FindUsers("PolicyConfigClient.EnableEndpoint"));
+        Assert.Equal(["WindowsEndpointControl.cs", "WindowsVbCableActivation.cs"], FindUsers("class WindowsEndpointControl", "new WindowsEndpointControl"));
+        Assert.Equal(["IVbCableSetupProgram.cs", "WindowsVbCableHelperHost.cs"], FindUsers("class WindowsVbCableSetupProgram", "new WindowsVbCableSetupProgram"));
 
         string[] FindUsers(params string[] texts) => [.. sources.Where(file => texts.Any(text => File.ReadAllText(file).Contains(text, StringComparison.Ordinal))).Select(file => Path.GetFileName(file)!).Order(StringComparer.Ordinal)];
     }
@@ -538,7 +541,7 @@ public sealed class VbCableDeviceActivationTests
     }
 
     /// <summary>A clock whose pauses between two inspections end at once and count as elapsed time. Time limits end only on request.</summary>
-    private sealed class ActivationClock : TimeProvider
+    internal sealed class ActivationClock : TimeProvider
     {
         private readonly Lock _lock = new();
         private readonly List<Limit> _limits = [];
