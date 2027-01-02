@@ -68,10 +68,20 @@ internal sealed class LogFixture : IDisposable, ILanguagePreferenceStore
 
     /// <summary>Writes everything that waits and reads the active file.</summary>
     /// <returns>The lines.</returns>
+    /// <remarks>
+    /// The maintenance of the log can write its own entry on another thread after the flush. Windows refuses a reader that does not permit this writer, as
+    /// <see cref="File.ReadAllLines(string)"/> does, so the file is opened like by every other program that follows a log.
+    /// </remarks>
     public string[] ReadLines()
     {
         Assert.True(Flush());
-        return File.ReadAllLines(Active);
+        using var reader = new StreamReader(new FileStream(Active, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete));
+        return [.. ReadAll(reader)];
+
+        static IEnumerable<string> ReadAll(StreamReader reader)
+        {
+            while (reader.ReadLine() is string line) yield return line;
+        }
     }
 
     /// <summary>Creates a file in the log folder.</summary>

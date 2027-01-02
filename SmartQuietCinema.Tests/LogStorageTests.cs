@@ -274,6 +274,20 @@ public sealed class LogStorageTests : IDisposable
     }
 
     /// <summary>
+    /// The tests must be able to read the log while it is being written, because its maintenance adds entries on another thread. Prevents the intermittent sharing violation
+    /// of <see cref="LockedFileIsRemovedLater"/> under load.
+    /// </summary>
+    [Fact]
+    public void LogIsReadableDuringAWrite()
+    {
+        _fixture.Log.Write(LogEvents.ProcessingStopped);
+        Assert.True(_fixture.Flush());
+        // The same access and sharing as in the production code.
+        using var writer = new FileStream(_fixture.Active, FileMode.Open, FileAccess.ReadWrite, FileShare.Read | FileShare.Delete);
+        Assert.NotEmpty(_fixture.ReadLines());
+    }
+
+    /// <summary>
     /// A program that reads the active file, for example a command that follows it, must neither prevent new entries nor the change of the day.
     /// </summary>
     [Fact]
