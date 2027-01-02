@@ -48,6 +48,21 @@ namespace SmartQuietCinema.Platform.Windows.Devices
         }
 
         /// <inheritdoc />
+        /// <remarks>Windows can keep the entry of a removed endpoint, which then has the state "not present".</remarks>
+        public bool IsReplacement(string endpointId, string formerEndpointId)
+        {
+            if (string.Equals(endpointId, formerEndpointId, StringComparison.OrdinalIgnoreCase)) return false;
+            if (!EndpointIdentity.IsVbCable(endpointId, out _, out _) && !EndpointIdentity.IsExpected(endpointId, out _)) return false;
+            using var enumerator = new MMDeviceEnumerator();
+            try
+            {
+                using MMDevice former = enumerator.GetDevice(formerEndpointId);
+                return former.State == DeviceState.NotPresent;
+            }
+            catch (CoreAudioException exception) when (exception.HResult == NotFoundResult) { return true; }
+        }
+
+        /// <inheritdoc />
         public void SetDefault(RoutedRenderRole role, string endpointId)
         {
             Role nativeRole = role switch

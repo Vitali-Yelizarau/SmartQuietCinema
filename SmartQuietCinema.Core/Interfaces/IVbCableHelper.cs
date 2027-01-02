@@ -16,6 +16,17 @@ namespace SmartQuietCinema.Core.Interfaces
         Task<VbCableHelperReport> RunAsync(VbCableHelperRequest request, Action onStarted);
     }
 
+    /// <summary>The access of an operation on the virtual audio device to the processing. Both exclude each other.</summary>
+    public interface IProcessingMaintenance
+    {
+        /// <summary>Gets what an operation has to respect now.</summary>
+        VbCableConditions Conditions { get; }
+
+        /// <summary>Keeps processing off until the result is disposed, if it is completely off now and nothing waits for a restoration.</summary>
+        /// <returns>The block, or null when the situation does not permit one.</returns>
+        Task<IDisposable?> TryBlockAsync();
+    }
+
     /// <summary>Finds and checks the package of the manufacturer that the user has downloaded.</summary>
     public interface IVbCablePackageSource
     {

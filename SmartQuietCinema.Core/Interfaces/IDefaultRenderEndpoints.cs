@@ -19,6 +19,15 @@ namespace SmartQuietCinema.Core.Interfaces
         /// <returns>The name for messages, or null when the system does not know the endpoint. It must not be used to recognize a device.</returns>
         string? GetName(string endpointId);
 
+        /// <summary>
+        /// Checks whether an endpoint belongs to a supported virtual device while another endpoint does not exist anymore. This is the situation after the virtual device was
+        /// installed again, which gives it new endpoint IDs.
+        /// </summary>
+        /// <param name="endpointId">The opaque ID of the present endpoint.</param>
+        /// <param name="formerEndpointId">The opaque ID of the virtual endpoint that was used before.</param>
+        /// <returns>Whether the present endpoint can only be the replacement. False while the former one exists, also when it is disabled.</returns>
+        bool IsReplacement(string endpointId, string formerEndpointId);
+
         /// <summary>Asks the operating system to assign one role to an endpoint.</summary>
         /// <param name="role">The role to change.</param>
         /// <param name="endpointId">The opaque ID of an active render endpoint.</param>

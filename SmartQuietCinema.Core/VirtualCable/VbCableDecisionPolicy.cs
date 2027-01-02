@@ -113,7 +113,7 @@ namespace SmartQuietCinema.Core.VirtualCable
         /// <summary>Translates the existing states of the application. An unknown state prevents a change.</summary>
         /// <param name="conditions">The situation.</param>
         /// <returns>The blockers.</returns>
-        private static IEnumerable<VbCableBlocker> FindBlockers(VbCableConditions conditions)
+        internal static IEnumerable<VbCableBlocker> FindBlockers(VbCableConditions conditions)
         {
             VbCableBlocker? processing = conditions.Processing.State switch
             {

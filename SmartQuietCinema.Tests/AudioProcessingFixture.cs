@@ -331,6 +331,12 @@ internal sealed class ManualDefaultEndpoints : IDefaultRenderEndpoints
     /// <summary>Returns the known name, or null.</summary>
     public string? GetName(string endpointId) => Names.GetValueOrDefault(endpointId);
 
+    /// <summary>Gets the endpoints of virtual devices that exist no more, with the endpoint that replaced each after a new installation.</summary>
+    public Dictionary<string, string> Replacements { get; } = [];
+
+    /// <summary>Returns whether the test has replaced the former endpoint.</summary>
+    public bool IsReplacement(string endpointId, string formerEndpointId) => Replacements.GetValueOrDefault(formerEndpointId) == endpointId;
+
     /// <summary>Records the request and applies it unless <see cref="OnSet"/> prevents that.</summary>
     public void SetDefault(RoutedRenderRole role, string endpointId)
     {

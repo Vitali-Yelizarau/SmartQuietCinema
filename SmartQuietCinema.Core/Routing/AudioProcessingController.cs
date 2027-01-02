@@ -1,6 +1,7 @@
 using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
+using SmartQuietCinema.Core.VirtualCable;
 
 namespace SmartQuietCinema.Core.Routing
 {
@@ -59,7 +60,7 @@ namespace SmartQuietCinema.Core.Routing
     /// started when it does not fit anymore. Every other problem with an application leaves processing running and is reported separately.
     /// </para>
     /// </remarks>
-    public sealed class AudioProcessingController : IAsyncDisposable
+    public sealed class AudioProcessingController : IAsyncDisposable, IProcessingMaintenance
     {
         /// <summary>
         /// How long a reconnected route must run before another loss begins a new waiting period. An earlier loss continues the previous period,
@@ -120,6 +121,8 @@ namespace SmartQuietCinema.Core.Routing
         private readonly RecoveryOperation _recovery;
         // The summary belongs to the start. A repeated attempt is not summarized again, and its end is recognized by the operation above.
         private bool _isRecoverySummarized;
+        // Set while an operation changes the virtual audio device. Nothing may start then.
+        private bool _isBlocked;
         private readonly ApplicationProcessing? _applications;
         private AudioRouteSession? _session;
         private AudioOutputDevice? _output;
@@ -178,6 +181,25 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>Gets how long the application still waits for the lost output, or zero when it does not wait.</summary>
         public TimeSpan ReconnectionTimeRemaining => (Volatile.Read(ref _outputWatch) as OutputReconnection)?.Remaining ?? TimeSpan.Zero;
 
+        /// <inheritdoc />
+        public VbCableConditions Conditions => new(Status, _applications?.Status ?? ApplicationProcessingStatus.Empty, Volatile.Read(ref _isRecoverySummarized), IsOperationRunning: false);
+
+        /// <inheritdoc />
+        public async Task<IDisposable?> TryBlockAsync()
+        {
+            await _lifecycle.WaitAsync().ConfigureAwait(false);
+            try
+            {
+                if (_isBlocked || _output is not null || _session is not null || _routing.IsOwned || _shutdown.IsCancellationRequested || VbCableDecisionPolicy.FindBlockers(Conditions).Any()) return null;
+                Volatile.Write(ref _isBlocked, true);
+                return new MaintenanceBlock(this);
+            }
+            finally
+            {
+                _lifecycle.Release();
+            }
+        }
+
         /// <summary>Gets whether a stop or the shutdown was requested, so a lost output is not worth reporting anymore.</summary>
         private bool IsEnding => _shutdown.IsCancellationRequested || Volatile.Read(ref _stopRequests) > 0;
 
@@ -208,7 +230,7 @@ namespace SmartQuietCinema.Core.Routing
         }
 
         /// <summary>
-        /// Starts processing into the selected output. Has no effect while processing is already active or after shutdown began. While a confirmation after a
+        /// Starts processing into the selected output. Has no effect while processing is already active, while the virtual device is being changed, or after shutdown began. While a confirmation after a
         /// sleep is awaited, the request replaces the answer.
         /// </summary>
         /// <param name="outputId">The opaque ID of the selected output, or null when nothing is selected.</param>
@@ -222,7 +244,7 @@ namespace SmartQuietCinema.Core.Routing
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
-                if (_shutdown.IsCancellationRequested || Volatile.Read(ref _isExitRequested)) return true;
+                if (_shutdown.IsCancellationRequested || Volatile.Read(ref _isExitRequested) || Volatile.Read(ref _isBlocked)) return true;
                 return await Task.Run(async () =>
                 {
                     await ApplySleepAsync().ConfigureAwait(false);
@@ -820,7 +842,8 @@ namespace SmartQuietCinema.Core.Routing
         /// <returns>The result. After a failure, which includes the beginning of a sleep, no session exists and the caller decides what to publish.</returns>
         /// <remarks>
         /// The attempt checks everything an activation checks, because the device, its format and the use of the virtual device can have changed.
-        /// Only another virtual device that has become preferred meanwhile is ignored, because the default outputs do not name it.
+        /// Another virtual device that has become preferred meanwhile is ignored, because the default outputs do not name it. The only exception is the same
+        /// device after a new installation: its former endpoint does not exist anymore, so its replacement continues the processing.
         /// </remarks>
         private async Task<AttemptResult> ReopenAsync(string? outputId, bool takesDefaultOutputs, CancellationToken cancellationToken)
         {
@@ -836,7 +859,13 @@ namespace SmartQuietCinema.Core.Routing
                 _output = output;
 
                 bool isOtherDevicePreferred = endpoints.VirtualEndpointIds.Count > 0 && !endpoints.VirtualEndpointIds.Contains(_virtualEndpointId, StringComparer.OrdinalIgnoreCase);
-                if (!isOtherDevicePreferred && endpoints.VirtualEndpointProblem is AudioProcessingFailure problem) return new(isPresent, problem, endpoints.VirtualEndpointError);
+                bool isReplaced = endpoints is { VirtualEndpointProblem: null, VirtualEndpointIds: [string replacement] } && _defaultEndpoints.IsReplacement(replacement, _virtualEndpointId!);
+                if (isReplaced)
+                {
+                    _virtualEndpointId = endpoints.VirtualEndpointIds[0];
+                    _routing.AdoptVirtualEndpoint(_virtualEndpointId);
+                }
+                else if (!isOtherDevicePreferred && endpoints.VirtualEndpointProblem is AudioProcessingFailure problem) return new(isPresent, problem, endpoints.VirtualEndpointError);
 
                 ThrowIfSleepPending();
                 session = _sessionFactory.Create(_virtualEndpointId!, output.Id);
@@ -1400,5 +1429,15 @@ namespace SmartQuietCinema.Core.Routing
         /// <param name="Error">The exception behind the failure, when one exists.</param>
         /// <param name="IsConsentRequired">Whether no route runs because a confirmed application has changed. Everything was undone, and nothing failed.</param>
         private readonly record struct AttemptResult(bool IsOutputPresent, AudioProcessingFailure? Failure = null, Exception? Error = null, bool IsConsentRequired = false);
+
+        /// <summary>Ends the block of <see cref="TryBlockAsync"/>.</summary>
+        /// <param name="controller">The blocked controller.</param>
+        private sealed class MaintenanceBlock(AudioProcessingController controller) : IDisposable
+        {
+            private int _isDisposed;
+
+            /// <inheritdoc />
+            public void Dispose() { if (Interlocked.Exchange(ref _isDisposed, 1) == 0) Volatile.Write(ref controller._isBlocked, false); }
+        }
     }
 }
