@@ -225,6 +225,25 @@ public sealed partial class LogMessagesTests
         Assert.All(files, file => Assert.DoesNotMatch(replaced, File.ReadAllText(file)));
     }
 
+    /// <summary>
+    /// The settings of the application and of the sound must have the word that the project owner approved, in the interface and in the log. Prevents the word for a technical
+    /// parameter from returning to a text about settings.
+    /// </summary>
+    /// <param name="culture">The variant.</param>
+    /// <param name="caption">The approved caption that opens the sound settings.</param>
+    /// <param name="replaced">The replaced forms, as a regular expression.</param>
+    [Theory]
+    [InlineData("be", "Адкрыць налады гуку", "(?i)параметр")]
+    [InlineData("be-Latn", "Adkryć nałady huku", "(?i)paramietr")]
+    public void BelarusianUsesTheApprovedWordForSettings(string culture, string caption, string replaced)
+    {
+        ResourceSet texts = AppResources.ResourceManager.GetResourceSet(CultureInfo.GetCultureInfo(culture), createIfNotExists: true, tryParents: false)!;
+        Assert.Equal(caption, texts.GetString(nameof(AppResources.VirtualOutputSettings)));
+        string[] files = Directory.GetFiles(Path.Combine(Repository, "SmartQuietCinema.Maui", "Resources", "Localization"), $"*.{culture}.resx");
+        Assert.Equal(2, files.Length);
+        Assert.All(files, file => Assert.DoesNotMatch(replaced, File.ReadAllText(file)));
+    }
+
     /// <summary>The files must be sorted, one per language, and contain the built texts. Prevents a wrong culture of a file and files that are hard to compare.</summary>
     [Fact]
     public void FilesMatchTheSupportedLanguages()

@@ -259,7 +259,7 @@
     <value>Не атрымалася пераключыць Windows на выбраную прыладу. Паўтарыце спробу або выберыце іншую прыладу.</value>
   </data>
   <data name="ExitChangedDetails" xml:space="preserve">
-    <value>Апрацоўка гуку выключана. Калі гуку няма, выберыце прыладу вываду ў параметрах гуку Windows.</value>
+    <value>Апрацоўка гуку выключана. Калі гуку няма, выберыце прыладу вываду ў наладах гуку Windows.</value>
   </data>
   <data name="ExitChangedMessage" xml:space="preserve">
     <value>Магчыма, Windows зараз выводзіць гук на іншую прыладу. Зыходная прылада вываду: {0}.</value>
@@ -289,7 +289,7 @@
     <value>Вы ўсё яшчэ хочаце закрыць Smart Quiet Cinema?</value>
   </data>
   <data name="ExitRestoredDetails" xml:space="preserve">
-    <value>Ранейшыя параметры гуку Windows адноўлены. Апрацоўка гуку выключана.</value>
+    <value>Ранейшыя налады гуку Windows адноўлены. Апрацоўка гуку выключана.</value>
   </data>
   <data name="ExitRestoredMessage" xml:space="preserve">
     <value>Аўдыяпрылада «{0}» зноў падключана.</value>
@@ -373,10 +373,10 @@
     <value>Выбраная прылада не змагла прайграць апрацаваны гук. Выберыце іншую прыладу вываду.</value>
   </data>
   <data name="ProcessingRecoveryInvalid" xml:space="preserve">
-    <value>Захаваныя налады вываду Windows пашкоджаныя, таму аднавіць іх аўтаматычна нельга. Праверце ў параметрах гуку Windows, ці выбрана ваша прылада вываду.</value>
+    <value>Захаваныя налады вываду Windows пашкоджаныя, таму аднавіць іх аўтаматычна нельга. Праверце ў наладах гуку Windows, ці выбрана ваша прылада вываду.</value>
   </data>
   <data name="ProcessingRestoreError" xml:space="preserve">
-    <value>Апрацоўка гуку выключана, але вывад гуку Windows не атрымалася вярнуць на гэтую прыладу: {0}. Праграма паўторыць спробу аўтаматычна. Калі гуку ўсё яшчэ няма, выберыце сваю прыладу вываду ў параметрах гуку Windows.</value>
+    <value>Апрацоўка гуку выключана, але вывад гуку Windows не атрымалася вярнуць на гэтую прыладу: {0}. Праграма паўторыць спробу аўтаматычна. Калі гуку ўсё яшчэ няма, выберыце сваю прыладу вываду ў наладах гуку Windows.</value>
   </data>
   <data name="ProcessingRouteError" xml:space="preserve">
     <value>Апрацоўка гуку спынена з-за нечаканай памылкі. Уключыце яе зноў. Калі памылка паўторыцца, перазапусціце праграму.</value>
@@ -403,10 +403,10 @@
     <value>Апрацоўка гуку прыпынена</value>
   </data>
   <data name="ProcessingSwitchError" xml:space="preserve">
-    <value>Не атрымалася аўтаматычна пераключыць Windows на віртуальную аўдыяпрыладу (SmartQuietCinema або CABLE Input), таму апрацоўка гуку не ўключана. Можна выбраць гэтую прыладу ўручную ў параметрах гуку Windows і зноў уключыць апрацоўку, а пасля яе выключэння вярнуць сваю прыладу вываду.</value>
+    <value>Не атрымалася аўтаматычна пераключыць Windows на віртуальную аўдыяпрыладу (SmartQuietCinema або CABLE Input), таму апрацоўка гуку не ўключана. Можна выбраць гэтую прыладу ўручную ў наладах гуку Windows і зноў уключыць апрацоўку, а пасля яе выключэння вярнуць сваю прыладу вываду.</value>
   </data>
   <data name="ProcessingVirtualDeviceFormat" xml:space="preserve">
-    <value>Віртуальная аўдыяпрылада выкарыстоўвае фармат, які не падтрымліваецца. Выберыце для яе 2 каналы і 48000 Гц у параметрах гуку Windows.</value>
+    <value>Віртуальная аўдыяпрылада выкарыстоўвае фармат, які не падтрымліваецца. Выберыце для яе 2 каналы і 48000 Гц у наладах гуку Windows.</value>
   </data>
   <data name="ProcessingVirtualDeviceInUse" xml:space="preserve">
     <value>Іншая праграма запісвае гук з VB-CABLE (CABLE Output) і атрымала б увесь гук Windows, таму апрацоўка гуку не ўключана. Спыніце запіс у гэтай праграме і паўтарыце спробу. Праграмы: {0}</value>
@@ -415,7 +415,7 @@
     <value>Усталяваны драйвер VB-CABLE не падтрымліваецца. Усталюйце актуальную версію з сайта VB-Audio.</value>
   </data>
   <data name="ProcessingVirtualStillDefault" xml:space="preserve">
-    <value>Апрацоўка гуку выключана. Віртуальная аўдыяпрылада (SmartQuietCinema або CABLE Input) была выбрана ў Windows яшчэ да ўключэння апрацоўкі, таму гуку зараз няма. Выберыце сваю прыладу вываду ў параметрах гуку Windows.</value>
+    <value>Апрацоўка гуку выключана. Віртуальная аўдыяпрылада (SmartQuietCinema або CABLE Input) была выбрана ў Windows яшчэ да ўключэння апрацоўкі, таму гуку зараз няма. Выберыце сваю прыладу вываду ў наладах гуку Windows.</value>
   </data>
   <data name="RecoveryCount" xml:space="preserve">
     <value>Праграм, якія чакаюць вяртання прылады вываду: {0}</value>
@@ -478,7 +478,7 @@
     <value>Вывад гуку Windows не адноўлены</value>
   </data>
   <data name="RestorePending" xml:space="preserve">
-    <value>Апрацоўка гуку выключана, але Windows усё яшчэ выводзіць гук на бязгучную віртуальную аўдыяпрыладу. Гук вернецца аўтаматычна, як толькі гэтая прылада зноў стане даступнай. Калі не хочаце чакаць, выберыце іншую прыладу вываду ў параметрах гуку Windows.</value>
+    <value>Апрацоўка гуку выключана, але Windows усё яшчэ выводзіць гук на бязгучную віртуальную аўдыяпрыладу. Гук вернецца аўтаматычна, як толькі гэтая прылада зноў стане даступнай. Калі не хочаце чакаць, выберыце іншую прыладу вываду ў наладах гуку Windows.</value>
   </data>
   <data name="RestorePendingTitle" xml:space="preserve">
     <value>Чаканне прылады вываду: {0}</value>
@@ -541,10 +541,10 @@
     <value>невядомая прылада</value>
   </data>
   <data name="VirtualOutput" xml:space="preserve">
-    <value>Апрацоўка гуку выключана, а Windows выводзіць гук на віртуальную аўдыяпрыладу. Калі гуку няма, выберыце іншую прыладу вываду ў параметрах гуку Windows.</value>
+    <value>Апрацоўка гуку выключана, а Windows выводзіць гук на віртуальную аўдыяпрыладу. Калі гуку няма, выберыце іншую прыладу вываду ў наладах гуку Windows.</value>
   </data>
   <data name="VirtualOutputSettings" xml:space="preserve">
-    <value>Адкрыць параметры гуку</value>
+    <value>Адкрыць налады гуку</value>
   </data>
   <data name="VirtualOutputTitle" xml:space="preserve">
     <value>У Windows выбрана віртуальная аўдыяпрылада</value>
