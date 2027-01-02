@@ -1,6 +1,6 @@
 # VB-CABLE Integration
 
-Results of Task #016.1: the official package, its installer, the read-only diagnostics of the application, and the architecture for a later installation and recovery. Nothing in the project installs, repairs, enables or removes VB-CABLE today.
+Results of Tasks #016.1 and #016.2: the official package, the observed behavior of its installer, the read-only diagnostics of the application, and the architecture for a later installation and recovery. Nothing in the project installs, repairs, enables or removes VB-CABLE today.
 
 - Distribution and licensing: [VB-CABLE-LICENSING.md](VB-CABLE-LICENSING.md)
 - Approved requirements for an installer: [INSTALLER-REQUIREMENTS.md](INSTALLER-REQUIREMENTS.md)
@@ -56,25 +56,110 @@ So the licensing page permits a silent deployment, but VB-Audio documents no com
 
 ### Unknown
 
-- Exit codes, and whether the process waits for the end of the installation or starts another process.
-- Behavior of `-i` when another version or the same version is installed, and of `-u` when nothing is installed.
+- Exit codes. Only 0 was seen: after a first installation, after a repeated call without an effect, after a removal that left the driver package, and after a new installation (experiments C, F, G and I). So 0 is no proof, and no other code is known. In experiment C the process waited for the end of the installation and started no other program of the package.
+- Behavior of `-i` when another version is installed or when the installation is damaged, and of `-u` when nothing is installed. The same working version was examined once, see experiment F below.
 - A silent repair. No option is mentioned anywhere.
 - Whether an interactive desktop is necessary with `-h`, and what happens when the user refuses the dialog of Windows. One report mentions an "Unknown Error" in the window.
-- Whether the dialog of Windows still appears for the current package, whose catalog comes from Microsoft. The reports are older than this driver.
-- Whether the setup starts a restart by itself, and whether it writes a log.
-- Whether the setup removes the driver package from Windows, or only the device.
+- Whether Windows asks about the driver on other computers. For the current package, whose catalog comes from Microsoft, only the UAC dialog appeared in experiment C.
+- Whether the setup starts a restart by itself in other situations, and whether it writes a log. In experiment C it requested no restart.
 
-### Procedure for a later validation
+### Validation in a virtual machine
 
-Only in an isolated virtual machine with a snapshot, after a separate approval by the project owner. No other option than the ones above may be tried.
+Task #016.2 examined these questions in nine experiments. They ran only in an isolated VMware guest, were performed by the project owner, and used no other option than the ones above. [The laboratory](SmartQuietCinema.Tools.VbCableLab/README.md) describes the scenarios, the criteria and the protection. Experiment A (clean baseline) was confirmed on January 2, 2027. In experiment B on the same day the user declined the UAC dialog: Windows returned error 1223, and the setup did not start. The project owner accepted this as passed with a documented observation: Windows recorded three additional root certificates before the dialog, probably because of the signature check of the laboratory. An installer that checks the signature of the setup can have the same side effect.
 
-1. Clean Windows with the verified package in a local folder. Record the diagnostics, all six default roles, and the list of processes.
-2. Start `VBCABLE_Setup_x64.exe -i -h` from an elevated process. Record the dialogs, the child processes, the duration, the exit code, and the diagnostics before and after a manual restart.
-3. Repeat with an installed VB-CABLE, and once with a refused dialog of Windows, if it appears.
-4. Start `-u -h`, and record the same before and after the restart, including the remaining driver package.
-5. Repeat from a process without administrator rights, and with a cancelled UAC dialog.
+Experiment C on the same day was the first real use of `-i -h`. After the approval of the UAC dialog the setup installed VB-CABLE in about ten seconds without a visible window or another question, ended with exit code 0, and the independent diagnostics reported `Usable`. All six default roles were unchanged, and Windows recorded no restart mark. The project owner accepted it as **passed with documented observations**. This is evidence for package 3.5.2.0 in one Windows 11 guest. It does not make the options an official interface, it says nothing about other computers, and it does not replace the restart that the manufacturer asks for. The removal with `-u -h` was tested in experiment G.
 
-Decision: a silent installation is used only if the exit code and the independent diagnostics agree in every case. Otherwise the installer opens the visible setup, and the user confirms it there.
+Experiment D on the same day tested the audio before the first restart: the signal from CABLE Input arrived at CABLE Output in all three runs, but every recording contained interruptions, mostly inserted silence of about 15.6 ms, while all error counters of Windows stayed at zero. The result is **functional, with interruptions**. The cause is not established: VMware, the driver or both are possible. It does not justify to skip the restart that the manufacturer asks for. In the same session Windows set its general restart mark for servicing. Nothing in the evidence connects it with VB-CABLE, and the diagnostics reported it separately as `UnattributedRestartPending` while the state stayed `Usable`. An installer must handle such a mark in the same way: report it, and never name VB-CABLE as the reason without evidence.
+
+Experiment E repeated this after the first restart. The installation was complete and unchanged, all default roles were the same, and audio arrived in all three runs, again with interruptions. **VB-CABLE transports audio before and after the restart in this guest, and the restart did not remove the interruptions.** They were stronger than before the restart, but the test ran 7 instead of 27 minutes after the start of Windows, so no cause is named. The restart stays a part of the installation because the manufacturer asks for it. The continuity of the audio is no question of the installer. The servicing mark came, by all available evidence, from a maintenance task of Windows.
+
+Experiment F started `-i -h` again while the same version worked. The setup ended after 88 ms with exit code 0, Windows recorded no installation, and device, package, identifiers, settings and default roles stayed the same. **So exit code 0 appears after an installation and also after a call without any visible effect**, and `Usable` afterwards says nothing about the call, because VB-CABLE worked before. See [Interpretation of a setup result](#interpretation-of-a-setup-result). The installer skips the setup when a compatible VB-CABLE works.
+
+Experiment G removed VB-CABLE with `-u -h`. The setup ended after 218 ms with exit code 0 and without a visible window. Windows deleted the device, the endpoints became `NotPresent`, and the programs and the uninstall entry disappeared. **The driver package, its service registration and the settings stayed**, so the diagnostics report `PackageWithoutDevice`. The default roles did not change. The diagnostics cannot tell this deliberate removal from a lost device, so the recommendation `OfferRepair` must never start anything; `INSTALLER-REQUIREMENTS.md` (section Respecting a Deliberate Removal) contains the requirement.
+
+Experiment H restarted Windows after the removal. The package, its service registration and the settings stayed, and only records of Windows about the removed endpoints disappeared. **So `PackageWithoutDevice` is the lasting result of an official removal and not only a state before the restart.**
+
+Experiment I installed VB-CABLE again over these remains with `-i -h`. Windows used the retained driver package, and after about nine seconds the diagnostics reported `Usable` with one device and one package. The default roles did not change. **All three endpoints got new identifiers**, see [Endpoint identifiers](#endpoint-identifiers).
+
+An earlier installation with the visible setup in another VMware guest (Task #014.1B, December 29, 2026) agrees with this: Windows installed the device in about two seconds, accepted the catalog as attested by Microsoft, and left all six default roles unchanged.
+
+Decision: the installer uses the silent setup after the consent of the user, as far as the tested package supports it. The diagnostics after the setup are mandatory, and the exit code is an additional source that is never ignored; see [Interpretation of a setup result](#interpretation-of-a-setup-result). If a success is not confirmed, the installer reports the actual result. The visible setup is then an offer to the user and no automatic second attempt.
+
+### Findings of the experiments
+
+Package 3.5.2.0 of October 31, 2026 with setup 2.1.5.8 in one Windows 11 x64 guest on VMware. Every row is an observation there. None is a guarantee of VB-Audio or a statement about other computers.
+
+| Case | Call | Setup | State afterwards | Default roles | What stays or changes |
+| --- | --- | --- | --- | --- | --- |
+| First installation (C) | `-i -h` | 10.1 s, exit code 0, no visible window | `Usable` | Unchanged | Device, package, service, programs, uninstall entry |
+| UAC dialog declined (B) | `-i -h` | Not started, error 1223 | `NotInstalled` | Unchanged | Nothing of VB-CABLE |
+| Restart after the installation (E) | | | `Usable` | Unchanged | Installation identical |
+| Same version again (F) | `-i -h` | 0.09 s, exit code 0 | `Usable` | Unchanged | Nothing, also the same identifiers |
+| Removal (G) | `-u -h` | 0.2 s, exit code 0, no visible window | `PackageWithoutDevice` | Unchanged | Driver package, service registration and settings stay |
+| Restart after the removal (H) | | | `PackageWithoutDevice` | Unchanged | The same remains |
+| Installation after the removal (I) | `-i -h` | 9.3 s, exit code 0, no visible window | `Usable` | Unchanged | The retained package is used, **new endpoint identifiers** |
+
+What is documented by VB-Audio and what was only observed:
+
+| Subject | Documented by the manufacturer | Only observed here |
+| --- | --- | --- |
+| Installation and removal | The same setup, as administrator, from an extracted folder | |
+| Silent options | No, only reported by users | They worked in this guest |
+| Restart | Necessary after both | Windows set no mark for the device, and VB-CABLE worked before the restart. **The documented request stays valid** |
+| Exit codes | No | 0 in all four cases |
+| Remains after a removal | No | Package, service registration, settings |
+| Default roles | Windows can select the new device | Unchanged in this guest, five of six changed on the physical computer |
+| Endpoint identifiers | No | New after a removal and a new installation |
+
+### Consequences for the installer
+
+1. Decide with the diagnostics before any start: keep `Usable`, offer an installation only for a confirmed absence, never act on an ambiguous or failed inspection, and never act on `PackageWithoutDevice` without the explicit wish of the user.
+2. Treat error 1223 as a decision of the user.
+3. Give the silent setup enough time and never end it. The observed ten seconds are no limit.
+4. Inspect again after the end of the setup, and never report a success without that inspection. The endpoints appeared two to four seconds after the start of the setup in experiment I, so an early inspection can be incomplete.
+5. Record and compare all six default roles, although nothing changed here, because the physical computer behaved differently.
+6. Search the endpoints again after every installation, reinstallation or repair.
+7. Do not install, repair or remove while the application processes audio or while a restoration of default outputs is pending.
+8. Report the restart that the manufacturer asks for, also without a mark of Windows.
+9. After a removal, describe `PackageWithoutDevice` as the normal result and not as a failure.
+
+### Interpretation of a setup result
+
+Clarified by the project owner on January 2, 2027. A rule for the later installer, not implemented.
+
+Three sources are judged together: the diagnostics before the start, what is known about the process (native start error, end, exit code), and the mandatory independent diagnostics after the operation.
+
+- Exit code 0 alone never establishes a success. It appeared in four different situations of the experiments.
+- The exit code is recorded and evaluated as additional information. If it contradicts the diagnosed state, the contradiction is reported and logged, and the result is not called a confirmed success.
+- A usable driver that existed before does not prove that a new installation succeeded. The state before and after has to show what the operation changed.
+- No meaning is assigned to an exit code of the manufacturer that was not verified. Only 0 was seen. 1223 is an error of Windows for the declined start and no exit code of the setup.
+
+| Result | Condition |
+| --- | --- |
+| Installation confirmed | VB-CABLE was not usable before, the setup ended, the diagnostics afterwards report `Usable` with `Confirmed`, and no known fact contradicts it |
+| Device works, installation unconfirmed | `Usable` afterwards, but VB-CABLE was usable before, the exit code is not 0 or unknown, or the start state is not known. Processing can use the device, but no successful installation is claimed |
+| Restart required | The diagnostics report `RestartRequired` for the device. The final result is decided by an inspection after the restart |
+| Cancelled by the user | The user declined, including the native start error 1223. The setup did not start, and this is no error |
+| Installation failed | The setup could not be started for another reason, or it ended and a complete inspection, repeated after a delay for the endpoints, confirms that VB-CABLE is not usable |
+| Unknown or incomplete | The setup still runs after the time limit, or the inspection failed, is uncertain or incomplete. Nothing is repeated or repaired automatically |
+
+**The restart that the manufacturer documents is a separate fact.** It is reported after every installation and removal, also with a confirmed result and without a mark of Windows. The result `Restart required` only describes what Windows reports for the device. Neither replaces the other.
+
+### Endpoint identifiers
+
+Windows gave all three endpoints new identifiers in experiment I. Names and form factors stayed the same, but names can be changed by the user. Therefore an endpoint is found by the hardware ID of its device and by its form factor, directly before it is used, and a stored identifier alone is never trusted.
+
+Review of the existing application (read-only, with simulated endpoints on January 2, 2027):
+
+| Part | Result |
+| --- | --- |
+| Start of processing | **Satisfied.** Every activation searches the endpoints again by hardware ID and form factor and uses the new identifier |
+| Diagnostics | **Satisfied.** They keep no identifiers |
+| Applications with their own output | **Satisfied** for VB-CABLE: they follow the Windows default, so no identifier of VB-CABLE is stored |
+| Recovery after an interrupted session | **Gap.** The stored state names the virtual device only by its identifier. If VB-CABLE was reinstalled after the interruption and Windows now uses the new CABLE Input as its default, the recovery takes this for a choice of the user, keeps it and deletes the record of the original output. The computer stays silent until the user selects an output. The simulation showed no failure for this before processing was switched on and off again |
+| Processing that waits for a lost output or for an answer after a sleep | **Gap, limited.** It keeps the identifier of the activation. If VB-CABLE is reinstalled meanwhile, reconnecting fails until the user switches processing off and on again |
+
+Both gaps are known limitations and **future work**. They need a reinstallation at an unusual moment. Consequence 7 avoids them for an installation by our own installer, but not for one that the user starts separately. They are not corrected in Task #016.2. Whether explicit assignments of other applications to a removed endpoint are lost was not examined.
 
 ## Existing Detection
 
@@ -122,7 +207,7 @@ The application starts an inspection only when the virtual device becomes unusab
 | --- | --- | --- |
 | `Usable` | One device without a problem, version 3.5.2.0 or later, CABLE Input and CABLE Output active | `None` |
 | `NotInstalled` | No device, no record and no package, and both lists were read completely | `OfferInstallation` |
-| `PackageWithoutDevice` | Driver package, but no present device | `OfferRepair` |
+| `PackageWithoutDevice` | Driver package, but no present device. Also the normal state after a deliberate removal with the official setup | `OfferRepair`, never automatically |
 | `DeviceDisabled` | Problem code 22 | `EnableDevice` |
 | `RestartRequired` | Problem code 14, or Windows reports it for this device | `RestartWindows` |
 | `DeviceProblem` | Any other problem code | `OfferRepair` for 1, 18 and 28, otherwise `ReviewManually` |
@@ -192,12 +277,20 @@ A design only. Nothing of it exists, and every part needs its own approval.
 4. **Verification by the helper itself**, because the calling process is not trusted: a named mutex against simultaneous operations; the archive opened without sharing for writing; its SHA-256; a new folder with a random name below a folder that only administrators can write; only the expected file names, without paths, links or additional files; then `WinVerifyTrust` for the setup and the expected publisher, and the catalog for the driver and the INF file. All files stay open without sharing for writing until the setup has started, so nobody can replace them in between.
 5. **Protection of the user's sound.** All six default roles are recorded before the setup and restored by the rules in `INSTALLER-REQUIREMENTS.md`. The elevated helper does not change them, because they belong to the user.
 6. **Execution.** Only the verified setup with the validated options. The end is observed with a generous limit, but the setup is never terminated, because a partly installed driver is worse than a long wait.
-7. **Independent result.** The exit code is only recorded. The diagnostics decide, before and after the restart.
+7. **Independent result.** The diagnostics before and after the setup and after the restart are mandatory. The exit code is additional information, and a contradiction is reported; see [Interpretation of a setup result](#interpretation-of-a-setup-result). The endpoints are searched again, because their identifiers can be new.
 8. **Transaction record.** Before the start: task, package version, diagnosis, default roles, time of the last start of Windows, and whether VB-CABLE was present. After each step: the step. With it the next start can recognize an interrupted installation and a missing restart, and the uninstaller can tell who installed VB-CABLE. A record that is missing or contradictory authorizes nothing.
 9. **Restart.** Offered, never forced, and never started by the setup or by us without a question.
 10. **Cleanup.** The temporary folder is deleted after the end of the setup, or by the next start of the helper. Only the folder from the own record is deleted.
 11. **Recovery without internet** uses the same way with the same archive. It is offered only for confirmed states, and never for an ambiguous one.
-12. **Other products** of VB-Audio are never touched: the helper runs only the setup of the standard VB-CABLE, and the diagnostics compare the number of other products before and after.
+12. **Existing installation.** A working VB-CABLE is kept with its settings. The setup is not started when the same version is already `Usable`, and never as a silent repair.
+13. **Other products** of VB-Audio are never touched: the helper runs only the setup of the standard VB-CABLE, and the diagnostics compare the number of other products before and after.
+
+## Future Work
+
+Known limitations of the recovery, found in Task #016.2 and not corrected there; see [Endpoint identifiers](#endpoint-identifiers):
+
+1. The recovery of an interrupted session after VB-CABLE was reinstalled and its endpoint identifiers were replaced.
+2. A reinstallation of VB-CABLE while processing is suspended or waits.
 
 ## Open Questions
 

@@ -25,6 +25,45 @@ The dialog must provide clear guidance for non-technical users.
 - Avoid unnecessary technical terminology and alarming language.
 - Preserve explicit user consent before removal.
 
+## Agreed Requirements for VB-CABLE
+
+Confirmed by the project owner on January 2, 2027, at the end of Task #016.2. Not implemented. The evidence is in [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md#findings-of-the-experiments).
+
+Installation:
+
+- VB-CABLE is installed only after the explicit and informed consent of the user.
+- After the consent the setup of the manufacturer runs silently where this is supported. The UAC dialog and every other security question of Windows stay visible and are never bypassed.
+- An ambiguous, failed or incomplete diagnosis never starts an installation.
+- A working VB-CABLE is kept unchanged.
+- The result is always verified with independent diagnostics after the operation. Exit code 0 alone never establishes a success.
+- The exit code of the manufacturer stays an additional source. A contradiction to the diagnosed state is never silently ignored, and no unverified meaning is given to a code.
+- A usable driver that existed before does not prove that a new installation succeeded.
+- The result distinguishes: installation confirmed by the diagnostics, working device with an unconfirmed installation, restart required, cancelled by the user (including the native start error 1223), installation failed, and unknown or incomplete. The conditions are in [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md#interpretation-of-a-setup-result).
+- After an installation, a reinstallation or a repair, the endpoints are searched and validated again. A stored endpoint identifier is never used alone.
+- The restart that the manufacturer asks for is respected, independently of a restart mark of Windows for the device. It is never started without the user.
+- The Windows default roles and the settings of the user are preserved.
+
+Removal:
+
+- `PackageWithoutDevice` never starts a repair automatically. An intentional removal is respected; see the next section.
+- The uninstallation of SmartQuietCinema keeps VB-CABLE by default. Its removal needs a separate explicit consent.
+
+Transparency and licensing:
+
+- VB-Audio is clearly named as the manufacturer, together with its donationware model.
+- The conditions for professional use are documented separately, in [VB-CABLE-LICENSING.md](VB-CABLE-LICENSING.md).
+- The written clarification of VB-Audio is pending. Until it arrives, no installer that contains VB-CABLE is published.
+
+## Respecting a Deliberate Removal
+
+Required by the project owner on January 2, 2027, after experiment G of Task #016.2. Not implemented.
+
+- The official removal of VB-CABLE leaves its driver package in Windows, also after a restart. The diagnostics then report `PackageWithoutDevice` with the recommendation `OfferRepair`. This state does not establish that the user wants VB-CABLE back.
+- A retained driver package must never trigger an installation or a repair automatically, neither at the start of the application, nor by the installer or an update.
+- The application respects that the user removed VB-CABLE. An installation or a repair is always an explicit and informed decision of the user.
+- The state must not be presented as a defect or as a broken installation. The application cannot know whether the user removed VB-CABLE or something else did, so it must not claim either.
+- The product does not delete the retained package, files, service or registry keys by itself.
+
 ## Consequences for the Installer
 
 These points follow from the requirements above and are not separate owner decisions.

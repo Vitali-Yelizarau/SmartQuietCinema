@@ -18,6 +18,7 @@ This file holds only durable information: architecture, working rules, and build
 | `SmartQuietCinema.Tests` | xUnit tests plus standalone PowerShell scenario tests (`*.Tests.ps1`). |
 | `SmartQuietCinema.Tools.AudioTestBench` | Offline DSP CLI, `Invoke-LatestCaptures.ps1` for numbered A/B outputs, and `Check-Log.ps1` for the application log. |
 | `SmartQuietCinema.Tools.VbCableDiagnostics` | Read-only console report about the installed VB-CABLE. Uses the component of the application. |
+| `SmartQuietCinema.Tools.VbCableLab` | Scripts that observe the original VB-CABLE setup inside an isolated VMware guest (Task #016.2). No project, not a part of the product. |
 | `SmartQuietCinema.Driver.VirtualAudio` | Experimental SysVAD-based WaveRT render driver (`Experimental` folder, excluded from solution builds). |
 | `SmartQuietCinema.Tools.VirtualAudioProbe` | Experimental endpoint/PCM transport probe, NAudio and native COM WASAPI capture paths, VMware scripts. |
 
@@ -47,6 +48,7 @@ dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.Vir
 - The probe's `self-test`, `list`, `defaults`, and `route-check` commands do not initialize audio streams. Keep experimental endpoint checks and live driver tests in the designated guest.
 - The probe's `route-run` command opens real capture and playback streams through the production routing session. Run it only in the designated guest.
 - The probe's `route-analyze <hda.wav> <new-csv>` command analyzes recorded route evidence offline and opens no audio device.
+- The probe's `cable-sequence <CABLE-Input-ID> <CABLE-Output-ID> --trace <new-csv>` command plays and records inside VB-CABLE. Run it only in the designated guest, through `SmartQuietCinema.Tools.VbCableLab/Test-VbCableAudio.ps1`.
 - Route telemetry is opt-in (`AudioRouteTelemetry`, `route-run --telemetry`). Keep audio-thread recording allocation-free, lock-free and formatting-free, and export only after the streams stop.
 - The driver builds only from a WDK developer shell after staging SysVAD:
   `MSBuild.exe .\SmartQuietCinema.Driver.VirtualAudio\SmartQuietCinema.VirtualAudio.vcxproj /t:Build /p:Configuration=Debug /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0`
@@ -64,6 +66,8 @@ dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.Vir
 - The inspection only reads. Add a native function only if it cannot change the system, and extend the permitted list in `VbCableInspectionTests`. Never execute a program of the manufacturer on the host.
 - A diagnosis is a recommendation and never an authorization. A failed or uncertain inspection must never count as a missing driver.
 - Never add vendor binaries or the vendor package to Git.
+- Find VB-CABLE by hardware ID and form factor directly before its use. Its endpoint identifiers change with a removal and a new installation, so never trust a stored one alone.
+- `SmartQuietCinema.Tools.VbCableLab` can start the setup of the manufacturer. Never weaken its guest check, its typed confirmation or its rule never to end the setup, never let a difference without a rule in `VbCableRules.ps1` give a clean result, and never run `Invoke-VbCableInstallation.ps1` or `Invoke-VbCableRemoval.ps1` from a folder with the vendor archive on the host. Its tests are in `SmartQuietCinema.Tests/VbCableLab.Tests.ps1`.
 
 ## Host Safety Rules
 

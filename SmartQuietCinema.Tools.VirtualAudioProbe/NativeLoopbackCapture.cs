@@ -10,6 +10,7 @@ internal sealed class NativeLoopbackCapture : IAsyncDisposable
     private const uint InProcessServer = 1;
     private const int SharedMode = 0;
     private const uint SharedLoopbackEvent = 0x88060000; // AUTOCONVERTPCM | SRC_DEFAULT_QUALITY | EVENTCALLBACK | LOOPBACK
+    private const uint Loopback = 0x00020000; // AUDCLNT_STREAMFLAGS_LOOPBACK. Valid only for a playback endpoint.
     private const int MaximumCalls = 65536;
     private readonly AutoResetEvent _event = new(false);
     private readonly ManualResetEvent _stop = new(false);
@@ -26,7 +27,10 @@ internal sealed class NativeLoopbackCapture : IAsyncDisposable
     public bool TraceOverflow { get; private set; }
 
     /// <summary>Activates the endpoint through IMMDevice and configures the same event-driven shared mix-format stream as the original reader.</summary>
-    public NativeLoopbackCapture(string id, int bufferMilliseconds)
+    /// <param name="id">The explicit endpoint ID.</param>
+    /// <param name="bufferMilliseconds">The requested buffer duration in milliseconds.</param>
+    /// <param name="loopback">True for the signal of a playback endpoint, false for a recording endpoint such as CABLE Output.</param>
+    public NativeLoopbackCapture(string id, int bufferMilliseconds, bool loopback = true)
     {
         object? enumerator = null, device = null, activated = null;
         nint format = 0;
@@ -42,7 +46,7 @@ internal sealed class NativeLoopbackCapture : IAsyncDisposable
             Check(_client.GetDevicePeriod(out long standard, out long minimum));
             DefaultPeriod = standard;
             MinimumPeriod = minimum;
-            Check(_client.Initialize(SharedMode, SharedLoopbackEvent, bufferMilliseconds * TimeSpan.TicksPerMillisecond, 0, format, Guid.Empty));
+            Check(_client.Initialize(SharedMode, loopback ? SharedLoopbackEvent : SharedLoopbackEvent & ~Loopback, bufferMilliseconds * TimeSpan.TicksPerMillisecond, 0, format, Guid.Empty));
             Check(_client.GetBufferSize(out uint size));
             EngineBufferFrames = size;
             LatencyMilliseconds = size * (double)TimeSpan.TicksPerSecond / WaveFormat.SampleRate / TimeSpan.TicksPerMillisecond;

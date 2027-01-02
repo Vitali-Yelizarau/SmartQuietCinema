@@ -14,12 +14,13 @@ namespace SmartQuietCinema.Tools.VirtualAudioProbe;
 /// </summary>
 internal static class Program
 {
+    private const int DefaultSourceRateHz = 48000;
+
     /// <summary>Routes commands and turns missing, invalid, or unsuitable endpoints into diagnostic exit codes.</summary>
     /// <param name="args">The requested command and its endpoint ID and source rate, if applicable.</param>
     /// <returns>Zero for success, one for a failed validation, or two for incorrect usage.</returns>
     private static async Task<int> Main(string[] args)
     {
-        const int DefaultSourceRateHz = 48000;
         const int AlternateSourceRateHz = 44100;
 
         if (!OperatingSystem.IsWindows())
@@ -35,6 +36,7 @@ internal static class Program
             if (args is ["route-check", var sourceId, var destinationId]) return CheckRoute(sourceId, destinationId);
             if (args is ["route-run", ..]) return await RouteRun.RunAsync(args);
             if (args is ["route-analyze", var wavePath, var csvPath]) return RouteContentAnalysis.Run(Path.GetFullPath(wavePath), Path.GetFullPath(csvPath));
+            if (args is ["cable-sequence", var inputId, var outputId, "--trace", var cableTrace]) return await ProbeCableAsync(inputId, outputId, Path.GetFullPath(cableTrace));
             if (args.Length is 2 or 3 or 5 && args[0] is "probe" or "control" or "probe-ordered" or "control-ordered" or "probe-native" or "control-native" or "probe-sequence" or "control-sequence" && !string.IsNullOrWhiteSpace(args[1]))
             {
                 int rate = DefaultSourceRateHz;
@@ -44,7 +46,7 @@ internal static class Program
                     return await ProbeAsync(args[1], rate, args[0].StartsWith("control", StringComparison.Ordinal), args.Length == 5 ? Path.GetFullPath(args[4]) : null,
                         args[0].EndsWith("-ordered", StringComparison.Ordinal), sequence || args[0].EndsWith("-native", StringComparison.Ordinal), sequence);
             }
-            Console.Error.WriteLine("Usage: VirtualAudioProbe list [--diagnostics] | defaults | self-test | route-check <virtual-render-id> <HDA-render-id> | route-run <virtual-render-id> <HDA-render-id> <seconds> [--stimulus [--render-warmup-ms <0-30000>] [--verify-output [--telemetry] [--evidence <existing-directory>]]] | route-analyze <hda.wav> <new-csv> | {probe|control}[-ordered|-native|-sequence] <endpoint-id> [44100|48000 [--trace <new-csv>]] (-sequence requires --trace)");
+            Console.Error.WriteLine("Usage: VirtualAudioProbe list [--diagnostics] | defaults | self-test | cable-sequence <CABLE-Input-ID> <CABLE-Output-ID> --trace <new-csv> | route-check <virtual-render-id> <HDA-render-id> | route-run <virtual-render-id> <HDA-render-id> <seconds> [--stimulus [--render-warmup-ms <0-30000>] [--verify-output [--telemetry] [--evidence <existing-directory>]]] | route-analyze <hda.wav> <new-csv> | {probe|control}[-ordered|-native|-sequence] <endpoint-id> [44100|48000 [--trace <new-csv>]] (-sequence requires --trace)");
             return 2;
         }
         catch (Exception exception) when (exception is COMException or InvalidOperationException or NotSupportedException or ArgumentException or IOException or InvalidDataException or UnauthorizedAccessException)
@@ -161,6 +163,37 @@ internal static class Program
     }
 
     /// <summary>
+    /// Plays the aperiodic voices to CABLE Input and records CABLE Output, which is the way of an application that uses VB-CABLE as a microphone.
+    /// </summary>
+    /// <param name="inputId">The explicit playback endpoint.</param>
+    /// <param name="outputId">The explicit recording endpoint.</param>
+    /// <param name="tracePath">A new CSV path for the packet trace and the prefix of the recorded files.</param>
+    /// <returns>The validation exit code.</returns>
+    private static async Task<int> ProbeCableAsync(string inputId, string outputId, string tracePath)
+    {
+        using var enumerator = new MMDeviceEnumerator();
+        using var output = FindCableEndpoint(enumerator, DataFlow.Capture, outputId);
+        using var input = FindCableEndpoint(enumerator, DataFlow.Render, inputId);
+        if (Path.Exists(tracePath) || !Directory.Exists(Path.GetDirectoryName(tracePath))) throw new IOException("Supply an unused trace path in an existing directory.");
+        Console.WriteLine("Mode: VB-CABLE playback endpoint to VB-CABLE recording endpoint.");
+        return await CollectAsync(input, DefaultSourceRateHz, tracePath, ordered: false, native: true, sequence: true, recording: output);
+    }
+
+    /// <summary>Returns an active endpoint only if its adapter is VB-CABLE, so that neither a speaker nor a microphone can be opened by a wrong ID.</summary>
+    private static MMDevice FindCableEndpoint(MMDeviceEnumerator enumerator, DataFlow flow, string id)
+    {
+        using var endpoints = enumerator.EnumerateAudioEndPoints(flow, DeviceState.Active);
+        for (int i = 0; i < endpoints.Count; i++)
+        {
+            using var endpoint = endpoints[i];
+            if (!string.Equals(endpoint.ID, id, StringComparison.OrdinalIgnoreCase)) continue;
+            if (!EndpointIdentity.IsVbCable(endpoint.ID, out _, out string diagnostic)) throw new InvalidOperationException($"The selected {flow} endpoint does not belong to VB-CABLE. {diagnostic}");
+            return enumerator.GetDevice(endpoint.ID); // Independent of the collection, which ends here.
+        }
+        throw new InvalidOperationException($"The requested {flow} endpoint is not active.");
+    }
+
+    /// <summary>
     /// Captures a bounded interval containing simultaneous deterministic markers and waits for capture shutdown before analysis.
     /// </summary>
     /// <param name="endpoint">The verified experimental endpoint or explicitly selected control render device.</param>
@@ -170,11 +203,14 @@ internal static class Program
     /// <returns>The validation exit code.</returns>
     /// <param name="native">Whether to use a separate native capture client.</param>
     /// <param name="sequence">Whether to retain evidence from the aperiodic test.</param>
-    private static async Task<int> CollectAsync(MMDevice endpoint, int sourceRate, string? tracePath, bool ordered, bool native, bool sequence)
+    /// <param name="recording">A recording endpoint to capture with the native reader, or null for the loopback of the playback endpoint.</param>
+    private static async Task<int> CollectAsync(MMDevice endpoint, int sourceRate, string? tracePath, bool ordered, bool native, bool sequence, MMDevice? recording = null)
     {
         const int CaptureCapacitySeconds = 8;
         const int CaptureLeadInMilliseconds = 250;
-        const int MarkerOverlapMilliseconds = 2500;
+        // The way to the recording endpoint passes two engine buffers and the buffer of the cable, so it needs a longer time for the same amount of matched audio.
+        const int LoopbackOverlapMilliseconds = 2500, RecordingOverlapMilliseconds = 3500;
+        int overlapMilliseconds = recording is null ? LoopbackOverlapMilliseconds : RecordingOverlapMilliseconds;
         const int CaptureBufferMilliseconds = 100;
         const int RenderBufferMilliseconds = 200;
         const int EventWaitBufferCount = 3;
@@ -188,7 +224,7 @@ internal static class Program
         long? firstPlay = null, secondPlay = null;
         double captureLatency;
         RenderTimingSource? firstTiming = null, secondTiming = null;
-        await using var nativeRecorder = native ? new NativeLoopbackCapture(endpoint.ID, CaptureBufferMilliseconds) : null;
+        await using var nativeRecorder = native ? new NativeLoopbackCapture(recording?.ID ?? endpoint.ID, CaptureBufferMilliseconds, loopback: recording is null) : null;
         await using (var recorder = ordered || native ? null : new WasapiRecorderBuilder().WithDevice(endpoint).WithLoopbackCapture().WithSharedMode().WithEventSync().WithBufferLength(CaptureBufferMilliseconds).Build())
         await using (var orderedRecorder = ordered ? new OrderedLoopbackCapture(endpoint, CaptureBufferMilliseconds) : null)
         {
@@ -213,6 +249,12 @@ internal static class Program
             first.Init(firstTiming ?? firstSource);
             second.Init(secondTiming ?? secondSource);
             Console.WriteLine($"Endpoint: {endpoint.ID} | {endpoint.FriendlyName}");
+            if (recording is not null)
+            {
+                using var playbackClient = endpoint.CreateAudioClient();
+                Console.WriteLine($"Playback mix: {playbackClient.MixFormat}");
+                Console.WriteLine($"Recording endpoint: {recording.ID} | {recording.FriendlyName}");
+            }
             Console.WriteLine($"Sources: 2 × stereo IEEE float32 at {sourceRate} Hz");
             string subtype = format is WaveFormatExtensible extensible ? $", subtype={extensible.SubFormat}, valid bits={extensible.ValidBitsPerSample}" : "";
             Console.WriteLine($"Capture: {format.Encoding}, {format.SampleRate} Hz, {format.Channels} channels, {format.BitsPerSample} bits{subtype}");
@@ -228,7 +270,7 @@ internal static class Program
                 first.Play();
                 secondPlay = Stopwatch.GetTimestamp() - origin;
                 second.Play();
-                await Task.WhenAny(Task.Delay(MarkerOverlapMilliseconds), failures.Task);
+                await Task.WhenAny(Task.Delay(overlapMilliseconds), failures.Task);
             }
             stopRequest = Stopwatch.GetTimestamp() - origin;
             first.Stop();
@@ -243,7 +285,7 @@ internal static class Program
         long captureJoined = Stopwatch.GetTimestamp() - origin;
         Console.WriteLine($"Capture reader: {(native ? "native Windows COM" : ordered ? "ordered drain over AudioCaptureClient" : "WasapiRecorder")}, stimulus={(sequence ? "aperiodic" : "stereo markers")}, UTC={DateTimeOffset.UtcNow:O}");
         if (nativeRecorder is not null) Console.WriteLine($"Native endpoint: buffer_frames={nativeRecorder.EngineBufferFrames}, default_period_100ns={nativeRecorder.DefaultPeriod}, minimum_period_100ns={nativeRecorder.MinimumPeriod}, pid={Environment.ProcessId}, capture_tid={nativeRecorder.WorkerThreadId}");
-        Console.WriteLine($"Scheduling: event-driven shared mode, capture request={CaptureBufferMilliseconds} ms, render requests={RenderBufferMilliseconds} ms, reported capture latency={captureLatency:F3} ms, lead-in/overlap requests={CaptureLeadInMilliseconds}/{MarkerOverlapMilliseconds} ms");
+        Console.WriteLine($"Scheduling: event-driven shared mode, capture request={CaptureBufferMilliseconds} ms, render requests={RenderBufferMilliseconds} ms, reported capture latency={captureLatency:F3} ms, lead-in/overlap requests={CaptureLeadInMilliseconds}/{overlapMilliseconds} ms");
         Console.WriteLine($"Stopwatch: frequency_hz={Stopwatch.Frequency}, origin_ticks={origin}, origin_utc={originUtc:O}, capture_start_ticks={captureStart}, first_play_ticks={firstPlay}, second_play_ticks={secondPlay}, stop_request_ticks={stopRequest}, joined_ticks={captureJoined}");
         if (tracePath is not null)
         {
