@@ -76,6 +76,9 @@ namespace SmartQuietCinema.Core.Diagnostics
         /// <summary>Name of the output.</summary>
         public static readonly LogEvent OutputTimedOut = Warning("AUD-007");
 
+        /// <summary>Code of the state, code of the confidence, version of the driver or "-". Written after the virtual device could not be used.</summary>
+        public static readonly LogEvent VbCableInspected = Information("AUD-008", "state", "confidence", "version");
+
         /// <summary>Name of the selected output.</summary>
         public static readonly LogEvent ProcessingRequested = Information("DSP-001");
 

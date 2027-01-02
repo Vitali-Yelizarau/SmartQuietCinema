@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Routing;
+using SmartQuietCinema.Core.VirtualCable;
 using SmartQuietCinema.Maui.Models;
 using SmartQuietCinema.Maui.Resources.Localization;
 using SmartQuietCinema.Maui.Services;
@@ -31,7 +32,7 @@ public sealed partial class LogMessagesTests
     private static Enum[] Codes =>
     [
         .. All<PreviousSessionEnd>(PreviousSessionEnd.Completed), .. All(StartupDecision.Start, StartupDecision.ActivatedExisting), .. All<AudioProcessingFailure>(), .. All<FatalErrorSource>(),
-        .. All(ApplicationRouteOutcome.Redirected, ApplicationRouteOutcome.Failed), .. All<ApplicationRestorationObstacle>(), .. All<CrashRestoration>(), .. All<LogOperation>(),
+        .. All(ApplicationRouteOutcome.Redirected, ApplicationRouteOutcome.Failed), .. All<ApplicationRestorationObstacle>(), .. All<CrashRestoration>(), .. All<LogOperation>(), .. All<VbCableState>(), .. All<VbCableConfidence>(),
         AudioProcessingState.Reconnecting, AudioProcessingState.SleepSuspended, AudioProcessingState.WaitingAfterSleep,
     ];
 
@@ -88,6 +89,7 @@ public sealed partial class LogMessagesTests
     [InlineData("APP-009", nameof(LogEvents.PreviousSessionIncomplete))]
     [InlineData("CFG-001", nameof(LogEvents.LanguageChanged))]
     [InlineData("AUD-001", nameof(LogEvents.VirtualDeviceFound))]
+    [InlineData("AUD-008", nameof(LogEvents.VbCableInspected))]
     [InlineData("DSP-002", nameof(LogEvents.ProcessingStarted))]
     [InlineData("DSP-003", nameof(LogEvents.ProcessingStopped))]
     [InlineData("RTE-001", nameof(LogEvents.OriginalOutputsRecorded))]

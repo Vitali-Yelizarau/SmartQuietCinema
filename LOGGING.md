@@ -150,6 +150,9 @@ These entries only describe. No decision about an output depends on them, and a 
 | `AUD-005` | WRN | The output device is not available anymore: {0}. | Name of the output. |
 | `AUD-006` | INF | The output device is available again: {0}. | Name of the output. |
 | `AUD-007` | WRN | The output device did not return in time: {0}. | Name of the output. |
+| `AUD-008` | INF | VB-CABLE check: {0}. Reliability: {1}. Driver version: {2}. | Code of the state, code of the confidence, version of the driver or "-". Written after the virtual device could not be used. Names: `state`, `confidence`, `version`. |
+
+`AUD-008` explains an `AUD-002`, for example that the device is only disabled. It is written only if the result differs from the last one. `VB-CABLE-INTEGRATION.md` (section States) describes the codes. They authorize no change, and a failed check never means that the driver is missing.
 
 ### DSP: Audio processing
 

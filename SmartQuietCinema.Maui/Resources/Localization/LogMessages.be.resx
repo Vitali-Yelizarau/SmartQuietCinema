@@ -234,6 +234,9 @@
   <data name="AUD-007" xml:space="preserve">
     <value>Прылада вываду не падключылася за адведзены час: {0}.</value>
   </data>
+  <data name="AUD-008" xml:space="preserve">
+    <value>Праверка VB-CABLE: {0}. Дакладнасць: {1}. Версія драйвера: {2}.</value>
+  </data>
   <data name="CFG-001" xml:space="preserve">
     <value>Мова інтэрфейсу зменена: {0} ({1}).</value>
   </data>
@@ -579,6 +582,9 @@
   <data name="Value.LogOperation.SoundSettings" xml:space="preserve">
     <value>адкрыццё налад гуку Windows</value>
   </data>
+  <data name="Value.LogOperation.VbCableInspection" xml:space="preserve">
+    <value>праверка віртуальнай аўдыяпрылады</value>
+  </data>
   <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
     <value>нечаканая памылка праграмы</value>
   </data>
@@ -599,5 +605,59 @@
   </data>
   <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
     <value>ён не адказвае або занадта доўга закрываецца</value>
+  </data>
+  <data name="Value.VbCableConfidence.Confirmed" xml:space="preserve">
+    <value>пацверджана данымі Windows</value>
+  </data>
+  <data name="Value.VbCableConfidence.Likely" xml:space="preserve">
+    <value>верагодна, магчыма, часова</value>
+  </data>
+  <data name="Value.VbCableConfidence.Uncertain" xml:space="preserve">
+    <value>толькі здагадка, бо даных недастаткова</value>
+  </data>
+  <data name="Value.VbCableState.AmbiguousIdentity" xml:space="preserve">
+    <value>падыходзіць некалькі прылад, або ў драйвера нечаканы пастаўшчык</value>
+  </data>
+  <data name="Value.VbCableState.DeviceDisabled" xml:space="preserve">
+    <value>прылада адключаная, драйвер усталяваны</value>
+  </data>
+  <data name="Value.VbCableState.DeviceProblem" xml:space="preserve">
+    <value>Windows паведамляе пра праблему прылады</value>
+  </data>
+  <data name="Value.VbCableState.EndpointDisabled" xml:space="preserve">
+    <value>прайграванне або запіс адключаныя ў параметрах гуку Windows</value>
+  </data>
+  <data name="Value.VbCableState.IncompleteInstallation" xml:space="preserve">
+    <value>усталяванне няпоўнае</value>
+  </data>
+  <data name="Value.VbCableState.InspectionFailed" xml:space="preserve">
+    <value>праверка не ўдалася, таму пра драйвер нічога не вядома</value>
+  </data>
+  <data name="Value.VbCableState.InsufficientPermissions" xml:space="preserve">
+    <value>Windows адмовіла ў доступе да даных пра прыладу</value>
+  </data>
+  <data name="Value.VbCableState.NotInstalled" xml:space="preserve">
+    <value>не знойдзены ні драйвер, ні прылада</value>
+  </data>
+  <data name="Value.VbCableState.PackageWithoutDevice" xml:space="preserve">
+    <value>драйвер ёсць у Windows, але прылады няма</value>
+  </data>
+  <data name="Value.VbCableState.PlaybackEndpointMissing" xml:space="preserve">
+    <value>няма прылады прайгравання</value>
+  </data>
+  <data name="Value.VbCableState.PossiblyIncompatible" xml:space="preserve">
+    <value>драйвер або архітэктура працэсара не правераныя з праграмай</value>
+  </data>
+  <data name="Value.VbCableState.RecordingEndpointMissing" xml:space="preserve">
+    <value>няма прылады запісу</value>
+  </data>
+  <data name="Value.VbCableState.RestartRequired" xml:space="preserve">
+    <value>прыладзе патрэбны перазапуск Windows</value>
+  </data>
+  <data name="Value.VbCableState.Unknown" xml:space="preserve">
+    <value>стан не ўдалося вызначыць</value>
+  </data>
+  <data name="Value.VbCableState.Usable" xml:space="preserve">
+    <value>прылада гатовая да працы</value>
   </data>
 </root>

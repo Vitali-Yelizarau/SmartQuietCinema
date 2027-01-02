@@ -6,6 +6,7 @@ using SmartQuietCinema.Platform.Windows.Devices;
 using SmartQuietCinema.Maui.ViewModels;
 using SmartQuietCinema.Platform.Windows.Capture;
 using SmartQuietCinema.Core.Routing;
+using SmartQuietCinema.Core.VirtualCable;
 using SmartQuietCinema.Platform.Windows.Diagnostics;
 using SmartQuietCinema.Platform.Windows.Power;
 using SmartQuietCinema.Platform.Windows.Routing;
@@ -48,6 +49,9 @@ namespace SmartQuietCinema.Maui
 
             // Register the Windows-specific audio output device provider.
             builder.Services.AddSingleton<IAudioOutputDeviceProvider, WindowsAudioDeviceEnumerator>();
+
+            // Register the read-only inspection that explains in the log why VB-CABLE cannot be used.
+            builder.Services.AddSingleton(services => new VbCableLog(WindowsVbCable.CreateDiagnostics(TimeProvider.System), services.GetRequiredService<IDiagnosticLog>()));
 
             // Register the correction intensity shared by the slider and the audio route, and the store of the selected value.
             builder.Services.AddSingleton<CorrectionIntensity>();

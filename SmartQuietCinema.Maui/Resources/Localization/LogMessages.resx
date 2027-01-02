@@ -234,6 +234,9 @@
   <data name="AUD-007" xml:space="preserve">
     <value>The output device did not return in time: {0}.</value>
   </data>
+  <data name="AUD-008" xml:space="preserve">
+    <value>VB-CABLE check: {0}. Reliability: {1}. Driver version: {2}.</value>
+  </data>
   <data name="CFG-001" xml:space="preserve">
     <value>The interface language was changed: {0} ({1}).</value>
   </data>
@@ -579,6 +582,9 @@
   <data name="Value.LogOperation.SoundSettings" xml:space="preserve">
     <value>opening the sound settings of Windows</value>
   </data>
+  <data name="Value.LogOperation.VbCableInspection" xml:space="preserve">
+    <value>inspection of the virtual audio device</value>
+  </data>
   <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
     <value>unexpected error of the application</value>
   </data>
@@ -599,5 +605,59 @@
   </data>
   <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
     <value>it does not respond or is taking too long to close</value>
+  </data>
+  <data name="Value.VbCableConfidence.Confirmed" xml:space="preserve">
+    <value>proven by the information from Windows</value>
+  </data>
+  <data name="Value.VbCableConfidence.Likely" xml:space="preserve">
+    <value>probable, can be temporary</value>
+  </data>
+  <data name="Value.VbCableConfidence.Uncertain" xml:space="preserve">
+    <value>only a hint, because information is missing</value>
+  </data>
+  <data name="Value.VbCableState.AmbiguousIdentity" xml:space="preserve">
+    <value>several matching devices, or an unexpected provider of the driver</value>
+  </data>
+  <data name="Value.VbCableState.DeviceDisabled" xml:space="preserve">
+    <value>the device is disabled, the driver is installed</value>
+  </data>
+  <data name="Value.VbCableState.DeviceProblem" xml:space="preserve">
+    <value>Windows reports a problem of the device</value>
+  </data>
+  <data name="Value.VbCableState.EndpointDisabled" xml:space="preserve">
+    <value>playback or recording is disabled in the Windows sound settings</value>
+  </data>
+  <data name="Value.VbCableState.IncompleteInstallation" xml:space="preserve">
+    <value>the installation is not complete</value>
+  </data>
+  <data name="Value.VbCableState.InspectionFailed" xml:space="preserve">
+    <value>the check did not succeed, so nothing is known about the driver</value>
+  </data>
+  <data name="Value.VbCableState.InsufficientPermissions" xml:space="preserve">
+    <value>Windows denied access to the device information</value>
+  </data>
+  <data name="Value.VbCableState.NotInstalled" xml:space="preserve">
+    <value>neither the driver nor the device was found</value>
+  </data>
+  <data name="Value.VbCableState.PackageWithoutDevice" xml:space="preserve">
+    <value>the driver exists in Windows, but the device does not</value>
+  </data>
+  <data name="Value.VbCableState.PlaybackEndpointMissing" xml:space="preserve">
+    <value>the playback device is missing</value>
+  </data>
+  <data name="Value.VbCableState.PossiblyIncompatible" xml:space="preserve">
+    <value>the driver or the processor architecture was not verified with the application</value>
+  </data>
+  <data name="Value.VbCableState.RecordingEndpointMissing" xml:space="preserve">
+    <value>the recording device is missing</value>
+  </data>
+  <data name="Value.VbCableState.RestartRequired" xml:space="preserve">
+    <value>the device needs a restart of Windows</value>
+  </data>
+  <data name="Value.VbCableState.Unknown" xml:space="preserve">
+    <value>the state could not be determined</value>
+  </data>
+  <data name="Value.VbCableState.Usable" xml:space="preserve">
+    <value>the device is ready</value>
   </data>
 </root>

@@ -6,11 +6,12 @@ namespace SmartQuietCinema.Platform.Windows.Devices;
 /// <summary>Resolves an active MMDevice endpoint to its virtual or physical PnP adapter before any audio client is opened.</summary>
 internal static class EndpointIdentity
 {
-    private const string EndpointInstancePrefix = @"SWD\MMDEVAPI\";
+    /// <summary>Prefix of the instance ID that Windows gives the software device of an endpoint.</summary>
+    internal const string EndpointInstancePrefix = @"SWD\MMDEVAPI\";
     private const string EndpointHardwareId = @"MMDEVAPI\AudioEndpoints";
     private const string AdapterHardwareId = @"ROOT\SmartQuietCinemaVirtualAudio";
     /// <summary>Hardware ID of the standard VB-CABLE. The additional cables of VB-Audio have other IDs and are not supported.</summary>
-    private const string VbCableHardwareId = "VBAudioVACWDM";
+    internal const string VbCableHardwareId = "VBAudioVACWDM";
     private const string HdaHardwareIdPrefix = @"HDAUDIO\FUNC_01&";
     private const uint ConfigRetNoSuchValue = 0x25;
     private const uint ConfigRetSuccess = 0;

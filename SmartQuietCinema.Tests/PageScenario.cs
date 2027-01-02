@@ -5,6 +5,7 @@ using SmartQuietCinema.Core.DSP;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
+using SmartQuietCinema.Core.VirtualCable;
 using SmartQuietCinema.Maui.Services;
 using SmartQuietCinema.Maui.ViewModels;
 
@@ -32,11 +33,15 @@ internal sealed class PageScenario : IAudioCaptureSessionFactory, ICorrectionInt
         Mode = new DiagnosticMode(isDiagnosticMode, Audio.Log);
         Resume = new ResumeCoordinator(Audio.Controller, new AlwaysPresentUser(), Audio, Audio.Monitor, Localization, Audio.Time, Audio.Log);
         Applications = new ApplicationCoordinator(Audio.Controller, Resume, Localization, Audio.Log);
-        Model = new MainPageViewModel(Audio, Audio.Monitor, this, Audio.Controller, Intensity, Localization, Mode, Applications, new SessionRecovery(previous ?? new(PreviousSessionEnd.Completed)), Audio.Log);
+        Model = new MainPageViewModel(Audio, Audio.Monitor, this, Audio.Controller, Intensity, Localization, Mode, Applications, new SessionRecovery(previous ?? new(PreviousSessionEnd.Completed)), new VbCableLog(new VbCableDiagnostics(Cable, TimeProvider.System), Audio.Log), Audio.Log);
         Mode.Connect(Model.EndCaptureAsync, () => false);
     }
 
     public AudioProcessingFixture Audio { get; }
+
+    /// <summary>Gets the simulated inspection of VB-CABLE. No test reads the devices of this computer.</summary>
+    public SimulatedCable Cable { get; } = new();
+
     public LocalizationService Localization { get; }
     public CorrectionIntensitySettings Intensity { get; }
     public DiagnosticMode Mode { get; }

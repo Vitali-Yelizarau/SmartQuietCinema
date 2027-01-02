@@ -83,5 +83,8 @@ namespace SmartQuietCinema.Core.Diagnostics
 
         /// <summary>Finding the processes of applications.</summary>
         RunningApplications,
+
+        /// <summary>Explaining why VB-CABLE cannot be used.</summary>
+        VbCableInspection,
     }
 }

@@ -234,6 +234,9 @@
   <data name="AUD-007" xml:space="preserve">
     <value>Das Ausgabegerät wurde nicht rechtzeitig wieder verbunden: {0}.</value>
   </data>
+  <data name="AUD-008" xml:space="preserve">
+    <value>Prüfung von VB-CABLE: {0}. Zuverlässigkeit: {1}. Treiberversion: {2}.</value>
+  </data>
   <data name="CFG-001" xml:space="preserve">
     <value>Die Sprache der Benutzeroberfläche wurde geändert: {0} ({1}).</value>
   </data>
@@ -579,6 +582,9 @@
   <data name="Value.LogOperation.SoundSettings" xml:space="preserve">
     <value>Öffnen der Windows-Soundeinstellungen</value>
   </data>
+  <data name="Value.LogOperation.VbCableInspection" xml:space="preserve">
+    <value>Prüfung des virtuellen Audiogeräts</value>
+  </data>
   <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
     <value>unerwarteter Fehler der Anwendung</value>
   </data>
@@ -599,5 +605,59 @@
   </data>
   <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
     <value>sie reagiert nicht oder wird zu langsam beendet</value>
+  </data>
+  <data name="Value.VbCableConfidence.Confirmed" xml:space="preserve">
+    <value>durch die Angaben von Windows belegt</value>
+  </data>
+  <data name="Value.VbCableConfidence.Likely" xml:space="preserve">
+    <value>wahrscheinlich, möglicherweise nur vorübergehend</value>
+  </data>
+  <data name="Value.VbCableConfidence.Uncertain" xml:space="preserve">
+    <value>nur ein Hinweis, da Angaben fehlen</value>
+  </data>
+  <data name="Value.VbCableState.AmbiguousIdentity" xml:space="preserve">
+    <value>mehrere passende Geräte oder ein unerwarteter Anbieter des Treibers</value>
+  </data>
+  <data name="Value.VbCableState.DeviceDisabled" xml:space="preserve">
+    <value>das Gerät ist deaktiviert, der Treiber ist installiert</value>
+  </data>
+  <data name="Value.VbCableState.DeviceProblem" xml:space="preserve">
+    <value>Windows meldet ein Problem mit dem Gerät</value>
+  </data>
+  <data name="Value.VbCableState.EndpointDisabled" xml:space="preserve">
+    <value>Wiedergabe oder Aufnahme ist in den Windows-Soundeinstellungen deaktiviert</value>
+  </data>
+  <data name="Value.VbCableState.IncompleteInstallation" xml:space="preserve">
+    <value>die Installation ist unvollständig</value>
+  </data>
+  <data name="Value.VbCableState.InspectionFailed" xml:space="preserve">
+    <value>die Prüfung ist fehlgeschlagen, daher ist über den Treiber nichts bekannt</value>
+  </data>
+  <data name="Value.VbCableState.InsufficientPermissions" xml:space="preserve">
+    <value>Windows hat den Zugriff auf die Geräteinformationen verweigert</value>
+  </data>
+  <data name="Value.VbCableState.NotInstalled" xml:space="preserve">
+    <value>weder der Treiber noch das Gerät wurde gefunden</value>
+  </data>
+  <data name="Value.VbCableState.PackageWithoutDevice" xml:space="preserve">
+    <value>der Treiber ist in Windows vorhanden, das Gerät jedoch nicht</value>
+  </data>
+  <data name="Value.VbCableState.PlaybackEndpointMissing" xml:space="preserve">
+    <value>das Wiedergabegerät fehlt</value>
+  </data>
+  <data name="Value.VbCableState.PossiblyIncompatible" xml:space="preserve">
+    <value>der Treiber oder die Prozessorarchitektur wurde nicht mit der Anwendung geprüft</value>
+  </data>
+  <data name="Value.VbCableState.RecordingEndpointMissing" xml:space="preserve">
+    <value>das Aufnahmegerät fehlt</value>
+  </data>
+  <data name="Value.VbCableState.RestartRequired" xml:space="preserve">
+    <value>das Gerät erfordert einen Neustart von Windows</value>
+  </data>
+  <data name="Value.VbCableState.Unknown" xml:space="preserve">
+    <value>der Zustand konnte nicht ermittelt werden</value>
+  </data>
+  <data name="Value.VbCableState.Usable" xml:space="preserve">
+    <value>das Gerät ist betriebsbereit</value>
   </data>
 </root>

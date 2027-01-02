@@ -234,6 +234,9 @@
   <data name="AUD-007" xml:space="preserve">
     <value>El dispositivo de salida no se volvió a conectar a tiempo: {0}.</value>
   </data>
+  <data name="AUD-008" xml:space="preserve">
+    <value>Comprobación de VB-CABLE: {0}. Fiabilidad: {1}. Versión del controlador: {2}.</value>
+  </data>
   <data name="CFG-001" xml:space="preserve">
     <value>Se cambió el idioma de la interfaz: {0} ({1}).</value>
   </data>
@@ -579,6 +582,9 @@
   <data name="Value.LogOperation.SoundSettings" xml:space="preserve">
     <value>apertura de la configuración de sonido de Windows</value>
   </data>
+  <data name="Value.LogOperation.VbCableInspection" xml:space="preserve">
+    <value>comprobación del dispositivo de audio virtual</value>
+  </data>
   <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
     <value>error inesperado de la aplicación</value>
   </data>
@@ -599,5 +605,59 @@
   </data>
   <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
     <value>no responde o tarda demasiado en cerrarse</value>
+  </data>
+  <data name="Value.VbCableConfidence.Confirmed" xml:space="preserve">
+    <value>confirmado por los datos de Windows</value>
+  </data>
+  <data name="Value.VbCableConfidence.Likely" xml:space="preserve">
+    <value>probable, puede ser temporal</value>
+  </data>
+  <data name="Value.VbCableConfidence.Uncertain" xml:space="preserve">
+    <value>solo un indicio, porque faltan datos</value>
+  </data>
+  <data name="Value.VbCableState.AmbiguousIdentity" xml:space="preserve">
+    <value>varios dispositivos coinciden o el proveedor del controlador no es el esperado</value>
+  </data>
+  <data name="Value.VbCableState.DeviceDisabled" xml:space="preserve">
+    <value>el dispositivo está deshabilitado y el controlador está instalado</value>
+  </data>
+  <data name="Value.VbCableState.DeviceProblem" xml:space="preserve">
+    <value>Windows informa de un problema del dispositivo</value>
+  </data>
+  <data name="Value.VbCableState.EndpointDisabled" xml:space="preserve">
+    <value>la reproducción o la grabación está deshabilitada en la configuración de sonido de Windows</value>
+  </data>
+  <data name="Value.VbCableState.IncompleteInstallation" xml:space="preserve">
+    <value>la instalación está incompleta</value>
+  </data>
+  <data name="Value.VbCableState.InspectionFailed" xml:space="preserve">
+    <value>la comprobación falló, por lo que no se sabe nada del controlador</value>
+  </data>
+  <data name="Value.VbCableState.InsufficientPermissions" xml:space="preserve">
+    <value>Windows denegó el acceso a los datos del dispositivo</value>
+  </data>
+  <data name="Value.VbCableState.NotInstalled" xml:space="preserve">
+    <value>no se encontró ni el controlador ni el dispositivo</value>
+  </data>
+  <data name="Value.VbCableState.PackageWithoutDevice" xml:space="preserve">
+    <value>el controlador existe en Windows, pero el dispositivo no</value>
+  </data>
+  <data name="Value.VbCableState.PlaybackEndpointMissing" xml:space="preserve">
+    <value>falta el dispositivo de reproducción</value>
+  </data>
+  <data name="Value.VbCableState.PossiblyIncompatible" xml:space="preserve">
+    <value>el controlador o la arquitectura del procesador no se han verificado con la aplicación</value>
+  </data>
+  <data name="Value.VbCableState.RecordingEndpointMissing" xml:space="preserve">
+    <value>falta el dispositivo de grabación</value>
+  </data>
+  <data name="Value.VbCableState.RestartRequired" xml:space="preserve">
+    <value>el dispositivo necesita que se reinicie Windows</value>
+  </data>
+  <data name="Value.VbCableState.Unknown" xml:space="preserve">
+    <value>no se pudo determinar el estado</value>
+  </data>
+  <data name="Value.VbCableState.Usable" xml:space="preserve">
+    <value>el dispositivo está listo</value>
   </data>
 </root>

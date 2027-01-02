@@ -6,6 +6,7 @@
   <Project Path="SmartQuietCinema.Platform.Windows/SmartQuietCinema.Platform.Windows.csproj" />
   <Project Path="SmartQuietCinema.Tests/SmartQuietCinema.Tests.csproj" />
   <Project Path="SmartQuietCinema.Tools.AudioTestBench/SmartQuietCinema.Tools.AudioTestBench.csproj" />
+  <Project Path="SmartQuietCinema.Tools.VbCableDiagnostics/SmartQuietCinema.Tools.VbCableDiagnostics.csproj" />
   <Folder Name="/Experimental/">
     <Project Path="SmartQuietCinema.Driver.VirtualAudio/SmartQuietCinema.VirtualAudio.vcxproj" Id="716a44b7-e15b-40d4-bd77-512f0c7111bc">
       <Platform Project="x64" />

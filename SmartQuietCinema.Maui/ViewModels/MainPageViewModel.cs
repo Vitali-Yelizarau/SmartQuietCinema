@@ -9,6 +9,7 @@ using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
+using SmartQuietCinema.Core.VirtualCable;
 
 namespace SmartQuietCinema.Maui.ViewModels
 {
@@ -16,7 +17,7 @@ namespace SmartQuietCinema.Maui.ViewModels
     /// Provides audio output device selection, the audio processing toggle, the notification about a lost output or an unrestored Windows output,
     /// the correction intensity, capture controls, and diagnostic information for the main application page.
     /// </summary>
-    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, DiagnosticMode diagnosticMode, ApplicationCoordinator applications, SessionRecovery sessionRecovery, IDiagnosticLog log)
+    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, DiagnosticMode diagnosticMode, ApplicationCoordinator applications, SessionRecovery sessionRecovery, VbCableLog vbCableLog, IDiagnosticLog log)
         : INotifyPropertyChanged
     {
         /// <summary>
@@ -59,6 +60,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// </summary>
         public DiagnosticMode DiagnosticMode { get; } = diagnosticMode ?? throw new ArgumentNullException(nameof(diagnosticMode));
         private readonly IAudioOutputDeviceProvider _deviceProvider = deviceProvider ?? throw new ArgumentNullException(nameof(deviceProvider));
+        private readonly VbCableLog _vbCableLog = vbCableLog ?? throw new ArgumentNullException(nameof(vbCableLog));
         private readonly IAudioEndpointMonitor _endpointMonitor = endpointMonitor ?? throw new ArgumentNullException(nameof(endpointMonitor));
         private readonly IAudioCaptureSessionFactory _captureFactory = captureFactory ?? throw new ArgumentNullException(nameof(captureFactory));
         private readonly AudioProcessingController _processingController = processingController ?? throw new ArgumentNullException(nameof(processingController));
@@ -473,7 +475,7 @@ namespace SmartQuietCinema.Maui.ViewModels
 
 
         /// <summary>
-        /// Records whether the virtual audio device can be used, if that has changed since the last list.
+        /// Records whether the virtual audio device can be used, if that has changed since the last list. The reason is examined in the background and only for the log.
         /// </summary>
         /// <param name="endpoints">The current devices.</param>
         private void LogVirtualDevice(AudioEndpointSnapshot endpoints)
@@ -482,7 +484,11 @@ namespace SmartQuietCinema.Maui.ViewModels
             if (_isVirtualDeviceLogged && problem == _loggedVirtualDeviceProblem) return;
             (_isVirtualDeviceLogged, _loggedVirtualDeviceProblem) = (true, problem);
             if (problem is null) _log.Write(LogEvents.VirtualDeviceFound);
-            else _log.Write(LogEvents.VirtualDeviceUnusable, endpoints.VirtualEndpointError, problem);
+            else
+            {
+                _log.Write(LogEvents.VirtualDeviceUnusable, endpoints.VirtualEndpointError, problem);
+                _ = _vbCableLog.ExplainAsync();
+            }
         }
 
         /// <summary>

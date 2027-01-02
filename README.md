@@ -71,6 +71,7 @@ Applications play to a virtual device, and the route captures what they play thr
 - No endpoint of either device is offered as a physical output, also when it is not the one in use.
 - The virtual endpoint must have the route format (48 kHz stereo). Its driver settings are never changed. The application cannot read the VB-CABLE latency and does not check it.
 - CABLE Output is not opened by the application. It is only asked for its audio sessions.
+- When the virtual device cannot be used, a read-only inspection explains the reason in the log (`AUD-008`), for example a disabled device instead of a missing driver. It has no influence on the selection. [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md) describes the inspection, the official package and its installer, [VB-CABLE-LICENSING.md](VB-CABLE-LICENSING.md) the conditions for a distribution.
 
 **Protection of other VB-CABLE users.** Everything played to CABLE Input can be recorded from CABLE Output by any application. Before an activation takes the routing ownership, starts a stream or changes a default output, the application looks for active recording sessions on CABLE Output. If there is one, processing stays off and the message names the process. If the check itself fails, processing stays off as well.
 
