@@ -6,7 +6,7 @@ namespace SmartQuietCinema.Core.VirtualCable
         /// <summary>The state could not be determined, because an important part of the information is missing. Nothing may be changed because of it.</summary>
         Unknown,
 
-        /// <summary>The device and its two required endpoints work, and the driver is not older than the verified one.</summary>
+        /// <summary>The device and CABLE Input work, CABLE Output exists, and the driver is not older than the verified one. CABLE Output can be disabled, because processing does not need it.</summary>
         Usable,
 
         /// <summary>Neither a device nor a driver package exists. This is only reported when both were read completely.</summary>
@@ -27,7 +27,7 @@ namespace SmartQuietCinema.Core.VirtualCable
         /// <summary>The device works, but CABLE Output does not exist.</summary>
         RecordingEndpointMissing,
 
-        /// <summary>CABLE Input or CABLE Output is disabled in the Windows sound settings.</summary>
+        /// <summary>CABLE Input is disabled in the Windows sound settings. A disabled CABLE Output alone does not lead to this state.</summary>
         EndpointDisabled,
 
         /// <summary>Only remains exist, or a device without any endpoint.</summary>
@@ -77,7 +77,7 @@ namespace SmartQuietCinema.Core.VirtualCable
         /// <summary>Enable the device in the Windows Device Manager. A new installation is not necessary for this.</summary>
         EnableDevice,
 
-        /// <summary>Enable the endpoint in the Windows sound settings. A new installation is not necessary for this.</summary>
+        /// <summary>Enable CABLE Input in the Windows sound settings. A new installation is not necessary for this.</summary>
         EnableEndpoint,
 
         /// <summary>Restart Windows when it suits the user.</summary>
@@ -159,7 +159,7 @@ namespace SmartQuietCinema.Core.VirtualCable
         /// <summary>CABLE Output does not exist.</summary>
         RecordingMissing,
 
-        /// <summary>CABLE Output is disabled.</summary>
+        /// <summary>CABLE Output is disabled. The processing does not need it, so this can be a choice of the user and has to be kept.</summary>
         RecordingDisabled,
 
         /// <summary>CABLE In 16ch is missing or disabled. The processing does not need it.</summary>
@@ -206,7 +206,7 @@ namespace SmartQuietCinema.Core.VirtualCable
     /// <param name="Findings">All facts and doubts, in the order of <see cref="VbCableFinding"/>.</param>
     /// <param name="IsUsableForProcessing">
     /// Whether the rules of the processing for the device, the driver version and CABLE Input are fulfilled. This can be true although the overall state is not
-    /// <see cref="VbCableState.Usable"/>, because processing does not need CABLE Output.
+    /// <see cref="VbCableState.Usable"/>, for example while CABLE Output is missing, because processing does not need it.
     /// </param>
     public sealed record VbCableDiagnosis(VbCableState State, VbCableConfidence Confidence, VbCableAction Action, IReadOnlyList<VbCableFinding> Findings, bool IsUsableForProcessing)
     {

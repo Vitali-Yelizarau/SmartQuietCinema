@@ -60,7 +60,7 @@ public sealed class VbCableInspectionTests
         Assert.False(diagnosis.IsUsableForProcessing);
     }
 
-    /// <summary>Missing and disabled endpoints must be told apart for each direction. The existing list of outputs contains only active ones and cannot do that.</summary>
+    /// <summary>Missing and disabled endpoints must be told apart for each direction. The existing list of outputs contains only active ones and cannot do that. A disabled CABLE Output is only a fact, because processing does not need it.</summary>
     /// <param name="index">0 for CABLE Input, 2 for CABLE Output.</param>
     /// <param name="isDisabled">Whether the endpoint is disabled. Otherwise it is missing.</param>
     /// <param name="state">The expected state.</param>
@@ -70,14 +70,14 @@ public sealed class VbCableInspectionTests
     [InlineData(0, false, VbCableState.PlaybackEndpointMissing, PlaybackMissing, false)]
     [InlineData(2, false, VbCableState.RecordingEndpointMissing, RecordingMissing, true)]
     [InlineData(0, true, VbCableState.EndpointDisabled, PlaybackDisabled, false)]
-    [InlineData(2, true, VbCableState.EndpointDisabled, RecordingDisabled, true)]
+    [InlineData(2, true, VbCableState.Usable, RecordingDisabled, true)]
     public void MissingAndDisabledEndpointsAreDistinguished(int index, bool isDisabled, VbCableState state, VbCableFinding finding, bool isUsable)
     {
         var windows = new SimulatedWindows();
         if (isDisabled) windows.Endpoints[index] = windows.Endpoints[index] with { State = WindowsEndpointState.Disabled };
         else windows.Endpoints.RemoveAt(index);
         VbCableDiagnosis diagnosis = windows.Diagnose();
-        Check(diagnosis, state, isDisabled ? VbCableConfidence.Confirmed : VbCableConfidence.Likely, isDisabled ? VbCableAction.EnableEndpoint : VbCableAction.InspectAgain);
+        Check(diagnosis, state, isDisabled ? VbCableConfidence.Confirmed : VbCableConfidence.Likely, !isDisabled ? VbCableAction.InspectAgain : isUsable ? VbCableAction.None : VbCableAction.EnableEndpoint);
         Assert.Equal([finding], diagnosis.Findings);
         Assert.Equal(isUsable, diagnosis.IsUsableForProcessing);
     }

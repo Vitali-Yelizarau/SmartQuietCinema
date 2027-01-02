@@ -27,7 +27,7 @@ The dialog must provide clear guidance for non-technical users.
 
 ## Agreed Requirements for VB-CABLE
 
-Confirmed by the project owner on January 2, 2027, at the end of Task #016.2. Not implemented. The evidence is in [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md#findings-of-the-experiments).
+Confirmed by the project owner on January 2, 2027, at the end of Task #016.2. The decisions are implemented in Core (Task #016.3), the installer is not. The evidence is in [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md#findings-of-the-experiments).
 
 Installation:
 
@@ -53,6 +53,32 @@ Transparency and licensing:
 - VB-Audio is clearly named as the manufacturer, together with its donationware model.
 - The conditions for professional use are documented separately, in [VB-CABLE-LICENSING.md](VB-CABLE-LICENSING.md).
 - The written clarification of VB-Audio is pending. Until it arrives, no installer that contains VB-CABLE is published.
+
+## Enabling Disabled Components
+
+Required by the project owner on January 2, 2027, in Task #016.3. The decisions exist in Core, see [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md#decision-policy). The interface and the Windows operations are not implemented.
+
+- A disabled VB-CABLE device or a disabled CABLE Input can be enabled directly in the application with one button, "Enable device". The user normally does not need the Device Manager or the sound settings.
+- The click is the consent for this one activation. The application does not ask a second time. The UAC dialog of Windows stays visible when it is necessary.
+- One click covers everything that is required: first the device, then, after a new inspection, CABLE Input if it is disabled.
+- CABLE Output and CABLE In 16ch are not required and keep their state, also when they are disabled together with CABLE Input. A disabled CABLE Output alone causes no offer and no warning.
+- Nothing is enabled only because the application started. The click never permits an installation, a removal, a replacement or another change.
+- Nothing is enabled without a proven identity. Microphones, sound cards and other products of VB-Audio are never touched.
+- The default roles and the settings of the user are preserved, and the safety conditions of the application apply as for an installation.
+- The result is verified by an independent inspection. If the activation fails, the application explains the manual way and never starts a new installation instead.
+
+## Blocked by a Waiting Restoration
+
+Decided by the project owner on January 2, 2027. The blocking rule exists in Core, the interface is not implemented.
+
+- While an output of Windows or of an application waits for its restoration, VB-CABLE is not installed or enabled. Keeping a working VB-CABLE needs no such condition.
+- The application then offers one direct action that opens the existing restoration workflow. The user does not have to look through settings or search for files.
+- Waiting restorations never expire and are never deleted to remove the obstacle.
+- After the restoration is resolved, the application inspects VB-CABLE and its own state again and decides again. An earlier authorization is never used for another operation.
+
+## Processor Architecture
+
+Decided by the project owner on January 2, 2027. VB-CABLE is installed only on x64, which is the only validated architecture. Arm64 needs its own validation first. A working VB-CABLE that already exists is kept independently of this limit.
 
 ## Respecting a Deliberate Removal
 

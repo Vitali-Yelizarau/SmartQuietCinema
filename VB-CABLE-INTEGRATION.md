@@ -125,7 +125,7 @@ What is documented by VB-Audio and what was only observed:
 
 ### Interpretation of a setup result
 
-Clarified by the project owner on January 2, 2027. A rule for the later installer, not implemented.
+Clarified by the project owner on January 2, 2027. The rules are implemented in Core, see [After an operation](#after-an-operation), and are not used by an installer yet.
 
 Three sources are judged together: the diagnostics before the start, what is known about the process (native start error, end, exit code), and the mandatory independent diagnostics after the operation.
 
@@ -140,7 +140,7 @@ Three sources are judged together: the diagnostics before the start, what is kno
 | Device works, installation unconfirmed | `Usable` afterwards, but VB-CABLE was usable before, the exit code is not 0 or unknown, or the start state is not known. Processing can use the device, but no successful installation is claimed |
 | Restart required | The diagnostics report `RestartRequired` for the device. The final result is decided by an inspection after the restart |
 | Cancelled by the user | The user declined, including the native start error 1223. The setup did not start, and this is no error |
-| Installation failed | The setup could not be started for another reason, or it ended and a complete inspection, repeated after a delay for the endpoints, confirms that VB-CABLE is not usable |
+| Installation failed | The setup could not be started for another reason, or it ended and a complete inspection, repeated after a delay for the endpoints, confirms that VB-CABLE is not usable. A component that is only disabled is no failure, it has to be enabled |
 | Unknown or incomplete | The setup still runs after the time limit, or the inspection failed, is uncertain or incomplete. Nothing is repeated or repaired automatically |
 
 **The restart that the manufacturer documents is a separate fact.** It is reported after every installation and removal, also with a confirmed result and without a mark of Windows. The result `Restart required` only describes what Windows reports for the device. Neither replaces the other.
@@ -205,7 +205,7 @@ The application starts an inspection only when the virtual device becomes unusab
 
 | State | Condition | Recommendation |
 | --- | --- | --- |
-| `Usable` | One device without a problem, version 3.5.2.0 or later, CABLE Input and CABLE Output active | `None` |
+| `Usable` | One device without a problem, version 3.5.2.0 or later, CABLE Input active, CABLE Output active or disabled | `None` |
 | `NotInstalled` | No device, no record and no package, and both lists were read completely | `OfferInstallation` |
 | `PackageWithoutDevice` | Driver package, but no present device. Also the normal state after a deliberate removal with the official setup | `OfferRepair`, never automatically |
 | `DeviceDisabled` | Problem code 22 | `EnableDevice` |
@@ -214,7 +214,7 @@ The application starts an inspection only when the virtual device becomes unusab
 | `PossiblyIncompatible` | Older or unknown version, or x86 | `ReviewManually` |
 | `PlaybackEndpointMissing`, `RecordingEndpointMissing` | The device works, one endpoint does not exist | `InspectAgain` |
 | `IncompleteInstallation` | The device has no endpoint, or only a record of a removed device exists | `InspectAgain`, `ReviewManually` |
-| `EndpointDisabled` | CABLE Input or CABLE Output is disabled in the sound settings | `EnableEndpoint` |
+| `EndpointDisabled` | CABLE Input is disabled in the sound settings | `EnableEndpoint` |
 | `AmbiguousIdentity` | Several devices or inputs, or another provider | `ReviewManually` |
 | `InsufficientPermissions`, `InspectionFailed` | The devices could not be read, or the time was exceeded | `InspectAgain` |
 | `Unknown` | An important part is missing, something disappeared during the inspection, or the audio services do not run | `InspectAgain` |
@@ -223,7 +223,8 @@ The application starts an inspection only when the virtual device becomes unusab
 - `Confirmed`, `Likely` and `Uncertain` describe the reliability. Missing endpoints are at most `Likely`, because Windows creates them some time after the device.
 - A recommendation never authorizes anything. `OfferInstallation` is only possible for a confirmed absence. Every later function has to ask the user.
 - `InspectAgain` for missing endpoints: a repair may be offered only if the result is the same after a restart.
-- `IsUsableForProcessing` uses the conditions of the routing. It can be true for `RecordingEndpointMissing` or a disabled CABLE Output.
+- `IsUsableForProcessing` uses the conditions of the routing. It can be true for `RecordingEndpointMissing`.
+- A disabled CABLE Output or CABLE In 16ch is reported as the finding `RecordingDisabled` or `LinePlaybackUnavailable` and changes neither the state nor the recommendation.
 
 ### Restart
 
@@ -247,6 +248,131 @@ Windows does not remember that VB-CABLE was installed and not restarted yet. A l
 - Packages cannot be read in a 32-bit process. Then an absence is never confirmed.
 - Arm64 is supported by the package, but was never tested by this project.
 
+## Decision Policy
+
+Task #016.3. Pure rules in `SmartQuietCinema.Core/VirtualCable`, which read and change nothing. **Nothing calls them yet**, so the application behaves as before.
+
+| Type | Task |
+| --- | --- |
+| `VbCableDecisionPolicy.Decide` | Before an operation: turns a diagnosis, the situation of the application and the answer of the user into a `VbCableDecision` |
+| `VbCableResultEvaluator.Evaluate` | After an operation: turns the observed facts (`VbCableAttempt`) into a `VbCableResult` |
+| `VbCableEvaluator.IsConsistent` | Checks that a diagnosis is the conclusion of its own inventory. An inconsistent one authorizes nothing |
+
+The state is still classified only by `VbCableEvaluator`. The recommendation `OfferRepair` of the diagnosis is never taken over: the product does not repair by itself.
+
+### Before an operation
+
+| State | Recommendation | Operation after consent |
+| --- | --- | --- |
+| `Usable` | `Preserve`, without a question, a warning or an update | None |
+| `NotInstalled` | `Install`: may be offered | `Install` |
+| `PackageWithoutDevice` | `InstallOnRequest`: only if the user asks for it, never offered or shown as a defect | `Install` |
+| `DeviceDisabled` | `EnableDevice` | `EnableDevice` |
+| `EndpointDisabled` | `EnableEndpoints`, always only CABLE Input | `EnableEndpoints` |
+| `RestartRequired` | `RestartWindows` | None |
+| `PlaybackEndpointMissing`, `RecordingEndpointMissing` | `InspectAgain` | None |
+| `IncompleteInstallation` | `InspectAgain`, or `ReviewManually` when only records of a removed device exist | None |
+| `DeviceProblem`, `PossiblyIncompatible`, `AmbiguousIdentity` | `ReviewManually`, the installation is kept | None |
+| `InsufficientPermissions`, `InspectionFailed`, `Unknown` | `InspectAgain`, never an absence | None |
+
+An operation additionally needs the confidence `Confirmed` (otherwise `InspectAgain`, reason `StateNotConfirmed`). An activation needs a known provider (otherwise `ReviewManually`, `IdentityUncertain`), and an installation needs the examined architecture x64 (otherwise `ReviewManually`, `ArchitectureNotVerified`). Contradictory diagnoses and unknown values authorize nothing. A general pending restart of Windows changes no decision.
+
+The limit to x64 concerns only an installation. A working VB-CABLE is kept on every architecture on which the diagnostics call it `Usable`.
+
+### Required and optional endpoints
+
+Decided by the project owner on January 2, 2027: only components that processing requires are enabled. The production code was checked for this:
+
+- `WasapiRouteCapture` records the **playback** endpoint CABLE Input in loopback. `VirtualEndpointSelector`, the default outputs, the recovery and the routing of applications also use only CABLE Input.
+- CABLE Output is never opened. `VirtualEndpointReader.FindRecordingApplications` only asks active recording endpoints for the sessions of other applications. A disabled CABLE Output is not in this list, so it causes no conflict, and processing starts normally.
+- CABLE In 16ch is not used.
+- Only the audio test of Task #016.2 (`cable-sequence`) records from CABLE Output. It is a laboratory tool and no part of the product.
+
+| Device | CABLE Input | CABLE Output | State | Decision |
+| --- | --- | --- | --- | --- |
+| Enabled | Active | Active | `Usable` | `Preserve` |
+| Enabled | Active | Disabled | `Usable`, finding `RecordingDisabled` | `Preserve`, without a warning |
+| Enabled | Disabled | Active | `EndpointDisabled` | Enable CABLE Input |
+| Enabled | Disabled | Disabled | `EndpointDisabled`, finding `RecordingDisabled` | Enable only CABLE Input |
+| Disabled | Not known | Not known | `DeviceDisabled` | Enable the device, inspect again, then use the rows above |
+
+CABLE In 16ch has no influence on any row and keeps its state. **Missing** endpoints keep their own meaning, because Windows can create them later: a missing CABLE Output stays `RecordingEndpointMissing` with `InspectAgain`, also when processing is possible or CABLE Input is disabled.
+
+### Consent
+
+| Answer | Authorization |
+| --- | --- |
+| None, `NotAsked`, an unknown value, or an answer to the other question | `ConsentRequired` |
+| `Accepted`, but the state is not the one that was shown | `ConsentOutdated`: ask again |
+| `Accepted` | `Authorized`, or `Blocked` by the conditions below |
+| `Declined`, `Skipped`, `Cancelled` | The same value. None of them prevents the installation or the use of SmartQuietCinema |
+
+There are two separate questions. `Installation` covers only the setup. `Activation` is the button "Enable device": the click is the consent, no second question follows, and it covers the device and then CABLE Input, because a disabled endpoint becomes visible only after the device is enabled. It never covers CABLE Output, CABLE In 16ch, an installation or a removal. An answer is valid for one attempt and is not stored.
+
+### Conditions of the application
+
+Every operation is blocked by the following, read from the existing states and not from a second state machine. `Preserve` and the other recommendations without an operation have no blockers.
+
+| Blocker | Source |
+| --- | --- |
+| `ProcessingActive`, `ProcessingChanging`, `OutputMissing`, `SleepUnresolved`, `ProcessingUnknown` | `AudioProcessingStatus.State`, everything except `Off` |
+| `OutputRestorationPending` | `AudioProcessingStatus.Restoration` |
+| `ApplicationRestorationPending` | `ApplicationProcessingStatus.Pending` |
+| `RecoveryInformationLost` | `RecoveryStateInvalid`, or `HasLostRecovery` until the user has acknowledged it |
+| `RoutingInUse` | The last attempt found another instance that controls the outputs |
+| `RecoveryNotChecked` | `RecoverAsync` has not ended yet, so an interrupted session is not visible |
+| `OperationRunning` | Reported by the caller |
+
+Restorations have no time limit, and no record is deleted to remove a blocker. This strict rule was confirmed by the project owner on January 2, 2027. The later interface follows [INSTALLER-REQUIREMENTS.md](INSTALLER-REQUIREMENTS.md#blocked-by-a-waiting-restoration).
+
+### After an operation
+
+The first matching row decides. All doubts are listed in `Doubts` in every case, the device is described by the diagnosis after the operation, and there is deliberately no single success flag.
+
+| Outcome | Condition | Recommendation |
+| --- | --- | --- |
+| `Undetermined` | The facts exclude each other, for example an exit code without a start | `InspectAgain` |
+| `Cancelled` | Nothing started, and the user cancelled or Windows reported 1223 | `None` |
+| `NotExecuted` | The operation was never requested, for example because it was blocked | `None` |
+| `Failed` | The start failed with another Windows error, for example 5 | `ReviewManually`, after an activation `EnableManually` |
+| `Undetermined` | The start or the end was not observed, a timeout, or no reliable diagnosis afterwards | `InspectAgain` |
+| `RestartRequired` | Windows reports it for the device | `RestartWindows` |
+| `Confirmed` | The expected start state before, `Usable` and `Confirmed` afterwards, no doubt | `Preserve` |
+| `Unconfirmed` | `Usable` afterwards with a doubt: usable before, unclear start state, exit code missing or not zero, reported error, cancelled after the start | `Preserve` |
+| `EndpointsRemaining` | The device was enabled, but CABLE Input is disabled | `EnableEndpoints` with the same consent, after a new decision |
+| `Undetermined` | Not usable, and the inspection was not repeated after a delay | `InspectAgain` |
+| `Failed` | Not usable after a repeated inspection | `ReviewManually`, after an activation `EnableManually` |
+| `Undetermined` | A component that is only disabled after an installation, an unsuitable or ambiguous driver, or not usable after the user cancelled a started operation | After an installation `EnableDevice` or `EnableEndpoints` with an own question, after an activation `EnableManually`, otherwise `ReviewManually` |
+
+A Windows error and an exit code are separate values, so 1223 or 5 as an exit code has no special meaning. A failed activation never leads to an installation, and no result recommends the same operation again.
+
+`VbCableRestart` keeps three reasons apart: Windows reports it **for the device**; the **manufacturer** asks for it, which is true after every started setup until Windows was restarted, also with `Confirmed`; Windows waits for an **unknown reason**, which is never attributed to VB-CABLE.
+
+### Requirements for callers
+
+1. Inspect and decide again directly before every operation, and execute only `Authorized`. A decision is valid only for its own arguments.
+2. Hold a lock against other driver changes from the decision to the end, and prevent the start of processing meanwhile. The policy only evaluates a moment.
+3. Ask only after an explanation. Offer nothing for `InstallOnRequest`, never enable anything because the application started, and use an answer for one attempt.
+4. A separate installer does not have these states. It has to make sure that the application is closed and that no restoration is stored.
+5. After enabling the device, wait for the endpoints, inspect again and decide again with the same consent. Find the components by hardware ID and form factor, never by an earlier identifier.
+6. Report only observed facts. Never translate a Windows error into an exit code, never end the setup after a timeout, and repeat an inspection after a delay before it counts as a failure.
+7. Record the default roles before and compare them afterwards. An activation can change them in the same way as an installation.
+8. Enable only the endpoints in `VbCableDecision.Endpoints`. Compare the states of CABLE Output and CABLE In 16ch before and after, and report a change.
+9. After a blocker is gone, inspect and decide again. An earlier authorization is never reused, and an answer never covers another operation.
+10. Keep the start of the setup in the record until Windows was restarted, so that the request of the manufacturer is not lost.
+
+### Candidates for the activation in Windows
+
+For a later task. Nothing of this was tried or implemented.
+
+| Component | Candidate | To clarify |
+| --- | --- | --- |
+| Device | `CM_Enable_DevNode` of the Configuration Manager, documented and preferred | Administrator rights, result codes, and a required restart |
+| Device | `pnputil /enable-device`, documented | Minimum version of Windows, exit codes, and a program start with administrator rights |
+| Endpoint | `SetEndpointVisibility` of `IPolicyConfig` | **Undocumented.** The project uses this interface in `PolicyConfigClient` only for `SetDefaultEndpoint` and does not declare this method. It needs a validation of its position, rights and effect before any use |
+
+Values of the registry are never changed for this. The owner of a disabled endpoint is known only through an undocumented property, see [Identity rules](#identity-rules). An activation has to check again that this device exists and has the exact hardware ID. If no reliable way exists, the manual explanation (`EnableManually`) stays.
+
 ## Diagnostic Tool
 
 ```powershell
@@ -269,7 +395,7 @@ The acceptance covers this one healthy state. All other states come from simulat
 
 ## Architecture for a Later Installation and Recovery
 
-A design only. Nothing of it exists, and every part needs its own approval.
+A design only. Only the decisions exist, see [Decision Policy](#decision-policy), and every other part needs its own approval.
 
 1. **Archive.** The unchanged ZIP of the manufacturer is installed in the protected program folder, where only administrators can write. Its version, size and SHA-256 are constants of the signed application, so each release is tied to one package. No automatic download. A new package needs a new release, with a new validation.
 2. **Consent.** The user sees what VB-CABLE is, who made it, the license, the consequences and the restart before the UAC dialog. Refusing is a normal result: the application is installed, and processing stays unavailable.

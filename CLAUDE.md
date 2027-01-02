@@ -64,6 +64,8 @@ dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.Vir
 
 - `VB-CABLE-INTEGRATION.md` describes the official package, the identity rules, the states and the design of a later installer; `VB-CABLE-LICENSING.md` describes the conditions for a distribution.
 - The inspection only reads. Add a native function only if it cannot change the system, and extend the permitted list in `VbCableInspectionTests`. Never execute a program of the manufacturer on the host.
+- `VbCableDecisionPolicy` and `VbCableResultEvaluator` in Core contain all decisions about an installation or an activation. Extend them instead of deciding in a caller, and keep them free of side effects.
+- Enable only what processing requires: the device and CABLE Input. CABLE Output and CABLE In 16ch keep the state that the user has chosen.
 - A diagnosis is a recommendation and never an authorization. A failed or uncertain inspection must never count as a missing driver.
 - Never add vendor binaries or the vendor package to Git.
 - Find VB-CABLE by hardware ID and form factor directly before its use. Its endpoint identifiers change with a removal and a new installation, so never trust a stored one alone.
@@ -82,6 +84,12 @@ The host machine is the owner's daily work and gaming computer.
 - Every new experiment must test one named hypothesis with confirmation and refutation criteria defined in advance, and its outcome must change a subsequent engineering decision.
 - Prefer targeted source analysis, deterministic user-mode models, and minimal instrumentation over new general-purpose diagnostic infrastructure, reports, or archives.
 - Base conclusions on the actual source and evidence archives, not on handover summaries.
+
+## User Experience
+
+- `AGENTS.md` (section User Experience Principles) is mandatory for all product development: whenever a problem can be resolved safely and reliably through a single explicit user action, offer that action directly.
+- Design for users without technical knowledge: prevent invalid operations, do safe intermediate steps automatically, ask only for necessary decisions, verify outcomes, and give manual instructions only as the last resort.
+- Convenience never overrides informed consent, security boundaries, ownership rules or the protection against destructive operations.
 
 ## Interaction Rules
 

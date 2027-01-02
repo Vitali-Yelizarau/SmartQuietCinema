@@ -41,6 +41,21 @@ namespace SmartQuietCinema.Core.VirtualCable
         /// <returns>The diagnosis.</returns>
         public static VbCableDiagnosis CreateTimeout() => new(VbCableState.InspectionFailed, VbCableConfidence.Uncertain, VbCableAction.InspectAgain, [VbCableFinding.TimedOut], false);
 
+        /// <summary>
+        /// Checks that a diagnosis is the conclusion of its own inventory, so that a mixed or manually composed one cannot authorize anything. A diagnosis without an
+        /// inventory can only state that the inspection failed.
+        /// </summary>
+        /// <param name="diagnosis">The diagnosis.</param>
+        /// <returns>Whether it is free of contradictions.</returns>
+        public static bool IsConsistent(VbCableDiagnosis diagnosis)
+        {
+            ArgumentNullException.ThrowIfNull(diagnosis);
+            if (diagnosis.Inventory is null) return diagnosis is { State: VbCableState.InspectionFailed, IsUsableForProcessing: false };
+            VbCableDiagnosis expected = Evaluate(diagnosis.Inventory);
+            return (expected.State, expected.Confidence, expected.Action, expected.IsUsableForProcessing) == (diagnosis.State, diagnosis.Confidence, diagnosis.Action, diagnosis.IsUsableForProcessing)
+                && expected.Findings.SequenceEqual(diagnosis.Findings);
+        }
+
         /// <summary>Selects the overall state, its confidence and the recommendation.</summary>
         /// <param name="inventory">What the inspection found.</param>
         /// <param name="device">The only present device, or null.</param>
@@ -95,7 +110,8 @@ namespace SmartQuietCinema.Core.VirtualCable
             }
 
             bool isCertain = !inventory.HasChangedDuringInspection && !findings.Contains(VbCableFinding.ProviderUnknown);
-            if (findings.Contains(VbCableFinding.PlaybackDisabled) || findings.Contains(VbCableFinding.RecordingDisabled)) return (VbCableState.EndpointDisabled, isCertain ? VbCableConfidence.Confirmed : VbCableConfidence.Likely, VbCableAction.EnableEndpoint);
+            // Processing records CABLE Input in loopback and never opens CABLE Output, so a disabled CABLE Output stays a fact and is no defect.
+            if (findings.Contains(VbCableFinding.PlaybackDisabled)) return (VbCableState.EndpointDisabled, isCertain ? VbCableConfidence.Confirmed : VbCableConfidence.Likely, VbCableAction.EnableEndpoint);
             return (VbCableState.Usable, isCertain ? VbCableConfidence.Confirmed : VbCableConfidence.Likely, VbCableAction.None);
         }
 

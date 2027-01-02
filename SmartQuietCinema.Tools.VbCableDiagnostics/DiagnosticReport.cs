@@ -72,14 +72,14 @@ public static class DiagnosticReport
     /// <returns>The explanation.</returns>
     private static string Describe(VbCableState state) => state switch
     {
-        VbCableState.Usable => "the device, the driver and the endpoints work",
+        VbCableState.Usable => "the device, the driver and CABLE Input work",
         VbCableState.NotInstalled => "neither a device nor a driver package exists",
         VbCableState.PackageWithoutDevice => "Windows keeps the driver package, but no device exists",
         VbCableState.DeviceDisabled => "the device is disabled, the driver is installed",
         VbCableState.DeviceProblem => "Windows reports a problem of the device",
         VbCableState.PlaybackEndpointMissing => "CABLE Input does not exist",
         VbCableState.RecordingEndpointMissing => "CABLE Output does not exist",
-        VbCableState.EndpointDisabled => "an endpoint is disabled in the sound settings",
+        VbCableState.EndpointDisabled => "CABLE Input is disabled in the sound settings",
         VbCableState.IncompleteInstallation => "only remains, or a device without endpoints",
         VbCableState.PossiblyIncompatible => "the driver or the architecture was not verified",
         VbCableState.RestartRequired => "Windows reports that the device needs a restart",
@@ -97,7 +97,7 @@ public static class DiagnosticReport
         VbCableAction.None => "nothing has to be done",
         VbCableAction.InspectAgain => "inspect again later, do not install or repair anything",
         VbCableAction.EnableDevice => "enable the device in the Device Manager, no installation is necessary",
-        VbCableAction.EnableEndpoint => "enable the endpoint in the sound settings, no installation is necessary",
+        VbCableAction.EnableEndpoint => "enable CABLE Input in the sound settings, no installation is necessary",
         VbCableAction.RestartWindows => "restart Windows when it suits you",
         VbCableAction.ReviewManually => "look at the findings, no automatic step is appropriate",
         VbCableAction.OfferInstallation => "VB-CABLE can be installed, if the user wants it",
