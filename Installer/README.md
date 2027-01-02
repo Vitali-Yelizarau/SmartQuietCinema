@@ -2,7 +2,7 @@
 
 The installer of Smart Quiet Cinema for Windows x64. [INSTALLER-REQUIREMENTS.md](../INSTALLER-REQUIREMENTS.md) contains the requirements; this document describes the implementation.
 
-**State: implemented and tested with replacement programs, not accepted in Windows yet.** See [Verification](#verification) for what was and was not proven.
+**State: implemented and tested with replacement programs, not accepted in Windows yet.** See [Verification](#verification) and [Limits](#limits) for what was and was not proven.
 
 ## Build
 
@@ -92,7 +92,13 @@ Before a downgrade, the settings and the recovery records are copied to `%LOCALA
 | Content of the installer | The build script; it also starts the helper from the combined folder with two tasks that only read | Automatic |
 | UAC, Program Files, the entry in the installed apps, the start without administrator rights, the real application and helper, VB-CABLE | Task #018 in the VMware guest | **Open** |
 
-Limits:
+## Acceptance in the VMware Guest
+
+`Acceptance/Invoke-Acceptance.ps1` guides the project owner through 17 short steps in one run from a clean snapshot, checks each result in Windows, and packs the evidence. It refuses every computer that is not a VMware guest, and continues with the same command after the restart. Its criterion for the whole acceptance: every step is `PASS`.
+
+The package for the guest is one new folder with both installers (`0.17.0`, and `0.17.1` only for the upgrade and the downgrade), their SHA-256 files, the script, and `VbCableLab.ps1`, `VbCableLab.cs` and `VbCableRules.ps1` of `SmartQuietCinema.Tools.VbCableLab` in the subfolder `lab`. The original VB-CABLE archive is taken from the neighbor folder `vb-cable-official-20261229` and is no part of the package.
+
+## Limits
 
 - An installation by another administrator account (a standard user who enters other credentials) was not tried.
 - If another Windows user runs the application, only the files in use show it, and that user has to close it.
