@@ -152,6 +152,7 @@ internal sealed class AudioProcessingFixture : IAudioOutputDeviceProvider, IAudi
 internal sealed class ManualApplicationParts : IAudioSessionMonitor, IFullscreenState
 {
     private readonly List<Action> _observers = [];
+    private int _registrations;
 
     /// <summary>Gets the simulated applications.</summary>
     public ManualApplications Applications { get; } = new();
@@ -168,6 +169,12 @@ internal sealed class ManualApplicationParts : IAudioSessionMonitor, IFullscreen
     /// <summary>Gets how many registrations for new audio sessions exist.</summary>
     public int Observers { get { lock (_observers) return _observers.Count; } }
 
+    /// <summary>Gets how many registrations were ever made. Together with <see cref="Observers"/> it tells the present one from the one of an earlier phase.</summary>
+    public int Registrations { get { lock (_observers) return _registrations; } }
+
+    /// <summary>Gets or sets what happens directly before a registration becomes effective.</summary>
+    public Action? OnWatch { get; set; }
+
     /// <summary>Reports a new audio session of any application.</summary>
     public void RaiseSession()
     {
@@ -179,7 +186,13 @@ internal sealed class ManualApplicationParts : IAudioSessionMonitor, IFullscreen
     /// <inheritdoc />
     public IDisposable Watch(Action onSessionCreated)
     {
-        lock (_observers) _observers.Add(onSessionCreated);
+        OnWatch?.Invoke();
+        lock (_observers)
+        {
+            _observers.Add(onSessionCreated);
+            _registrations++;
+        }
+
         return new Registration(this, onSessionCreated);
     }
 

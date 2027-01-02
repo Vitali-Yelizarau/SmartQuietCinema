@@ -544,14 +544,19 @@ namespace SmartQuietCinema.Core.Routing
             private IDisposable? _registration;
             private int? _version;
 
-            /// <summary>Registers for the present devices, unless they did not change since the last time.</summary>
+            /// <summary>Registers for the present devices, unless they did not change since the last time, and asks for one look afterwards.</summary>
+            /// <remarks>An application that began to play after the last look and before the registration is not reported anymore, so only this look can find it.</remarks>
             public void Renew()
             {
                 int version = Volatile.Read(ref owner._endpointVersion);
                 if (_version == version) return;
                 _version = version;
                 Dispose();
-                try { _registration = owner._ports.Sessions.Watch(watch.Signal); }
+                try
+                {
+                    _registration = owner._ports.Sessions.Watch(watch.Signal);
+                    watch.Signal();
+                }
                 catch (Exception exception) { owner._log.Write(LogEvents.ApplicationsNotObserved, LogEvents.Describe(exception)); }
             }
 

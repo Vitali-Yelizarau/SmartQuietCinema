@@ -199,20 +199,133 @@ public sealed class ApplicationProcessingTests
     {
         Fixture fixture = Create(out ManualApplicationParts parts, Player);
         await StartAsync(fixture);
+        await fixture.AdvanceUntilAsync(() => parts.Observers == 1);
+        int registrations = parts.Registrations;
         parts.Applications.End(parts.Applications.Processes[0]);
         await fixture.Controller.StopAsync().WaitAsync(Timeout);
+        int searches = parts.Applications.Searches;
         PendingApplicationRestoration pending = Assert.Single(fixture.Controller.Applications!.Status.Pending);
         Assert.Equal((ApplicationRestorationObstacle.NotRunning, false), (pending.Obstacle, pending.IsReviewRequired));
         Assert.Equal([Output.Name], pending.OriginalOutputNames);
         Assert.Equal(Default, parts.Applications.OutputsOf(Player));
-        await fixture.AdvanceUntilAsync(() => parts.Observers == 1);
+        // The registration of the processing phase can end later than the new one begins, so their number alone does not tell which one exists.
+        await fixture.AdvanceUntilAsync(() => parts.Registrations > registrations && parts.Observers == 1);
+        await fixture.AdvanceUntilAsync(() => parts.Applications.Searches > searches);
 
         parts.Applications.Start(Player);
+        searches = parts.Applications.Searches;
+        await PassTwoMinutesAsync(fixture);
+        Assert.Equal((searches, 1), (parts.Applications.Searches, fixture.Controller.Applications.Status.Pending.Count));
         parts.RaiseSession();
         await fixture.AdvanceUntilAsync(() => fixture.Controller.Applications.Status.Pending.Count == 0);
         Assert.Equal(Own, parts.Applications.OutputsOf(Player));
         await fixture.AdvanceUntilAsync(() => parts.Observers == 0);
         Assert.Equal(Originals, fixture.Defaults.Current);
+        await EndAsync(fixture, parts);
+    }
+
+    /// <summary>
+    /// The application plays again after the last attempt and directly before the new registration, so nothing reports it. It must still get its output back. Prevents a silent
+    /// wait for an event that has already passed.
+    /// </summary>
+    [Fact]
+    public async Task ApplicationThatReturnsBeforeTheRegistrationIsRestored()
+    {
+        Fixture fixture = Create(out ManualApplicationParts parts, Player);
+        await StartAsync(fixture);
+        await fixture.AdvanceUntilAsync(() => parts.Observers == 1);
+        parts.Applications.End(parts.Applications.Processes[0]);
+        parts.OnWatch = () =>
+        {
+            parts.OnWatch = null;
+            parts.Applications.Start(Player);
+            parts.RaiseSession();
+        };
+        await fixture.Controller.StopAsync().WaitAsync(Timeout);
+        await fixture.AdvanceUntilAsync(() => fixture.Controller.Applications!.Status.Pending.Count == 0);
+        Assert.Equal(Own, parts.Applications.OutputsOf(Player));
+        await EndAsync(fixture, parts);
+    }
+
+    /// <summary>
+    /// Several sounds are reported together with the look after the registration, and again after the restoration. Each role must be assigned once, the recovery information must not
+    /// count as lost, and the end must be recorded once.
+    /// </summary>
+    [Fact]
+    public async Task SimultaneousSignalsRestoreTheApplicationOnce()
+    {
+        Fixture fixture = Create(out ManualApplicationParts parts, Player);
+        await StartAsync(fixture);
+        await fixture.AdvanceUntilAsync(() => parts.Observers == 1);
+        int registrations = parts.Registrations;
+        parts.Applications.End(parts.Applications.Processes[0]);
+        await fixture.Controller.StopAsync().WaitAsync(Timeout);
+        int requests = parts.Applications.Requests.Count;
+        await fixture.AdvanceUntilAsync(() => parts.Registrations > registrations && parts.Observers == 1);
+
+        parts.Applications.Start(Player);
+        for (int i = 0; i < 3; i++) parts.RaiseSession();
+        ApplicationProcessing applications = fixture.Controller.Applications!;
+        await fixture.AdvanceUntilAsync(() => applications.Status.Pending.Count == 0);
+        parts.RaiseSession();
+        await PassTwoMinutesAsync(fixture);
+
+        Assert.Equal(Own, parts.Applications.OutputsOf(Player));
+        Assert.Equal([RoutedRenderRole.Console, RoutedRenderRole.Multimedia], parts.Applications.Requests.Skip(requests).Select(request => request.Role).Order());
+        Assert.False(applications.Status.HasLostRecovery);
+        Assert.Single(fixture.Log.Find(LogEvents.RecoveryFinished));
+        Assert.Empty(fixture.Log.Find(LogEvents.RecoveryEnded));
+        await EndAsync(fixture, parts);
+    }
+
+    /// <summary>The application ends while it registers for new sounds. The canceled watch must not restore anything afterwards, and the stored information must remain.</summary>
+    [Fact]
+    public async Task WatchCanceledDuringItsRegistrationRestoresNothing()
+    {
+        Fixture fixture = Create(out ManualApplicationParts parts, Player);
+        await StartAsync(fixture);
+        await fixture.AdvanceUntilAsync(() => parts.Observers == 1);
+        int registrations = parts.Registrations;
+        parts.Applications.End(parts.Applications.Processes[0]);
+        parts.OnWatch = () =>
+        {
+            parts.OnWatch = null;
+            parts.Applications.Start(Player);
+            fixture.Controller.Applications!.Dispose();
+        };
+        await fixture.Controller.StopAsync().WaitAsync(Timeout);
+        int requests = parts.Applications.Requests.Count;
+        await fixture.AdvanceUntilAsync(() => parts.Registrations > registrations && parts.Observers == 0);
+        await PassTwoMinutesAsync(fixture);
+
+        Assert.Equal((requests, Default), (parts.Applications.Requests.Count, parts.Applications.OutputsOf(Player)));
+        Assert.NotNull(parts.Store.Content);
+        await fixture.Controller.DisposeAsync().AsTask().WaitAsync(Timeout);
+    }
+
+    /// <summary>A failed registration must be recorded without a look, and the application must keep waiting until a changed device leads to the next registration.</summary>
+    [Fact]
+    public async Task FailedRegistrationCausesNoLook()
+    {
+        Fixture fixture = Create(out ManualApplicationParts parts, Player);
+        await StartAsync(fixture);
+        await fixture.AdvanceUntilAsync(() => parts.Observers == 1);
+        parts.Applications.End(parts.Applications.Processes[0]);
+        parts.OnWatch = () =>
+        {
+            parts.OnWatch = null;
+            throw new InvalidOperationException("test");
+        };
+        await fixture.Controller.StopAsync().WaitAsync(Timeout);
+        int searches = parts.Applications.Searches;
+        await fixture.AdvanceUntilAsync(() => fixture.Log.Find(LogEvents.ApplicationsNotObserved).Count > 0);
+        parts.Applications.Start(Player);
+        await PassTwoMinutesAsync(fixture);
+        Assert.Equal((searches, 1), (parts.Applications.Searches, fixture.Controller.Applications!.Status.Pending.Count));
+
+        fixture.Monitor.Raise();
+        await fixture.AdvanceUntilAsync(() => fixture.Controller.Applications.Status.Pending.Count == 0);
+        Assert.Equal(Own, parts.Applications.OutputsOf(Player));
         await EndAsync(fixture, parts);
     }
 
@@ -236,6 +349,8 @@ public sealed class ApplicationProcessingTests
         Assert.Equal(Originals, next.Defaults.Current);
         ApplicationProcessing applications = next.Controller.Applications!;
         await applications.RetryRestorationsAsync().WaitAsync(Timeout);
+        int searches = nextParts.Applications.Searches;
+        await next.AdvanceUntilAsync(() => nextParts.Applications.Searches > searches); // The look after the registration decides nothing either.
         PendingApplicationRestoration pending = Assert.Single(applications.Status.Pending);
         Assert.Equal((ApplicationRestorationObstacle.OwnershipUncertain, true), (pending.Obstacle, pending.CanRestoreAfterReview));
         Assert.Equal(requests, nextParts.Applications.Requests.Count);

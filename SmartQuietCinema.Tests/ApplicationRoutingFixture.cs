@@ -13,6 +13,7 @@ namespace SmartQuietCinema.Tests;
 internal sealed class ManualApplications : IAudioApplicationSource
 {
     private readonly Lock _lock = new();
+    private int _searches;
     private int _openHandles;
 
     /// <summary>Gets the stored outputs. A missing entry is the default output of the system.</summary>
@@ -100,11 +101,19 @@ internal sealed class ManualApplications : IAudioApplicationSource
     /// <returns>The identity.</returns>
     public static ApplicationIdentity Identity(string name) => new(ApplicationKind.Desktop, $@"C:\Programs\{name}.exe");
 
+    /// <summary>Gets how often known applications were searched, so a test can wait for the end of a search.</summary>
+    public int Searches => Volatile.Read(ref _searches);
+
     /// <inheritdoc />
     public IReadOnlyList<IAudioApplication> FindApplications() => Open(process => process.Sessions.Count > 0);
 
     /// <inheritdoc />
-    public IReadOnlyList<IAudioApplication> FindProcesses(IReadOnlyCollection<ApplicationIdentity> applications) => Open(process => applications.Contains(process.Identity));
+    public IReadOnlyList<IAudioApplication> FindProcesses(IReadOnlyCollection<ApplicationIdentity> applications)
+    {
+        IReadOnlyList<IAudioApplication> found = Open(process => applications.Contains(process.Identity));
+        Interlocked.Increment(ref _searches);
+        return found;
+    }
 
     /// <summary>Opens processes, or throws the configured error.</summary>
     /// <param name="condition">Selects the processes.</param>
