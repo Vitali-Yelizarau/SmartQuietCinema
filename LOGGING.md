@@ -53,7 +53,7 @@ A code is a name from the source code. `{0}`, `{1}` and so on are the values in 
 
 `APP-001` identifies the running program. Everything comes from the build itself; nothing is maintained by hand.
 
-- The version is `ApplicationDisplayVersion` of the MAUI project. Acceptance packages have their own numbers, for example v14.1, which the application does not know.
+- The version comes from `Directory.Build.props`, the only source for the application, the helper and the installer. The portable acceptance packages up to v14.2 have the version 1.0 and their own numbers, for example v14.1, which the application does not know.
 - The source code is the beginning of the Git commit that the .NET SDK writes into the assembly. `-modified` follows when the working tree contained changes that are not in this commit, including new files, and `-unverified` when the build could not run Git to check that. The target `MarkUncommittedBuild` in `SmartQuietCinema.Maui.csproj` adds the mark. Without a repository the value is `-`.
 - The build is a short hash of the module identifiers of the application, Core and Platform.Windows. The compiler derives those from the content, so two different uncommitted builds of the same commit can be told apart. It contains no names, paths or times.
 

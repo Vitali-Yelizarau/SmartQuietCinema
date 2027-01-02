@@ -1,9 +1,11 @@
 # VB-CABLE Integration
 
-Results of Tasks #016.1 and #016.2: the official package, the observed behavior of its installer, the read-only diagnostics of the application, and the architecture for a later installation and recovery. Nothing in the project installs, repairs, enables or removes VB-CABLE today.
+Results of Tasks #016.1 to #016.5: the official package, the observed behavior of its installer, the read-only diagnostics, the decisions, and the activation, installation and removal by the application and its helper.
+
+**Every change of VB-CABLE by our own code was only tested with simulations.** The acceptance in the VMware guest is Task #018. The manufacturer's setup itself was examined there in Task #016.2.
 
 - Distribution and licensing: [VB-CABLE-LICENSING.md](VB-CABLE-LICENSING.md)
-- Approved requirements for an installer: [INSTALLER-REQUIREMENTS.md](INSTALLER-REQUIREMENTS.md)
+- Approved requirements for an installer: [INSTALLER-REQUIREMENTS.md](INSTALLER-REQUIREMENTS.md), and its implementation: [Installer/README.md](Installer/README.md)
 - Use of VB-CABLE by the processing: [README.md](README.md#virtual-audio-devices)
 
 Statements are marked as **verified** (seen in a primary source or measured), **reported** (stated in the official forum by users) or **unknown**.
@@ -149,17 +151,17 @@ Three sources are judged together: the diagnostics before the start, what is kno
 
 Windows gave all three endpoints new identifiers in experiment I. Names and form factors stayed the same, but names can be changed by the user. Therefore an endpoint is found by the hardware ID of its device and by its form factor, directly before it is used, and a stored identifier alone is never trusted.
 
-Review of the existing application (read-only, with simulated endpoints on January 2, 2027):
+Review of the application with simulated endpoints on January 2, 2027. Task #016.5 corrected the two gaps that it found:
 
 | Part | Result |
 | --- | --- |
 | Start of processing | **Satisfied.** Every activation searches the endpoints again by hardware ID and form factor and uses the new identifier |
 | Diagnostics | **Satisfied.** They keep no identifiers |
 | Applications with their own output | **Satisfied** for VB-CABLE: they follow the Windows default, so no identifier of VB-CABLE is stored |
-| Recovery after an interrupted session | **Gap.** The stored state names the virtual device only by its identifier. If VB-CABLE was reinstalled after the interruption and Windows now uses the new CABLE Input as its default, the recovery takes this for a choice of the user, keeps it and deletes the record of the original output. The computer stays silent until the user selects an output. The simulation showed no failure for this before processing was switched on and off again |
-| Processing that waits for a lost output or for an answer after a sleep | **Gap, limited.** It keeps the identifier of the activation. If VB-CABLE is reinstalled meanwhile, reconnecting fails until the user switches processing off and on again |
+| Recovery after an interrupted session | **Corrected.** The stored state names the virtual device only by its identifier. If that endpoint does not exist anymore and Windows now uses the endpoint of a supported virtual device, this is treated as the replaced device and not as a choice of the user, so the original output returns. While the former endpoint still exists, nothing is assumed |
+| Processing that waits for a lost output or for an answer after a sleep | **Corrected.** The virtual device is searched again before the processing continues |
 
-Both gaps are known limitations and **future work**. They need a reinstallation at an unusual moment. Consequence 7 avoids them for an installation by our own installer, but not for one that the user starts separately. They are not corrected in Task #016.2. Whether explicit assignments of other applications to a removed endpoint are lost was not examined.
+Whether explicit assignments of other applications to a removed endpoint are lost was not examined.
 
 ## Existing Detection
 
@@ -187,7 +189,7 @@ There is no duplicated identity rule: the new diagnostics use the same hardware 
 | Core | `VbCableLog` | Explains an unusable VB-CABLE in the log with `AUD-008` |
 | Platform.Windows | `WindowsVbCableInspector` | Identity rules, independent of the native functions |
 | Platform.Windows | `WindowsDeviceSource`, `DeviceQueryNative` | The reading functions of Windows |
-| Platform.Windows | `WindowsVbCable.CreateDiagnostics` | The entry for the application, the tool and a later installer. It does not depend on MAUI |
+| Platform.Windows | `WindowsVbCable.CreateDiagnostics` | The entry for the application, the helper and the tool. It does not depend on MAUI |
 | Tools | `SmartQuietCinema.Tools.VbCableDiagnostics` | Console report and JSON |
 
 The sources of information are the Configuration Manager (devices, problem code, version, provider, `DEVPKEY_Device_IsRebootRequired`), MMDevice (endpoints in all states), SetupAPI (driver packages of the sound class), the service manager (`AudioEndpointBuilder`, `Audiosrv`) and three registry marks of a pending restart. Nothing starts a process, opens an audio stream or needs administrator rights. A test compares the native imports with a list of permitted functions.
@@ -237,7 +239,7 @@ The application starts an inspection only when the virtual device becomes unusab
 | Delay after a start | Missing endpoints that appear later | `Likely` and `InspectAgain` |
 | Audio services | They do not run | `Unknown` |
 
-Windows does not remember that VB-CABLE was installed and not restarted yet. A later installer therefore needs its own record with the time of the last start of Windows. The diagnostics create no such record and do not guess.
+Windows does not remember that VB-CABLE was installed and not restarted yet. The application therefore keeps the time of the last start of Windows in its record of the default roles. The diagnostics create no such record and do not guess.
 
 ### Limits
 
@@ -352,8 +354,8 @@ A Windows error and an exit code are separate values, so 1223 or 5 as an exit co
 
 1. Inspect and decide again directly before every operation, and execute only `Authorized`. A decision is valid only for its own arguments.
 2. Hold a lock against other driver changes from the decision to the end, and prevent the start of processing meanwhile. The policy only evaluates a moment.
-3. Ask only after an explanation. Offer nothing for `InstallOnRequest`, never enable anything because the application started, and use an answer for one attempt.
-4. A separate installer does not have these states. It has to make sure that the application is closed and that no restoration is stored.
+3. Ask only after an explanation. Offer `InstallOnRequest` only to a user who tries to start processing or asks for a check, never enable anything because the application started, and use an answer for one attempt.
+4. The installer and its helper do not have these states. It has to make sure that the application is closed and that no restoration is stored.
 5. After enabling the device, wait for the endpoints, inspect again and decide again with the same consent. Find the components by hardware ID and form factor, never by an earlier identifier.
 6. Report only observed facts. Never translate a Windows error into an exit code, never end the setup after a timeout, and repeat an inspection after a delay before it counts as a failure.
 7. Record the default roles before and compare them afterwards. An activation can change them in the same way as an installation.
@@ -363,19 +365,19 @@ A Windows error and an exit code are separate values, so 1223 or 5 as an exit co
 
 ### Candidates for the activation in Windows
 
-The first one is implemented, see [Enabling the Device](#enabling-the-device). None was tried with a real device.
+The first and the third one are implemented, see [Enabling the Device](#enabling-the-device). None was tried with a real device.
 
 | Component | Candidate | To clarify |
 | --- | --- | --- |
 | Device | `CM_Enable_DevNode` of the Configuration Manager, documented and preferred | Administrator rights, result codes, and a required restart |
 | Device | `pnputil /enable-device`, documented | Minimum version of Windows, exit codes, and a program start with administrator rights |
-| Endpoint | `SetEndpointVisibility` of `IPolicyConfig` | **Undocumented.** The project uses this interface in `PolicyConfigClient` only for `SetDefaultEndpoint` and does not declare this method. It needs a validation of its position, rights and effect before any use |
+| Endpoint | `SetEndpointVisibility` of `IPolicyConfig` | **Undocumented.** `PolicyConfigClient` uses it since Task #016.5 after a check of the interface. Its rights and its effect have to be confirmed in the VMware guest |
 
 Values of the registry are never changed for this. The owner of a disabled endpoint is known only through an undocumented property, see [Identity rules](#identity-rules). An activation has to check again that this device exists and has the exact hardware ID. If no reliable way exists, the manual explanation (`EnableManually`) stays.
 
 ## Enabling the Device
 
-Task #016.4. The parent device of VB-CABLE can be enabled by code. **The application does not use it yet, and it was never run against a real device.** CABLE Input, the button and the elevation are later tasks.
+Tasks #016.4 and #016.5. One click on "Enable device" enables the disabled parent device and then CABLE Input, if it is disabled too. One click on "Enable CABLE Input" enables only the endpoint. **It was never run against a real device.**
 
 ### Responsibilities
 
@@ -383,7 +385,9 @@ Task #016.4. The parent device of VB-CABLE can be enabled by code. **The applica
 | --- | --- | --- |
 | `WindowsVbCableDeviceEnabler` (Platform.Windows) | Finding the device again, its identity, one call of Windows, the original error | Consent, application state, success |
 | `VbCableDeviceActivation` (Core) | One attempt: asks `VbCableDecisionPolicy` directly before the call, prevents simultaneous attempts in its instance, limits the time, inspects afterwards, lets `VbCableResultEvaluator` judge | Question to the user, next step |
-| Later coordinator of the application | The click, `VbCableConditions`, a lock against the start of processing during the whole attempt, elevation, CABLE Input, default roles, log and messages | Identity and decision rules |
+| `WindowsVbCableInputEnabler` (Platform.Windows) | The same for CABLE Input: found again by hardware ID and form factor directly before one call of `IPolicyConfig::SetEndpointVisibility` | The other endpoints, which it never touches |
+| `VbCableActivationSequence` (Core) | The device first, and CABLE Input only if the new inspection finds it disabled | Anything else |
+| `VbCableManager` (Core) | The click, `VbCableConditions`, the lock against the start of processing during the whole attempt, elevation, default roles, log and status | Identity and decision rules |
 
 `WindowsVbCableActivation.Create` connects the parts. The platform part contains no second policy. It only refuses what is not the disabled standard VB-CABLE, and then asks the decision of Core with the diagnosis that the device was found by.
 
@@ -420,7 +424,7 @@ Between step 3 and step 5 only the decision is made. Windows has no function tha
 | `AlreadyRunning`, `NotAuthorized`, `NotPossible` | Nothing was called. The decision tells why |
 | `AlreadyEnabled` | Nothing was called, the device is enabled. CABLE Input can still be disabled |
 | `DeviceMissing`, `DeviceChanged`, `AmbiguousIdentity` | There is no proven target, or it disappeared or changed during the attempt |
-| `Cancelled` | The user cancelled before the call, or declined the UAC dialog of a later helper |
+| `Cancelled` | The user cancelled before the call, or declined the UAC dialog of the helper |
 | `Ready` | Confirmed by the inspection. Only this status may close the message by itself |
 | `ReadyUnconfirmed` | VB-CABLE works, but an error or a cancellation contradicts the attempt |
 | `InputDisabled` | The device is enabled, CABLE Input is the next step of the same click |
@@ -437,26 +441,28 @@ Between step 3 and step 5 only the decision is made. Windows has no function tha
 
 Two rules of Task #016.3 were completed for this. Missing endpoints of an enabled device are `Undetermined` with `InspectAgain` and no failed activation, because enabling the device by hand would not help. Error 3010 gives `RestartRequired`.
 
-### Later elevation
+### Elevation
 
-The application stays without administrator rights. A later helper implements `IVbCableDeviceEnabler` for the application and has only one task:
+The application stays without administrator rights. `SmartQuietCinema.Helper.exe` is a small program beside it that runs one fixed task and ends. It is no service and stays nowhere.
 
-- It is started by Windows with the normal UAC dialog, after the decision and only for the existing click. It accepts no device, path or command, because it finds and checks the device itself with the same adapter.
-- It makes one call, reports `VbCableTarget`, `NativeError`, `NativeResult` and whether Windows was called, and ends. It is no service and stays nowhere.
-- A declined dialog is reported as error 1223 without a call and becomes `Cancelled`.
-- The application inspects afterwards itself and does not trust the report alone.
-
-Open for that task: the protection of its file and its signature, the transport of the report, and the time limit, because 30 seconds are too short while the user reads the UAC dialog. The application knows that it has no administrator rights, so it can use the helper directly and does not need a refused call first.
+- `vbcable-enable`, `vbcable-install "<archive>"` and `vbcable-remove` are its only tasks for VB-CABLE. It accepts no device, no option of a setup and no command. Everything else ends with code 2.
+- Windows starts it with the normal UAC dialog. A declined dialog is reported as error 1223 without a call and becomes `Declined`.
+- CABLE Input is first tried without administrator rights. Only a refused access leads to the UAC dialog, so the user may not see one.
+- It trusts nothing from its caller: it inspects VB-CABLE itself and decides with the same rules. It does not know the state of the processing, which the application checks before.
+- It only works in a folder that nobody but administrators can change. A portable copy in a folder of the user therefore cannot use it: every other program of the user could replace it and would receive administrator rights. The application explains this and opens Device Manager, the sound settings or the page of the manufacturer instead.
+- `Global\SmartQuietCinema.DeviceOperation` permits one change at a time, also against a running setup that the user started separately.
+- Its answer is an exit code with its own signature and the original error, so a crash is never taken for an answer. The application inspects afterwards itself and does not trust the answer alone.
+- The application waits without a limit for the answer to the UAC dialog, and never ends the helper.
 
 ### Optional endpoints and audio settings
 
 The code never enables CABLE Output or CABLE In 16ch. Windows itself decides which endpoints appear with the device. Their state before is not known, because a disabled device has no usable endpoints, so **it is not promised that they stay disabled**. The diagnosis afterwards shows them.
 
-Default roles, volume, mute, latency, sample rate and the outputs of applications are not changed by the code. Whether Windows changes a default role when the device appears is not known for this case. The coordinator has to record all six roles before and compare them afterwards, see requirement 7 above.
+Default roles, volume, mute, latency, sample rate and the outputs of applications are not changed by the code. Whether Windows changes a default role when the device appears is not known for this case. `VbCableRoleProtection` therefore records all six roles before. Afterwards it returns only a role that names VB-CABLE now and named another device before. The record stays until the restart that follows an installation, because the setup can still change roles then; the application offers to return them with one click.
 
 ### Pending acceptance in Windows
 
-All results come from simulations. One test in the VMware guest is planned together with CABLE Input: the answer without and with administrator rights, the time until the endpoints appear, their states, all six default roles, and the state after a restart of Windows.
+All results come from simulations. One test in the VMware guest is a part of Task #018: the answer without and with administrator rights, the time until the endpoints appear, their states, all six default roles, and the state after a restart of Windows.
 
 ## Diagnostic Tool
 
@@ -478,33 +484,23 @@ On January 2, 2027 the project owner accepted the diagnostic package v1 on one c
 
 The acceptance covers this one healthy state. All other states come from simulations.
 
-## Architecture for a Later Installation and Recovery
+## Installation by the Application
 
-A design only. Only the decisions exist, see [Decision Policy](#decision-policy), and every other part needs its own approval.
+Implemented in Task #016.5, tested with simulations. No part of the product contains, downloads or publishes the package of the manufacturer.
 
-1. **Archive.** The unchanged ZIP of the manufacturer is installed in the protected program folder, where only administrators can write. Its version, size and SHA-256 are constants of the signed application, so each release is tied to one package. No automatic download. A new package needs a new release, with a new validation.
-2. **Consent.** The user sees what VB-CABLE is, who made it, the license, the consequences and the restart before the UAC dialog. Refusing is a normal result: the application is installed, and processing stays unavailable.
-3. **Helper.** The application stays without administrator rights. A small separate program with a fixed task (install or remove, no path and no free arguments) is started with `runas`. A cancelled UAC dialog (`ERROR_CANCELLED`, 1223) is reported as a decision of the user and not as an error.
-4. **Verification by the helper itself**, because the calling process is not trusted: a named mutex against simultaneous operations; the archive opened without sharing for writing; its SHA-256; a new folder with a random name below a folder that only administrators can write; only the expected file names, without paths, links or additional files; then `WinVerifyTrust` for the setup and the expected publisher, and the catalog for the driver and the INF file. All files stay open without sharing for writing until the setup has started, so nobody can replace them in between.
-5. **Protection of the user's sound.** All six default roles are recorded before the setup and restored by the rules in `INSTALLER-REQUIREMENTS.md`. The elevated helper does not change them, because they belong to the user.
-6. **Execution.** Only the verified setup with the validated options. The end is observed with a generous limit, but the setup is never terminated, because a partly installed driver is worse than a long wait.
-7. **Independent result.** The diagnostics before and after the setup and after the restart are mandatory. The exit code is additional information, and a contradiction is reported; see [Interpretation of a setup result](#interpretation-of-a-setup-result). The endpoints are searched again, because their identifiers can be new.
-8. **Transaction record.** Before the start: task, package version, diagnosis, default roles, time of the last start of Windows, and whether VB-CABLE was present. After each step: the step. With it the next start can recognize an interrupted installation and a missing restart, and the uninstaller can tell who installed VB-CABLE. A record that is missing or contradictory authorizes nothing.
-9. **Restart.** Offered, never forced, and never started by the setup or by us without a question.
-10. **Cleanup.** The temporary folder is deleted after the end of the setup, or by the next start of the helper. Only the folder from the own record is deleted.
-11. **Recovery without internet** uses the same way with the same archive. It is offered only for confirmed states, and never for an ambiguous one.
-12. **Existing installation.** A working VB-CABLE is kept with its settings. The setup is not started when the same version is already `Usable`, and never as a silent repair.
-13. **Other products** of VB-Audio are never touched: the helper runs only the setup of the standard VB-CABLE, and the diagnostics compare the number of other products before and after.
+1. **Offer.** When the virtual device is missing and the user needs it, the main window explains this and offers "Install VB-CABLE".
+2. **Archive.** The application looks for the official archive in the download folder of the user. If it is not there, the dialog opens the page of the manufacturer, where the user downloads it, and then checks again. Another folder is not searched. `VbCableOfficialPackage` contains the size and the SHA-256 of the only accepted package, so a new package needs a new version of the application.
+3. **Consent.** The dialog names VB-Audio as the manufacturer, VB-CABLE as donationware with its page, shows the license from the archive, and recommends the restart. Refusing is a normal result: the application stays installed and explains what is missing.
+4. **Helper.** It opens the archive without sharing for writing, compares size and SHA-256, extracts it into its own protected folder, compares the setup with the examined one and checks its signature with `WinVerifyTrust`. A network path is refused.
+5. **Execution.** The setup runs with `-i -h`. These options are not documented by the manufacturer; Task #016.2 observed them with exactly this package in one guest. After ten minutes only the wait ends, never the setup. Processing then stays off until it has ended.
+6. **Result.** The own inspection decides, and the exit code is additional information; see [Interpretation of a setup result](#interpretation-of-a-setup-result). The restart that the manufacturer asks for is offered with a button and never started by itself.
+7. **Ownership.** After an installation the helper stores one value below `HKLM\SOFTWARE\SmartQuietCinema`. It only changes the explanation in the uninstaller. VB-CABLE is kept there in every case unless the user selects its removal. The value disappears with the application, so a later installation of the application does not know it.
+8. **Removal.** Only the uninstaller offers it. The helper runs the setup that VB-CABLE has installed below Program Files with `-u -h`, after the same checks. No driver package, file or registry key is removed by hand.
 
-## Future Work
-
-Known limitations of the recovery, found in Task #016.2 and not corrected there; see [Endpoint identifiers](#endpoint-identifiers):
-
-1. The recovery of an interrupted session after VB-CABLE was reinstalled and its endpoint identifiers were replaced.
-2. A reinstallation of VB-CABLE while processing is suspended or waits.
+An installed VB-CABLE that works is never changed, and other products of VB-Audio are never touched.
 
 ## Open Questions
 
 - The written confirmation of VB-Audio, requested by the project owner and still pending; see [VB-CABLE-LICENSING.md](VB-CABLE-LICENSING.md#contradictions).
 - Everything in [Unknown](#unknown).
-- Whether the interface should explain the new states to the user, and how. That changes accepted texts and needs a decision of the project owner.
+- Whether the archive may be delivered with the application after that answer. The helper needs no change for it, only a place in the protected folder.

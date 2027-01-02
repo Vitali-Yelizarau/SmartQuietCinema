@@ -16,13 +16,15 @@ This file holds only durable information: architecture, working rules, and build
 | `SmartQuietCinema.Platform.Windows` | WASAPI loopback capture, device enumeration, A/B sample storage. NAudio.Wasapi. |
 | `SmartQuietCinema.Maui` | UI, localization (RESX), view models. Targets Android, iOS, Mac Catalyst, and Windows. |
 | `SmartQuietCinema.Tests` | xUnit tests plus standalone PowerShell scenario tests (`*.Tests.ps1`). |
+| `SmartQuietCinema.Helper` | Small program that runs one fixed task with administrator rights for VB-CABLE, or a task for the data of the user for the installer. |
+| `Installer` | Inno Setup script, its languages and `Build-Installer.ps1`. No project. |
 | `SmartQuietCinema.Tools.AudioTestBench` | Offline DSP CLI, `Invoke-LatestCaptures.ps1` for numbered A/B outputs, and `Check-Log.ps1` for the application log. |
 | `SmartQuietCinema.Tools.VbCableDiagnostics` | Read-only console report about the installed VB-CABLE. Uses the component of the application. |
 | `SmartQuietCinema.Tools.VbCableLab` | Scripts that observe the original VB-CABLE setup inside an isolated VMware guest (Task #016.2). No project, not a part of the product. |
 | `SmartQuietCinema.Driver.VirtualAudio` | Experimental SysVAD-based WaveRT render driver (`Experimental` folder, excluded from solution builds). |
 | `SmartQuietCinema.Tools.VirtualAudioProbe` | Experimental endpoint/PCM transport probe, NAudio and native COM WASAPI capture paths, VMware scripts. |
 
-`SmartQuietCinema.Tests` compiles some Platform.Windows, MAUI and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`, `WindowsVbCableInspector.cs`, `IWindowsDeviceSource.cs`, `DeviceQueryNative.cs`, `WindowsVbCableDeviceEnabler.cs`, `IWindowsDeviceControl.cs`, `DeviceControlNative.cs`, `DiagnosticReport.cs`, `WindowsPowerMonitor.cs`, `WindowsUserPresence.cs`, the files of the log and the session marker in `Diagnostics/`, `AudioPolicyConfigClient.cs` and the other files of the application routing adapter except those that need NAudio or a Windows target, and `LanguageCatalog.cs`, `LocalizationService.cs`, `ProcessingMessages.cs`, `ProcessingNotice.cs`, `ExitPrompt.cs`, `ExitCoordinator.cs`, `ResumePrompt.cs`, `ResumeCoordinator.cs`, `SingleInstanceGate.cs`, `DiagnosticModeRequest.cs`, `StartupOptions.cs`, `DiagnosticMode.cs`, `DiagnosticModeCommand.cs`, `DiagnosticShortcut.cs`, `ApplicationMessages.cs`, `ApplicationSelectionPrompt.cs`, `ApplicationRecoveryPrompt.cs`, `ApplicationCoordinator.cs`, `WindowSizePlanner.cs`, `LogTexts.cs`, `SessionRecovery.cs`, `UserInterfaceCallback.cs`, `BuildIdentity.cs`, `ApplicationRun.cs` and `MainPageViewModel.cs` from the MAUI project; `MauiReplacements.cs` supplies the few MAUI types of the view model), and embeds the RESX files and `MainPage.xaml` of the MAUI project. Keep those files free of dependencies the test project does not reference.
+`SmartQuietCinema.Tests` compiles some Platform.Windows, MAUI and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`, `WindowsVbCableInspector.cs`, `IWindowsDeviceSource.cs`, `DeviceQueryNative.cs`, `WindowsVbCableDeviceEnabler.cs`, `IWindowsDeviceControl.cs`, `DeviceControlNative.cs`, `WindowsVbCableInputEnabler.cs`, the files of `Elevation/` except the ones that start a real process, `UserDataMaintenance.cs`, `DiagnosticReport.cs`, `WindowsPowerMonitor.cs`, `WindowsUserPresence.cs`, the files of the log and the session marker in `Diagnostics/`, `AudioPolicyConfigClient.cs` and the other files of the application routing adapter except those that need NAudio or a Windows target, and `LanguageCatalog.cs`, `LocalizationService.cs`, `ProcessingMessages.cs`, `ProcessingNotice.cs`, `ExitPrompt.cs`, `ExitCoordinator.cs`, `ResumePrompt.cs`, `ResumeCoordinator.cs`, `SingleInstanceGate.cs`, `DiagnosticModeRequest.cs`, `StartupOptions.cs`, `DiagnosticMode.cs`, `DiagnosticModeCommand.cs`, `DiagnosticShortcut.cs`, `ApplicationMessages.cs`, `ApplicationSelectionPrompt.cs`, `ApplicationRecoveryPrompt.cs`, `ApplicationCoordinator.cs`, `WindowSizePlanner.cs`, `LogTexts.cs`, `SessionRecovery.cs`, `UserInterfaceCallback.cs`, `BuildIdentity.cs`, `ApplicationRun.cs` and `MainPageViewModel.cs` from the MAUI project; `MauiReplacements.cs` supplies the few MAUI types of the view model), and embeds the RESX files and `MainPage.xaml` of the MAUI project. Keep those files free of dependencies the test project does not reference.
 
 ## Virtual Audio Driver Source
 
@@ -39,12 +41,14 @@ Run from the repository root.
 dotnet build SmartQuietCinema.slnx
 dotnet test SmartQuietCinema.Tests/SmartQuietCinema.Tests.csproj
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\SmartQuietCinema.Tests\<Name>.Tests.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Installer\Build-Installer.ps1
 dotnet run --project SmartQuietCinema.Tools.AudioTestBench -- "input.wav" "output.wav"
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\SmartQuietCinema.Tools.AudioTestBench\Invoke-LatestCaptures.ps1
 dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.VirtualAudioProbe.csproj
 ```
 
 - The PowerShell scenario tests are plain Windows PowerShell 5.1 scripts, not Pester; run each one individually.
+- `Build-Installer.ps1` creates `Installer\out\SmartQuietCinema-Setup-<version>-x64.exe`. Never run that file on the host; `Installer.Tests.ps1` uses a harmless test build instead.
 - The probe's `self-test`, `list`, `defaults`, and `route-check` commands do not initialize audio streams. Keep experimental endpoint checks and live driver tests in the designated guest.
 - The probe's `route-run` command opens real capture and playback streams through the production routing session. Run it only in the designated guest.
 - The probe's `route-analyze <hda.wav> <new-csv>` command analyzes recorded route evidence offline and opens no audio device.
@@ -72,8 +76,11 @@ dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.Vir
 - Find VB-CABLE by hardware ID and form factor directly before its use. Its endpoint identifiers change with a removal and a new installation, so never trust a stored one alone.
 - `SmartQuietCinema.Tools.VbCableLab` can start the setup of the manufacturer. Never weaken its guest check, its typed confirmation or its rule never to end the setup, never let a difference without a rule in `VbCableRules.ps1` give a clean result, and never run `Invoke-VbCableInstallation.ps1` or `Invoke-VbCableRemoval.ps1` from a folder with the vendor archive on the host. Its tests are in `SmartQuietCinema.Tests/VbCableLab.Tests.ps1`.
 
-## Installer Requirements
+## Installer
 
+- `Installer/README.md` describes the implementation. `InstallerTests` compares the script with the names and flags of the application; change both sides together.
+- `SmartQuietCinema.Helper` gets administrator rights. Its tasks for VB-CABLE must never run on the host. Keep its arguments fixed, and never let it trust its caller.
+- `Directory.Build.props` is the only source of the version. Never write a version anywhere else.
 - `INSTALLER-REQUIREMENTS.md` contains the approved requirements for installation, maintenance and uninstallation, separated from existing behavior and open decisions. Keep this separation, and never describe a planned function as implemented.
 - A downgrade is permitted by a decision of the project owner. Never add a prohibition that is based only on the version.
 - The object names of the single application instance and the location of the settings are a basis for the installer. Never change them, the publisher name or `ApplicationId` without a migration.

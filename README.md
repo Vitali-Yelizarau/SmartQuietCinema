@@ -1,5 +1,7 @@
 # SmartQuietCinema
 
+**Installation:** [Installer/README.md](Installer/README.md) describes the Windows installer, its build command and its limits. The version of all programs comes from `Directory.Build.props`.
+
 ## User-mode audio routing session
 
 The first end-to-end processing route is an explicitly configured user-mode session:
@@ -71,7 +73,7 @@ Applications play to a virtual device, and the route captures what they play thr
 - No endpoint of either device is offered as a physical output, also when it is not the one in use.
 - The virtual endpoint must have the route format (48 kHz stereo). Its driver settings are never changed. The application cannot read the VB-CABLE latency and does not check it.
 - CABLE Output is not opened by the application. It is only asked for its audio sessions.
-- When the virtual device cannot be used, a read-only inspection explains the reason in the log (`AUD-008`), for example a disabled device instead of a missing driver. It has no influence on the selection. [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md) describes the inspection, the official package and its installer, [VB-CABLE-LICENSING.md](VB-CABLE-LICENSING.md) the conditions for a distribution.
+- When the virtual device cannot be used, a read-only inspection explains the reason in the log (`AUD-008`), for example a disabled device instead of a missing driver. It has no influence on the selection. The main window then offers the suitable action with one button: enable the device or CABLE Input, install VB-CABLE, or check again. An installation and an activation exclude processing, and the default devices that they move are returned. These functions were only tested with simulations. [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md) describes the inspection, the official package and its installer, [VB-CABLE-LICENSING.md](VB-CABLE-LICENSING.md) the conditions for a distribution.
 
 **Protection of other VB-CABLE users.** Everything played to CABLE Input can be recorded from CABLE Output by any application. Before an activation takes the routing ownership, starts a stream or changes a default output, the application looks for active recording sessions on CABLE Output. If there is one, processing stays off and the message names the process. If the check itself fails, processing stays off as well.
 
@@ -610,7 +612,7 @@ On Windows, one application process operates per Windows session, regardless of 
 | `SmartQuietCinema.SingleInstance.Activation` | Event, automatic reset | A request to show the window. Several requests can merge. |
 | `SmartQuietCinema.SingleInstance.Accepting` | Event, manual reset | Set while the owner handles requests, reset when it starts to close. |
 
-Two more events with automatic reset, `SmartQuietCinema.SingleInstance.Diagnostics` and `SmartQuietCinema.SingleInstance.NoDiagnostics`, only carry the wish of a later start to show or hide the controls of the [diagnostic mode](#diagnostic-mode). The later start withdraws an unread opposite wish, sets its event before the activation, and the running instance reads both when it shows its window. They take no part in the decision who operates. Older versions that do not know an event only show their window (package v12 knows only the first one), and without the events the start continues normally.
+Two more events with automatic reset, `SmartQuietCinema.SingleInstance.Diagnostics` and `SmartQuietCinema.SingleInstance.NoDiagnostics`, only carry the wish of a later start to show or hide the controls of the [diagnostic mode](#diagnostic-mode). The later start withdraws an unread opposite wish, sets its event before the activation, and the running instance reads both when it shows its window. They take no part in the decision who operates. A third one, `SmartQuietCinema.SingleInstance.Close`, is the request of the installer to close like the user does; while `Global\SmartQuietCinema.Maintenance` exists, a start shows a message and ends. Older versions that do not know an event only show their window (package v12 knows only the first one), and without the events the start continues normally.
 
 **The names and meanings are a protocol between versions. Do not change them, and never put a path or a version into them.**
 

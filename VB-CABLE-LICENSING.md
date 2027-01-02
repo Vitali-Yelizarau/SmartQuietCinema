@@ -36,7 +36,7 @@ The licensing page considers the donationware model fulfilled when the end user 
 - the origin of VB-CABLE, `www.vb-cable.com`;
 - that VB-CABLE is donationware and that all participations are welcome.
 
-Therefore a silent installation may hide the window of the setup, but never the component. The future installer has to show before the consent that VB-CABLE is a separate product of VB-Audio, why it is needed, the two statements above, a link to the licensing page, and the license agreement in `readme.txt`. The readme makes the installation itself the acceptance of that agreement, so the user must be able to read it before.
+Therefore a silent installation may hide the window of the setup, but never the component. The dialog before an installation shows before the consent that VB-CABLE is a separate product of VB-Audio, why it is needed, the two statements above, a link to the licensing page, and the license agreement in `readme.txt`. The readme makes the installation itself the acceptance of that agreement, so the user must be able to read it before.
 
 ## Contradictions
 
@@ -54,7 +54,7 @@ Open questions:
 - Is the command line of the VB-CABLE setup supported, and which exit codes does it have?
 - From which number or kind of professional users on does a license have to be bought by the distributor, and how should the distributor know it, if the application collects no usage data?
 
-Until then the safe alternative is the one that the licensing page also suggests: ask the user to download and install VB-CABLE from the official page.
+Until then the product uses the alternative that the licensing page also suggests: the user downloads VB-CABLE from the official page. The installer of Smart Quiet Cinema does not contain it. The application then only starts the downloaded, unchanged package after the consent of the user.
 
 ## Requirements for the Later End User Documentation
 
