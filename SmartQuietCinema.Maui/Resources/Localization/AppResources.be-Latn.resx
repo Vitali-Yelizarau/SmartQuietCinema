@@ -166,7 +166,7 @@
     <value>Paśla vyklučeńnia apracoŭki vybranym prahramam buduć viernuty ich ułasnyja pryłady vyvadu, jak tolki heta stanie mahčyma.</value>
   </data>
   <data name="ApplicationsReview" xml:space="preserve">
-    <value>Prahledzieć</value>
+    <value>Prahliadzieć</value>
   </data>
   <data name="ApplicationsTitle" xml:space="preserve">
     <value>Vybierycie prahramy dla apracoŭki huku</value>
@@ -236,6 +236,21 @@
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Intensiŭnaść karekcyi</value>
+  </data>
+  <data name="CrashLogged" xml:space="preserve">
+    <value>Padrabiaznaja infarmacyja pra pamyłku dastupnaja ŭ žurnale prahramy.</value>
+  </data>
+  <data name="CrashMessage" xml:space="preserve">
+    <value>Padčas pracy Smart Quiet Cinema adbyłasia niečakanaja pamyłka. Prahrama budzie zakryta.</value>
+  </data>
+  <data name="CrashPending" xml:space="preserve">
+    <value>Kab adnavić zychodnyja nałady huku, zapuścicie prahramu znoŭ.</value>
+  </data>
+  <data name="CrashRestored" xml:space="preserve">
+    <value>Zychodnyja nałady vyvadu huku ŭžo adnoŭleny.</value>
+  </data>
+  <data name="CrashTitle" xml:space="preserve">
+    <value>Pamyłka Smart Quiet Cinema</value>
   </data>
   <data name="ExitApply" xml:space="preserve">
     <value>Prymianić i vyjści</value>
@@ -497,6 +512,18 @@
   </data>
   <data name="SelectLanguage" xml:space="preserve">
     <value>Vybrać movu</value>
+  </data>
+  <data name="SessionRecovered" xml:space="preserve">
+    <value>Papiaredni sieans Smart Quiet Cinema zaviaršyŭsia niekarektna. Zychodnyja nałady huku paśpiachova adnoŭleny.</value>
+  </data>
+  <data name="SessionRecoveryIncomplete" xml:space="preserve">
+    <value>Papiaredni sieans Smart Quiet Cinema zaviaršyŭsia niekarektna. Zychodnyja nałady huku adnoŭleny jašče nie całkam.</value>
+  </data>
+  <data name="SessionRecoveryReview" xml:space="preserve">
+    <value>Prahliadzieć prahramy</value>
+  </data>
+  <data name="SessionRecoveryTitle" xml:space="preserve">
+    <value>Adnaŭlennie naład huku</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Pačać zachop</value>

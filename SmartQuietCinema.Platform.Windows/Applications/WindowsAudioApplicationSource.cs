@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 
@@ -32,7 +33,6 @@ namespace SmartQuietCinema.Platform.Windows.Applications
         {
             uint[] ids = [.. _sessions.Read(isRecording: false).Select(session => session.ProcessId).Distinct()];
             List<IWindowsProcess> opened = Open(ids, _ => true);
-            if (opened.Count < ids.Count(IsForeign)) _log.Write($"{ids.Count(IsForeign) - opened.Count} processes with audio ended or could not be recognized.");
             return Build(opened, requireSession: true);
         }
 
@@ -80,7 +80,7 @@ namespace SmartQuietCinema.Platform.Windows.Applications
         {
             IReadOnlyList<ProcessSession> sessions = [];
             try { sessions = _sessions.Read(isRecording: false); }
-            catch (Exception exception) when (!isRequired) { _log.Write($"The audio sessions could not be read: {exception.GetType().Name} 0x{exception.HResult:X8}."); }
+            catch (Exception exception) when (!isRequired) { _log.Write(LogEvents.ApplicationsUnreadable, LogOperation.AudioSessions, LogEvents.Describe(exception)); }
             return sessions.ToLookup(session => session.ProcessId, session => new ApplicationSession(session.EndpointId, session.IsActive));
         }
 
@@ -97,7 +97,7 @@ namespace SmartQuietCinema.Platform.Windows.Applications
             }
             catch (Exception exception)
             {
-                _log.Write($"The recording sessions could not be read: {exception.GetType().Name} 0x{exception.HResult:X8}.");
+                _log.Write(LogEvents.ApplicationsUnreadable, LogOperation.RecordingSessions, LogEvents.Describe(exception));
                 return _ => CommunicationEvidence.Unknown;
             }
         }

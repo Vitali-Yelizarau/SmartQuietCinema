@@ -51,6 +51,9 @@ namespace SmartQuietCinema.Maui.Services
         /// <summary>Gets whether an order can be given.</summary>
         public bool CanAct => !_isBusy && _questioned is null && !Completion.IsCompleted;
 
+        /// <summary>Gets whether another attempt can restore at least one application without a decision. If not, the dialog does not offer it.</summary>
+        public bool CanRetry => Pending.Any(pending => pending.CanRetry);
+
         /// <summary>Gets the question before an entry is removed, or null.</summary>
         public string? ForgetQuestion => _questioned is null ? null : ApplicationMessages.Format(_localization, nameof(AppResources.RecoveryForgetQuestion), _questioned.DisplayName);
 

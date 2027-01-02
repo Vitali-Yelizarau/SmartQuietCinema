@@ -1,0 +1,603 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="APP-001" xml:space="preserve">
+    <value>Zapusk Smart Quiet Cinema {0}. Zychodny kod: {3}, zborka: {4}. Windows {1}, identyfikatar pracesu: {2}.</value>
+  </data>
+  <data name="APP-002" xml:space="preserve">
+    <value>Mova interfejsu: {0} ({1}).</value>
+  </data>
+  <data name="APP-003" xml:space="preserve">
+    <value>Smart Quiet Cinema zaviaršyła pracu ŭ zvyčajnym režymie.</value>
+  </data>
+  <data name="APP-004" xml:space="preserve">
+    <value>Karystalnik zakryvaje prahramu.</value>
+  </data>
+  <data name="APP-005" xml:space="preserve">
+    <value>Zakryćcio skasavana. Prahrama zastajecca adkrytaj.</value>
+  </data>
+  <data name="APP-006" xml:space="preserve">
+    <value>Zaviaršajecca sieans Windows.</value>
+  </data>
+  <data name="APP-007" xml:space="preserve">
+    <value>Prahrama zapuščana paŭtorna. Pakazana ŭžo adkrytaje akno.</value>
+  </data>
+  <data name="APP-008" xml:space="preserve">
+    <value>Prahrama nie zapuščana z-za stanu inšaha ekzemplara: {0}.</value>
+  </data>
+  <data name="APP-009" xml:space="preserve">
+    <value>Papiaredni sieans zaviaršyŭsia niekarektna. Vierahodnaja pryčyna: {0}. Pačatak taho sieansa: {1}.</value>
+  </data>
+  <data name="APP-010" xml:space="preserve">
+    <value>Nie atrymałasia zapisać abo vydalić paznaku sieansa.</value>
+  </data>
+  <data name="APP-011" xml:space="preserve">
+    <value>Nie atrymałasia pakazać dyjałohavaje akno: {0}.</value>
+  </data>
+  <data name="APP-012" xml:space="preserve">
+    <value>Prahrama zakryvajecca, choć pryłady vyvadu Windows nie adnoŭleny.</value>
+  </data>
+  <data name="APR-001" xml:space="preserve">
+    <value>Vybar prahram pacvierdžany. Vybrana: {0}.</value>
+  </data>
+  <data name="APR-002" xml:space="preserve">
+    <value>Vybar prahram skasavany.</value>
+  </data>
+  <data name="APR-003" xml:space="preserve">
+    <value>Zychodnyja pryłady vyvadu prahramy zachavany dla adnaŭleńnia: {0} ({1}).</value>
+  </data>
+  <data name="APR-004" xml:space="preserve">
+    <value>Prahrama pieraklučana na standartnuju pryładu vyvadu Windows: {0} ({1}). Zychodnaja pryłada: {2}.</value>
+  </data>
+  <data name="APR-005" xml:space="preserve">
+    <value>Pryłada vyvadu prahramy nie źmieniena: {0}. Pryčyna: {1}.</value>
+  </data>
+  <data name="APR-006" xml:space="preserve">
+    <value>Niezavieršanaje pieraklučennie prahramy skasavana: {0}.</value>
+  </data>
+  <data name="APR-007" xml:space="preserve">
+    <value>Prahramie viernuta jaje ŭłasnaja pryłada vyvadu: {0} ({1}): {2}.</value>
+  </data>
+  <data name="APR-008" xml:space="preserve">
+    <value>Prahramie viernuta jaje ŭłasnaja pryłada vyvadu paśla čakańnia abo zboju: {0} ({1}): {2}.</value>
+  </data>
+  <data name="APR-009" xml:space="preserve">
+    <value>Dla prahramy vybrana inšaja pryłada vyvadu, vybar zachavany: {0} ({1}).</value>
+  </data>
+  <data name="APR-010" xml:space="preserve">
+    <value>Prahrama čakaje viartańnia ŭłasnaj pryłady vyvadu: {0}. Pryčyna: {1}.</value>
+  </data>
+  <data name="APR-011" xml:space="preserve">
+    <value>Kab viarnuć prahramie ŭłasnuju pryładu vyvadu, patrebna rašennie karystalnika: {0}. Pryčyna: {1}.</value>
+  </data>
+  <data name="APR-012" xml:space="preserve">
+    <value>Karystalnik admoviŭsia ad viartańnia pryłady vyvadu prahramy: {0}.</value>
+  </data>
+  <data name="APR-013" xml:space="preserve">
+    <value>Nie atrymałasia atrymać danyja pra prahramy: {0}, {1}.</value>
+  </data>
+  <data name="APR-014" xml:space="preserve">
+    <value>Zachavanyja danyja pra zychodnyja pryłady vyvadu prahram paškodžanyja. Paškodžany fajł zachavany pad inšym imiem.</value>
+  </data>
+  <data name="APR-015" xml:space="preserve">
+    <value>Nie atrymałasia pračytać abo zachavać danyja dla adnaŭleńnia prahram.</value>
+  </data>
+  <data name="APR-016" xml:space="preserve">
+    <value>Prahramy źmianialisia zanadta časta, tamu zapyt nie vykanany.</value>
+  </data>
+  <data name="APR-017" xml:space="preserve">
+    <value>Novych prahram z ułasnaj pryładaj vyvadu: {0}.</value>
+  </data>
+  <data name="APR-018" xml:space="preserve">
+    <value>Novyja prahramy mohuć zastacca niezaŭvažanymi: {0}.</value>
+  </data>
+  <data name="APR-019" xml:space="preserve">
+    <value>Nie atrymałasia viarnuć prahramie jaje pryładu vyvadu: {0} ({1}). Pryčyna: {2}.</value>
+  </data>
+  <data name="APR-020" xml:space="preserve">
+    <value>Prahrama ŭžo vykarystoŭvaje zychodnuju pryładu vyvadu: {0} ({1}): {2}. Dadatkovaje pieraklučennie nie patrabujecca.</value>
+  </data>
+  <data name="AUD-001" xml:space="preserve">
+    <value>Virtualnaja aŭdyjapryłada znojdziena.</value>
+  </data>
+  <data name="AUD-002" xml:space="preserve">
+    <value>Virtualnuju aŭdyjapryładu nielha vykarystać: {0}.</value>
+  </data>
+  <data name="AUD-003" xml:space="preserve">
+    <value>Nie atrymałasia atrymać śpis aŭdyjapryład: {0}.</value>
+  </data>
+  <data name="AUD-004" xml:space="preserve">
+    <value>Windows nie paviedamlaje pra źmieny aŭdyjapryład.</value>
+  </data>
+  <data name="AUD-005" xml:space="preserve">
+    <value>Pryłada vyvadu bolš niedastupnaja: {0}.</value>
+  </data>
+  <data name="AUD-006" xml:space="preserve">
+    <value>Pryłada vyvadu znoŭ dastupnaja: {0}.</value>
+  </data>
+  <data name="AUD-007" xml:space="preserve">
+    <value>Pryłada vyvadu nie padklučyłasia za adviedzieny čas: {0}.</value>
+  </data>
+  <data name="CFG-001" xml:space="preserve">
+    <value>Mova interfejsu źmieniena: {0} ({1}).</value>
+  </data>
+  <data name="CFG-002" xml:space="preserve">
+    <value>Intensiŭnaść karekcyi: {0} %.</value>
+  </data>
+  <data name="CFG-003" xml:space="preserve">
+    <value>Nie atrymałasia pračytać abo zachavać naładu: {0}.</value>
+  </data>
+  <data name="DIA-001" xml:space="preserve">
+    <value>Režym dyjahnostyki ŭklučany.</value>
+  </data>
+  <data name="DIA-002" xml:space="preserve">
+    <value>Režym dyjahnostyki vyklučany.</value>
+  </data>
+  <data name="DIA-003" xml:space="preserve">
+    <value>Dyjahnastyčny zachop pačaty. Pryłada: {0}. Častata dyskretyzacyi: {1} Hz, kanałaŭ: {2}.</value>
+  </data>
+  <data name="DIA-004" xml:space="preserve">
+    <value>Dyjahnastyčny zachop spynieny. Atrymana bajtaŭ: {0}.</value>
+  </data>
+  <data name="DIA-005" xml:space="preserve">
+    <value>Nie atrymałasia pačać dyjahnastyčny zachop.</value>
+  </data>
+  <data name="DIA-006" xml:space="preserve">
+    <value>Dyjahnastyčny zachop spynieny z pamyłkaj. Zapis moža być niapoŭnym.</value>
+  </data>
+  <data name="DSP-001" xml:space="preserve">
+    <value>Zapytana apracoŭka huku. Pryłada vyvadu: {0}.</value>
+  </data>
+  <data name="DSP-002" xml:space="preserve">
+    <value>Apracoŭka huku ŭklučana. Pryłada vyvadu: {0}. Častata dyskretyzacyi: {1} Hz, kanałaŭ: {2}.</value>
+  </data>
+  <data name="DSP-003" xml:space="preserve">
+    <value>Apracoŭka huku vyklučana.</value>
+  </data>
+  <data name="DSP-004" xml:space="preserve">
+    <value>Apracoŭka huku prypyniena: {0}.</value>
+  </data>
+  <data name="DSP-005" xml:space="preserve">
+    <value>Nie atrymałasia pačać apracoŭku huku: {0}.</value>
+  </data>
+  <data name="DSP-006" xml:space="preserve">
+    <value>Apracoŭka huku spyniena z-za pamyłki: {0}.</value>
+  </data>
+  <data name="DSP-007" xml:space="preserve">
+    <value>Nie atrymałasia praciahnuć apracoŭku huku: {0}.</value>
+  </data>
+  <data name="ERR-001" xml:space="preserve">
+    <value>Zboj apieracyi: {0}. Prahrama praciahvaje pracu.</value>
+  </data>
+  <data name="ERR-002" xml:space="preserve">
+    <value>Zboj fonavaj zadačy. Prahrama praciahvaje pracu.</value>
+  </data>
+  <data name="FTL-001" xml:space="preserve">
+    <value>Niečakanaja pamyłka zaviaršyła pracu prahramy: {0}.</value>
+  </data>
+  <data name="LOG-001" xml:space="preserve">
+    <value>Vydalena starych fajłaŭ žurnała: {0}.</value>
+  </data>
+  <data name="LOG-002" xml:space="preserve">
+    <value>Stračana zapisaŭ žurnała, jakija nie atrymałasia svoječasova zachavać: {0}.</value>
+  </data>
+  <data name="LOG-003" xml:space="preserve">
+    <value>Paŭtornyja zapisy prapuščany. Padzieja: {0}, kolkaść: {1}.</value>
+  </data>
+  <data name="LOG-004" xml:space="preserve">
+    <value>Nie atrymałasia vydalić starych fajłaŭ žurnała: {0}.</value>
+  </data>
+  <data name="PWR-001" xml:space="preserve">
+    <value>Kampjutar pierachodzić u režym snu.</value>
+  </data>
+  <data name="PWR-002" xml:space="preserve">
+    <value>Kampjutar vyjšaŭ z režymu snu.</value>
+  </data>
+  <data name="PWR-003" xml:space="preserve">
+    <value>Windows paviedamlaje pra prysutnaść karystalnika paśla snu.</value>
+  </data>
+  <data name="PWR-004" xml:space="preserve">
+    <value>Praciahłaść snu: {0} s.</value>
+  </data>
+  <data name="PWR-005" xml:space="preserve">
+    <value>Windows abviaściła pra pierachod u režym snu, ale kampjutar nie zasnuŭ.</value>
+  </data>
+  <data name="PWR-006" xml:space="preserve">
+    <value>Prahrama čakaje rašeńnia karystalnika pra adnaŭlennie apracoŭki. Pryłada vyvadu: {0}.</value>
+  </data>
+  <data name="PWR-007" xml:space="preserve">
+    <value>Karystalnik pacvierdziŭ adnaŭlennie apracoŭki paśla snu.</value>
+  </data>
+  <data name="PWR-008" xml:space="preserve">
+    <value>Karystalnik admoviŭsia adnaŭlać apracoŭku paśla snu.</value>
+  </data>
+  <data name="PWR-009" xml:space="preserve">
+    <value>Windows nie paviedamlaje pra pierachod u režym snu i vychad z jaho. Kod pamyłki: {0}.</value>
+  </data>
+  <data name="PWR-010" xml:space="preserve">
+    <value>Windows nie paviedamlaje, ci zabłakiravany sieans. Kod pamyłki: {0}.</value>
+  </data>
+  <data name="REC-001" xml:space="preserve">
+    <value>Pravierka pry zapusku: adnaŭlać niama čaho.</value>
+  </data>
+  <data name="REC-002" xml:space="preserve">
+    <value>Adnaŭlennie pry zapusku zavieršana. Rolaŭ Windows z zychodnaj pryładaj vyvadu: {0}, z ich pieraklučana prahramaj: {2}. Prahram, jakim viernuta ŭłasnaja pryłada vyvadu: {1}.</value>
+  </data>
+  <data name="REC-003" xml:space="preserve">
+    <value>Adnaŭlennie pry zapusku nie zavieršana. Čakaje rolaŭ Windows: {0}; prahram: {1}.</value>
+  </data>
+  <data name="REC-004" xml:space="preserve">
+    <value>Nie atrymałasia vykarystać zachavanyja danyja pra pryłady vyvadu Windows: {0}.</value>
+  </data>
+  <data name="REC-005" xml:space="preserve">
+    <value>Nie atrymałasia svoječasova i biez pamyłak vyzvalić aŭdyjapryłady. Adnaŭlennie praciahniecca pry nastupnym zapusku.</value>
+  </data>
+  <data name="REC-006" xml:space="preserve">
+    <value>Adnaŭlennie paśla fatalnaj pamyłki: {0}.</value>
+  </data>
+  <data name="REC-007" xml:space="preserve">
+    <value>Adnaŭlennie naład huku całkam zavieršana.</value>
+  </data>
+  <data name="REC-008" xml:space="preserve">
+    <value>Adnaŭlennie naład huku skončana, ale viernuty nie ŭsie zychodnyja pryłady vyvadu. Viernuta: {0}; pakinuta inšaja pryłada: {1}; admova karystalnika: {2}.</value>
+  </data>
+  <data name="RTE-001" xml:space="preserve">
+    <value>Zychodnyja pryłady vyvadu Windows: Console: {0}; Multimedia: {1}.</value>
+  </data>
+  <data name="RTE-002" xml:space="preserve">
+    <value>Pryłada vyvadu Windows źmieniena ({0}): {1}.</value>
+  </data>
+  <data name="RTE-003" xml:space="preserve">
+    <value>Pieraklučennie pryład vyvadu Windows pravierana.</value>
+  </data>
+  <data name="RTE-004" xml:space="preserve">
+    <value>Zychodnaja pryłada vyvadu Windows adnoŭlena ({0}): {1}.</value>
+  </data>
+  <data name="RTE-005" xml:space="preserve">
+    <value>U Windows vybrana inšaja pryłada vyvadu, vybar zachavany ({0}): {1}. Zychodnaja pryłada: {2}.</value>
+  </data>
+  <data name="RTE-006" xml:space="preserve">
+    <value>Vyvad huku Windows budzie adnoŭleny, kali stanuć dastupnymi pryłady: {0}.</value>
+  </data>
+  <data name="RTE-007" xml:space="preserve">
+    <value>Windows nie pryniała adnaŭlennie pryład vyvadu: {0}.</value>
+  </data>
+  <data name="RTE-008" xml:space="preserve">
+    <value>Virtualnaja aŭdyjapryłada była vybrana ŭ Windows jašče da ŭklučeńnia apracoŭki, tamu adnaŭlać niama čaho.</value>
+  </data>
+  <data name="RTE-009" xml:space="preserve">
+    <value>Pryznačana pryłada vyvadu, jakuju karystalnik vybraŭ pierad zakryćciom ({0}): {1}.</value>
+  </data>
+  <data name="RTE-010" xml:space="preserve">
+    <value>Virtualnaja aŭdyjapryłada ŭžo zadadziena ŭ Windows ({0}): {1}. Dadatkovaje pieraklučennie nie patrabujecca.</value>
+  </data>
+  <data name="RTE-011" xml:space="preserve">
+    <value>Zychodnaja pryłada vyvadu Windows užo zadadziena ({0}): {1}. Dadatkovaje pieraklučennie nie patrabujecca.</value>
+  </data>
+  <data name="RTE-012" xml:space="preserve">
+    <value>Pryłada vyvadu Windows źmianiłasia padčas adnaŭleńnia pa nieviadomaj pryčynie, vybar zachavany ({0}): {1}. Zychodnaja pryłada: {2}.</value>
+  </data>
+  <data name="RTE-013" xml:space="preserve">
+    <value>Pryłada vyvadu, jakuju karystalnik vybraŭ pierad zakryćciom, užo zadadziena ŭ Windows ({0}): {1}. Dadatkovaje pieraklučennie nie patrabujecca.</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.Failed" xml:space="preserve">
+    <value>Windows nie vykanała zapyt</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.IdentityReplaced" xml:space="preserve">
+    <value>na tym samym miescy ŭstalavana inšaja prahrama</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.IdentityUncertain" xml:space="preserve">
+    <value>prahrama źmianiłasia, i nielha pacvierdzić, što jana taja samaja</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.NotAnswering" xml:space="preserve">
+    <value>Windows pakul nie paviedamlaje pryładu vyvadu prahramy</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.NotRunning" xml:space="preserve">
+    <value>prahrama nie zapuščana</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.OutputUnavailable" xml:space="preserve">
+    <value>zychodnaja pryłada vyvadu niedastupnaja</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.OwnershipUncertain" xml:space="preserve">
+    <value>niemahčyma dakładna vyznačyć, ci była biahučaja nałada zadadziena Smart Quiet Cinema</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.IdentityChanged" xml:space="preserve">
+    <value>nielha pacvierdzić, što heta taja samaja prahrama</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.NotRecoverable" xml:space="preserve">
+    <value>nie atrymałasia zachavać danyja dla adnaŭleńnia</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.NotRunning" xml:space="preserve">
+    <value>prahrama nie zapuščana</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.PreferenceChanged" xml:space="preserve">
+    <value>pryłada vyvadu źmianiłasia paśla vybaru</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.Unreadable" xml:space="preserve">
+    <value>nie atrymałasia vyznačyć biahučuju pryładu vyvadu</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.InvalidOutput" xml:space="preserve">
+    <value>vybranaja pryłada vyvadu niedastupnaja abo nie padychodzić</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.MultipleVirtualEndpoints" xml:space="preserve">
+    <value>znojdziena niekalki virtualnych aŭdyjapryład</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.OutputFailed" xml:space="preserve">
+    <value>nie atrymałasia pačać prajhravannie na pryładzie vyvadu</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RecoveryStateInvalid" xml:space="preserve">
+    <value>zachavanyja danyja dla adnaŭleńnia paškodžanyja abo niedastupnyja</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RouteFailed" xml:space="preserve">
+    <value>pamyłka padčas apracoŭki huku</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RoutingInUse" xml:space="preserve">
+    <value>pryładami vyvadu Windows kiruje inšy ekzemplar prahramy</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.StartFailed" xml:space="preserve">
+    <value>nie atrymałasia zapuścić aŭdyjapryłady abo atrymać ich danyja</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.StopFailed" xml:space="preserve">
+    <value>aŭdyjapryłada paviedamiła pra pamyłku pry vyzvaleńni</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.SwitchFailed" xml:space="preserve">
+    <value>nie atrymałasia pieraklučyć pryłady vyvadu Windows na virtualnuju aŭdyjapryładu</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointInUse" xml:space="preserve">
+    <value>inšaja prahrama zapisvaje huk z virtualnaj aŭdyjapryłady</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointMissing" xml:space="preserve">
+    <value>prydatnaja virtualnaja aŭdyjapryłada nie znojdziena</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointUnsupported" xml:space="preserve">
+    <value>drajvier virtualnaj aŭdyjapryłady sastareŭ, abo jaho viersija nieviadomaja</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualFormatUnsupported" xml:space="preserve">
+    <value>farmat huku virtualnaj aŭdyjapryłady nie padtrymlivajecca</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualStillDefault" xml:space="preserve">
+    <value>virtualnaja aŭdyjapryłada zastałasia pryładaj vyvadu Windows</value>
+  </data>
+  <data name="Value.AudioProcessingState.Reconnecting" xml:space="preserve">
+    <value>čakannie pryłady vyvadu</value>
+  </data>
+  <data name="Value.AudioProcessingState.SleepSuspended" xml:space="preserve">
+    <value>režym snu kampjutara</value>
+  </data>
+  <data name="Value.AudioProcessingState.WaitingAfterSleep" xml:space="preserve">
+    <value>čakannie pryłady vyvadu paśla snu</value>
+  </data>
+  <data name="Value.CrashRestoration.Failed" xml:space="preserve">
+    <value>nie atrymałasia abo zaniało zanadta šmat času</value>
+  </data>
+  <data name="Value.CrashRestoration.NotNeeded" xml:space="preserve">
+    <value>adnaŭlać nie było čaho</value>
+  </data>
+  <data name="Value.CrashRestoration.Pending" xml:space="preserve">
+    <value>adnoŭlena jašče nie ŭsio</value>
+  </data>
+  <data name="Value.CrashRestoration.Restored" xml:space="preserve">
+    <value>zychodnyja nałady huku adnoŭleny</value>
+  </data>
+  <data name="Value.FatalErrorSource.Runtime" xml:space="preserve">
+    <value>fonavaja praca prahramy</value>
+  </data>
+  <data name="Value.FatalErrorSource.UserInterface" xml:space="preserve">
+    <value>interfejs</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationConsentAfterSleep" xml:space="preserve">
+    <value>pacviardžennie prahram paśla snu</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationDialog" xml:space="preserve">
+    <value>akno prahram</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationSurvey" xml:space="preserve">
+    <value>pošuk prahram z ułasnaj pryładaj vyvadu</value>
+  </data>
+  <data name="Value.LogOperation.AudioSessions" xml:space="preserve">
+    <value>sieansy prajhravańnia</value>
+  </data>
+  <data name="Value.LogOperation.ConfirmedApplications" xml:space="preserve">
+    <value>pravierka vybranych prahram</value>
+  </data>
+  <data name="Value.LogOperation.CorrectionIntensity" xml:space="preserve">
+    <value>intensiŭnaść karekcyi</value>
+  </data>
+  <data name="Value.LogOperation.DefaultOutputs" xml:space="preserve">
+    <value>čytannie pryład vyvadu Windows</value>
+  </data>
+  <data name="Value.LogOperation.DeviceList" xml:space="preserve">
+    <value>čytannie śpisa pryład</value>
+  </data>
+  <data name="Value.LogOperation.ExitCancellation" xml:space="preserve">
+    <value>praciah pracy paśla skasavańnia zakryćcia</value>
+  </data>
+  <data name="Value.LogOperation.ExitDialog" xml:space="preserve">
+    <value>akno pierad zakryćciom</value>
+  </data>
+  <data name="Value.LogOperation.ExitDialogDevices" xml:space="preserve">
+    <value>čytannie pryład dla akna pierad zakryćciom</value>
+  </data>
+  <data name="Value.LogOperation.ExitOutput" xml:space="preserve">
+    <value>pryznačennie pryłady vyvadu, vybranaj pierad zakryćciom</value>
+  </data>
+  <data name="Value.LogOperation.InterfaceLanguage" xml:space="preserve">
+    <value>mova interfejsu</value>
+  </data>
+  <data name="Value.LogOperation.LogFolder" xml:space="preserve">
+    <value>adkryćcio papki žurnała</value>
+  </data>
+  <data name="Value.LogOperation.OutputAfterSleep" xml:space="preserve">
+    <value>pošuk pryłady vyvadu paśla snu</value>
+  </data>
+  <data name="Value.LogOperation.PowerNotification" xml:space="preserve">
+    <value>apracoŭka apaviaščeńnia Windows pra siłkavannie</value>
+  </data>
+  <data name="Value.LogOperation.ProcessingRequest" xml:space="preserve">
+    <value>zapyt na apracoŭku huku</value>
+  </data>
+  <data name="Value.LogOperation.RecordingSessions" xml:space="preserve">
+    <value>sieansy zapisu</value>
+  </data>
+  <data name="Value.LogOperation.RestorationBeforeClosing" xml:space="preserve">
+    <value>adnaŭlennie pryład vyvadu pierad zakryćciom</value>
+  </data>
+  <data name="Value.LogOperation.RestorationCheck" xml:space="preserve">
+    <value>pravierka adnaŭleńnia pierad zakryćciom</value>
+  </data>
+  <data name="Value.LogOperation.ResumeDialog" xml:space="preserve">
+    <value>pytannie paśla snu</value>
+  </data>
+  <data name="Value.LogOperation.ResumeDialogDevices" xml:space="preserve">
+    <value>čytannie pryład dla pytańnia paśla snu</value>
+  </data>
+  <data name="Value.LogOperation.ResumeProcessing" xml:space="preserve">
+    <value>adnaŭlennie apracoŭki huku paśla snu</value>
+  </data>
+  <data name="Value.LogOperation.RunningApplications" xml:space="preserve">
+    <value>zapuščanyja prahramy</value>
+  </data>
+  <data name="Value.LogOperation.SessionRegistration" xml:space="preserve">
+    <value>zaviaršennie nazirańnia za aŭdyjasieansami</value>
+  </data>
+  <data name="Value.LogOperation.SoundSettings" xml:space="preserve">
+    <value>adkryćcio naład huku Windows</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
+    <value>niečakanaja pamyłka prahramy</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.ProcessEnded" xml:space="preserve">
+    <value>niečakanaje zaviaršennie pracesu</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.ShutdownInterrupted" xml:space="preserve">
+    <value>zakryćcio prahramy nie było skončana</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.SystemRestarted" xml:space="preserve">
+    <value>pierazapusk kampjutara da zakryćcia prahramy</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.Unknown" xml:space="preserve">
+    <value>nieviadomaja, bo paznaka sieansa paškodžana</value>
+  </data>
+  <data name="Value.StartupDecision.Inaccessible" xml:space="preserve">
+    <value>Windows admoviła ŭ dostupie da jaho stanu</value>
+  </data>
+  <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
+    <value>jon nie adkazvaje abo zanadta doŭha zakryvajecca</value>
+  </data>
+</root>

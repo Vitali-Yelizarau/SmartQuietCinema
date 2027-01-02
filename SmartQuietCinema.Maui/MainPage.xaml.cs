@@ -39,7 +39,8 @@ namespace SmartQuietCinema.Maui
 
             _statisticsTimer.IsRepeating = true;
 
-            _statisticsTimer.Tick += OnStatisticsTimerTick;
+            Action onTick = Services.UserInterfaceCallback.Observe(OnStatisticsTimerTick);
+            _statisticsTimer.Tick += (_, _) => onTick();
         }
 
         /// <summary>
@@ -97,13 +98,7 @@ namespace SmartQuietCinema.Maui
         /// <summary>
         /// Refreshes audio capture statistics and the reconnection countdown on the UI thread and stores a correction intensity that no longer changes.
         /// </summary>
-        /// <param name="sender">
-        /// Timer that raised the event.
-        /// </param>
-        /// <param name="e">
-        /// Event arguments.
-        /// </param>
-        private void OnStatisticsTimerTick(object? sender, EventArgs e)
+        private void OnStatisticsTimerTick()
         {
             _viewModel.RefreshCaptureStatistics();
             _viewModel.RefreshReconnectionCountdown();

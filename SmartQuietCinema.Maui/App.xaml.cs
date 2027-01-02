@@ -75,14 +75,17 @@ namespace SmartQuietCinema.Maui
             // Requests arrive on another thread, which must not touch the window. The closing check runs on the thread of the window, so a request
             // that was scheduled just before the window started to close does not reach it anymore.
             Microsoft.UI.Dispatching.DispatcherQueue dispatcher = nativeWindow.DispatcherQueue;
-            WinUI.Program.MainWindow.Attach(() => dispatcher.TryEnqueue(() =>
+            Action activate = Services.UserInterfaceCallback.Observe(() =>
             {
                 if (_isClosing) return;
+                WinUI.Program.CurrentRun.Log.Write(Core.Diagnostics.LogEvents.WindowRequested);
                 if (diagnosticMode is not null) _ = diagnosticMode.RequestAsync(WinUI.Program.TakeDiagnosticRequest());
                 WinUI.SingleInstance.NativeWindowActivator.BringToFront(nativeWindow);
-            }));
+            });
+            WinUI.Program.MainWindow.Attach(() => dispatcher.TryEnqueue(activate.Invoke));
 
             if (IPlatformApplication.Current?.Services is not IServiceProvider services) return;
+            WinUI.Program.CurrentRun.Attach(services.GetRequiredService<Core.Routing.AudioProcessingController>());
             Platform.Windows.Power.WindowsUserPresence presence = services.GetRequiredService<Platform.Windows.Power.WindowsUserPresence>();
             presence.Attach(WinRT.Interop.WindowNative.GetWindowHandle(nativeWindow));
             nativeWindow.Activated += (_, args) =>
@@ -137,6 +140,7 @@ namespace SmartQuietCinema.Maui
             if (_isClosing) return;
 
             IServiceProvider? services = IPlatformApplication.Current?.Services;
+            bool isAudioReleased = false;
             try
             {
                 if (!_isSessionEnding && services?.GetService<Services.ExitCoordinator>() is Services.ExitCoordinator coordinator)
@@ -158,18 +162,22 @@ namespace SmartQuietCinema.Maui
 
                 _isClosing = true;
                 WinUI.Program.BeginClosing();
+                WinUI.Program.CurrentRun.BeginClosing();
                 if (services?.GetService<ViewModels.MainPageViewModel>() is ViewModels.MainPageViewModel viewModel) await viewModel.ShutdownAsync().WaitAsync(AudioShutdownTimeout);
                 WinUI.Program.ConfirmAudioReleased();
+                isAudioReleased = true;
             }
             catch (Exception exception)
             {
                 // The application is closing: Windows releases the streams with the process, and an unrestored output stays in the recovery
                 // state, so an error must not keep the window open.
-                services?.GetService<Core.Interfaces.IDiagnosticLog>()?.Write("Releasing the audio devices before closing failed.", exception);
+                WinUI.Program.CurrentRun.Log.Write(Core.Diagnostics.LogEvents.AudioNotReleased, exception);
             }
 
             services?.GetService<Platform.Windows.Power.WindowsUserPresence>()?.Dispose();
             services?.GetService<Core.Interfaces.ISystemPowerMonitor>()?.Dispose();
+            // The last entry. After this call the process can end at any moment.
+            WinUI.Program.CurrentRun.End(isAudioReleased);
             nativeWindow.Close();
         }
 
@@ -189,7 +197,10 @@ namespace SmartQuietCinema.Maui
             if (message.MessageId == QueryEndSessionMessage) _isSessionEnding = true;
             if (message.MessageId != EndSessionMessage) return;
             _isSessionEnding = message.WParam != 0;
-            if (_isSessionEnding) IPlatformApplication.Current?.Services.GetService<ViewModels.MainPageViewModel>()?.EndSession(SessionEndTimeout);
+            if (!_isSessionEnding || IPlatformApplication.Current?.Services.GetService<ViewModels.MainPageViewModel>() is not ViewModels.MainPageViewModel viewModel) return;
+            WinUI.Program.CurrentRun.Log.Write(Core.Diagnostics.LogEvents.SessionEnding);
+            WinUI.Program.CurrentRun.BeginClosing();
+            WinUI.Program.CurrentRun.End(viewModel.EndSession(SessionEndTimeout));
         }
 #endif
     }

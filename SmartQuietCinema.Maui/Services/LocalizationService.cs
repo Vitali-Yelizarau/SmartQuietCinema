@@ -49,6 +49,11 @@ namespace SmartQuietCinema.Maui.Services
         public CultureInfo Culture => _culture;
 
         /// <summary>
+        /// Gets the error of the last access to the stored language, or null. The application log is created after this service and records it.
+        /// </summary>
+        public Exception? StoreError { get; private set; }
+
+        /// <summary>
         /// Gets a localized string by its resource key.
         /// </summary>
         /// <param name="key">
@@ -103,13 +108,14 @@ namespace SmartQuietCinema.Maui.Services
         /// <returns>The stored culture code, or null.</returns>
         private string? ReadPreference()
         {
+            StoreError = null;
             try
             {
                 return _preferences.Read();
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                System.Diagnostics.Debug.WriteLine($"[SmartQuietCinema] Reading the language preference failed: {exception}");
+                StoreError = exception;
                 return null;
             }
         }
@@ -120,13 +126,14 @@ namespace SmartQuietCinema.Maui.Services
         /// <param name="cultureCode">The culture code of the selected language.</param>
         private void WritePreference(string cultureCode)
         {
+            StoreError = null;
             try
             {
                 _preferences.Write(cultureCode);
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
-                System.Diagnostics.Debug.WriteLine($"[SmartQuietCinema] Storing the language preference failed: {exception}");
+                StoreError = exception;
             }
         }
     }

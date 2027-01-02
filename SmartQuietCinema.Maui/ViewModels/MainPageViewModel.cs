@@ -5,6 +5,7 @@ using Microsoft.Maui.Controls;
 using SmartQuietCinema.Maui.Models;
 using SmartQuietCinema.Maui.Resources.Localization;
 using SmartQuietCinema.Maui.Services;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
@@ -15,7 +16,7 @@ namespace SmartQuietCinema.Maui.ViewModels
     /// Provides audio output device selection, the audio processing toggle, the notification about a lost output or an unrestored Windows output,
     /// the correction intensity, capture controls, and diagnostic information for the main application page.
     /// </summary>
-    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, DiagnosticMode diagnosticMode, ApplicationCoordinator applications, IDiagnosticLog log)
+    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, DiagnosticMode diagnosticMode, ApplicationCoordinator applications, SessionRecovery sessionRecovery, IDiagnosticLog log)
         : INotifyPropertyChanged
     {
         /// <summary>
@@ -63,6 +64,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         private readonly AudioProcessingController _processingController = processingController ?? throw new ArgumentNullException(nameof(processingController));
         private readonly CorrectionIntensitySettings _intensitySettings = intensitySettings ?? throw new ArgumentNullException(nameof(intensitySettings));
         private readonly ApplicationCoordinator _applications = applications ?? throw new ArgumentNullException(nameof(applications));
+        private readonly SessionRecovery _sessionRecovery = sessionRecovery ?? throw new ArgumentNullException(nameof(sessionRecovery));
         private readonly IDiagnosticLog _log = log ?? throw new ArgumentNullException(nameof(log));
 
 
@@ -107,7 +109,11 @@ namespace SmartQuietCinema.Maui.ViewModels
         {
             if (string.IsNullOrWhiteSpace(languageCode) || !LanguageCatalog.IsSupported(languageCode)) return;
 
+            bool isNew = !Localization.Culture.Name.Equals(languageCode, StringComparison.OrdinalIgnoreCase);
             Localization.SetLanguage(languageCode);
+            // Written in the new language, like everything from here on.
+            if (isNew) _log.Write(LogEvents.LanguageChanged, LanguageCatalog.GetNativeName(Localization.Culture.Name), Localization.Culture.Name);
+            if (Localization.StoreError is Exception error) _log.Write(LogEvents.SettingFailed, error, LogOperation.InterfaceLanguage);
             IsLanguageMenuOpen = false;
         }
 
@@ -194,6 +200,8 @@ namespace SmartQuietCinema.Maui.ViewModels
         private Command? _turnOffProcessingCommand;
         private Command? _keepProcessingCommand;
         private Command? _noticeActionCommand;
+        private bool _isVirtualDeviceLogged;
+        private AudioProcessingFailure? _loggedVirtualDeviceProblem;
         private Command? _dismissNoticeCommand;
         private Command? _showRecoveryCommand;
 
@@ -414,7 +422,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             if (!_isProcessingSubscribed)
             {
                 SubscribeToProcessingChanges();
-                await _processingController.RecoverAsync();
+                _sessionRecovery.Report(await _processingController.RecoverAsync());
                 ApplyProcessingStatus(_processingController.Status);
             }
 
@@ -427,7 +435,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             }
             catch (Exception ex)
             {
-                _log.Write("The output devices could not be read.", ex);
+                _log.Write(LogEvents.DevicesUnreadable, ex, LogOperation.DeviceList);
                 // Shown only while processing is off, until the next refresh succeeds.
                 _idleStatus = new(AudioProcessingState.Off, AudioProcessingFailure.StartFailed, ex);
                 OnPropertyChanged(nameof(ProcessingStatusText));
@@ -454,6 +462,7 @@ namespace SmartQuietCinema.Maui.ViewModels
 
             SelectedOutputDevice = selected ?? (_preferredOutputId is null ? endpoints.FindPreferredOutput() : null);
 
+            LogVirtualDevice(endpoints);
             _idleStatus = new(AudioProcessingState.Off, endpoints.VirtualEndpointProblem, endpoints.VirtualEndpointError);
             OnPropertyChanged(nameof(ProcessingStatusText));
 
@@ -462,6 +471,19 @@ namespace SmartQuietCinema.Maui.ViewModels
             RefreshNotice();
         }
 
+
+        /// <summary>
+        /// Records whether the virtual audio device can be used, if that has changed since the last list.
+        /// </summary>
+        /// <param name="endpoints">The current devices.</param>
+        private void LogVirtualDevice(AudioEndpointSnapshot endpoints)
+        {
+            AudioProcessingFailure? problem = endpoints.VirtualEndpointProblem;
+            if (_isVirtualDeviceLogged && problem == _loggedVirtualDeviceProblem) return;
+            (_isVirtualDeviceLogged, _loggedVirtualDeviceProblem) = (true, problem);
+            if (problem is null) _log.Write(LogEvents.VirtualDeviceFound);
+            else _log.Write(LogEvents.VirtualDeviceUnusable, endpoints.VirtualEndpointError, problem);
+        }
 
         /// <summary>
         /// Gets or sets whether audio processing is requested. Setting it starts or stops the production
@@ -494,12 +516,16 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <summary>
         /// Gets what the notification is about.
         /// </summary>
-        private ProcessingNoticeKind NoticeKind
+        internal ProcessingNoticeKind NoticeKind
         {
             get
             {
+                // First, because it contains what the usual notification about waiting outputs would say.
+                if (_sessionRecovery.Notice == SessionRecoveryNotice.Incomplete) return ProcessingNoticeKind.SessionRecoveryIncomplete;
                 ProcessingNoticeKind kind = ProcessingNotice.Select(_processingStatus, SelectedOutputDevice, _wasLostOutputMissing);
-                return kind == ProcessingNoticeKind.None ? ProcessingNotice.SelectApplications(_processingStatus, _applicationStatus, _isVirtualOutputHintVisible) : kind;
+                if (kind == ProcessingNoticeKind.None) kind = ProcessingNotice.SelectApplications(_processingStatus, _applicationStatus, _isVirtualOutputHintVisible);
+                if (kind != ProcessingNoticeKind.None) return kind;
+                return _sessionRecovery.Notice switch { SessionRecoveryNotice.Restored => ProcessingNoticeKind.SessionRecovered, SessionRecoveryNotice.Partial => ProcessingNoticeKind.SessionRecoveryPartial, _ => kind };
             }
         }
 
@@ -521,7 +547,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <summary>
         /// Gets the explanation of the notification with the remaining waiting time.
         /// </summary>
-        public string NoticeDetails => IsNoticeDismissible ? ApplicationMessages.GetNoticeDetails(NoticeKind, _applicationStatus, Localization) : ProcessingMessages.GetNoticeDetails(NoticeKind, _processingStatus, _processingController.ReconnectionTimeRemaining, _restoredOutputNames, Localization);
+        public string NoticeDetails => NoticeKind == ProcessingNoticeKind.SessionRecoveryIncomplete ? ApplicationMessages.GetSessionRecoveryDetails(_processingStatus, _applicationStatus, Localization) : IsNoticeDismissible ? ApplicationMessages.GetNoticeDetails(NoticeKind, _applicationStatus, Localization) : ProcessingMessages.GetNoticeDetails(NoticeKind, _processingStatus, _processingController.ReconnectionTimeRemaining, _restoredOutputNames, Localization);
 
         /// <summary>
         /// Gets whether the notification can be closed, because it only informs.
@@ -531,7 +557,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <summary>
         /// Gets the caption of the action that an informing notification offers.
         /// </summary>
-        public string NoticeActionCaption => ApplicationMessages.GetNoticeAction(NoticeKind, Localization);
+        public string NoticeActionCaption => ApplicationMessages.GetNoticeAction(NoticeKind, _applicationStatus, Localization);
 
         /// <summary>
         /// Gets whether an informing notification offers an action.
@@ -539,12 +565,14 @@ namespace SmartQuietCinema.Maui.ViewModels
         public bool HasNoticeAction => NoticeActionCaption.Length > 0;
 
         /// <summary>
-        /// Gets the command for that action: the review of new applications, or the sound settings of Windows.
+        /// Gets the command for that action: the review of new applications, the sound settings of Windows, or the applications that wait for their original output. The last one
+        /// leaves the notification visible until nothing waits anymore or the user closes it.
         /// </summary>
         public Command NoticeActionCommand => _noticeActionCommand ??= new Command(async () =>
         {
             if (NoticeKind == ProcessingNoticeKind.ApplicationsFound) await ReviewApplicationsAsync();
             else if (NoticeKind == ProcessingNoticeKind.VirtualOutput) await OpenSoundSettingsAsync();
+            else if (NoticeKind == ProcessingNoticeKind.SessionRecoveryIncomplete) await _applications.ShowRecoveryAsync();
         });
 
         /// <summary>
@@ -608,7 +636,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         private async Task OpenSoundSettingsAsync()
         {
             try { await Launcher.Default.OpenAsync(new Uri("ms-settings:sound")); }
-            catch (Exception exception) { _log.Write("The sound settings of Windows could not be opened.", exception); }
+            catch (Exception exception) { _log.Write(LogEvents.OperationFailed, exception, LogOperation.SoundSettings); }
         }
 
         /// <summary>
@@ -621,6 +649,11 @@ namespace SmartQuietCinema.Maui.ViewModels
             if (kind == ProcessingNoticeKind.VirtualOutput)
             {
                 _isVirtualOutputHintVisible = false;
+                RefreshNotice();
+            }
+            else if (kind is ProcessingNoticeKind.SessionRecovered or ProcessingNoticeKind.SessionRecoveryIncomplete or ProcessingNoticeKind.SessionRecoveryPartial)
+            {
+                _sessionRecovery.Dismiss();
                 RefreshNotice();
             }
             else if (_processingController.Applications is ApplicationProcessing applications)
@@ -637,6 +670,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         private void ApplyApplicationStatus()
         {
             _applicationStatus = _processingController.Applications?.Status ?? ApplicationProcessingStatus.Empty;
+            _sessionRecovery.Update(_processingStatus, _applicationStatus);
             RefreshNotice();
             OnPropertyChanged(nameof(RecoveryCaption));
             OnPropertyChanged(nameof(IsRecoveryVisible));
@@ -727,7 +761,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             _isRequesting = true;
             ApplyProcessingStatus(new(AudioProcessingState.Starting));
             try { await request(); }
-            catch (Exception exception) { _log.Write("A request to process audio failed.", exception); }
+            catch (Exception exception) { _log.Write(LogEvents.OperationFailed, exception, LogOperation.ProcessingRequest); }
             _isRequesting = false;
             ApplyProcessingStatus(_processingController.Status);
         }
@@ -844,7 +878,10 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <param name="limit">
         /// The longest time to wait for the audio devices.
         /// </param>
-        public void EndSession(TimeSpan limit)
+        /// <returns>
+        /// Whether the audio devices were released. Otherwise the next start counts the session as interrupted.
+        /// </returns>
+        public bool EndSession(TimeSpan limit)
         {
             _isShuttingDown = true;
             // Runs without the UI thread, which waits here.
@@ -853,12 +890,15 @@ namespace SmartQuietCinema.Maui.ViewModels
 
             try
             {
-                if (!audioRelease.Wait(limit)) _log.Write("The audio devices were not released before the Windows session ended.");
+                if (audioRelease.Wait(limit)) return true;
+                _log.Write(LogEvents.AudioNotReleased);
             }
             catch (AggregateException exception)
             {
-                _log.Write("Releasing the audio devices at the end of the Windows session failed.", exception);
+                _log.Write(LogEvents.AudioNotReleased, exception);
             }
+
+            return false;
         }
 
         /// <summary>
@@ -869,10 +909,10 @@ namespace SmartQuietCinema.Maui.ViewModels
         {
             // The controller raises the event on a background thread. The current status is read on the UI
             // thread, so delayed notifications cannot restore an older state.
-            _processingController.StatusChanged += () => MainThread.BeginInvokeOnMainThread(() => { if (!_isRequesting) ApplyProcessingStatus(_processingController.Status); });
-            if (_processingController.Applications is ApplicationProcessing applications) applications.Changed += () => MainThread.BeginInvokeOnMainThread(ApplyApplicationStatus);
+            _processingController.StatusChanged += () => MainThread.BeginInvokeOnMainThread(UserInterfaceCallback.Observe(() => { if (!_isRequesting) ApplyProcessingStatus(_processingController.Status); }));
+            if (_processingController.Applications is ApplicationProcessing applications) applications.Changed += () => MainThread.BeginInvokeOnMainThread(UserInterfaceCallback.Observe(ApplyApplicationStatus));
             // Raised on a system thread that must not wait, which posting to the UI thread does not do.
-            _endpointMonitor.Changed += () => MainThread.BeginInvokeOnMainThread(() => _ = RefreshOutputDevicesAsync());
+            _endpointMonitor.Changed += () => MainThread.BeginInvokeOnMainThread(UserInterfaceCallback.Observe(() => _ = RefreshOutputDevicesAsync()));
             _isProcessingSubscribed = true;
         }
 
@@ -927,6 +967,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             if (output is not null) (_preferredOutputId, _processingOutputName) = (output.Id, output.Name);
 
             _processingStatus = status;
+            _sessionRecovery.Update(status, _applicationStatus);
 
             OnPropertyChanged(nameof(IsOutputLossVisible));
             OnPropertyChanged(nameof(IsAttentionNeeded));
@@ -973,13 +1014,14 @@ namespace SmartQuietCinema.Maui.ViewModels
                 SetActiveCaptureSource(selectedDevice.Name);
 
                 SetCaptureStatus(nameof(AppResources.CaptureStarted), session.SampleRate, session.Channels);
+                _log.Write(LogEvents.CaptureStarted, selectedDevice.Name, session.SampleRate, session.Channels);
             }
             catch (Exception ex)
             {
-                _log.Write("The capture could not be started.", ex);
+                _log.Write(LogEvents.CaptureStartFailed, ex);
                 SetCaptureStatus(nameof(AppResources.CaptureStartError));
 
-                if (session is not null) await (_captureRelease = ReleaseCaptureAsync(session, "The failed capture could not be released.", nameof(AppResources.CaptureStartAndCleanupError)));
+                if (session is not null) await (_captureRelease = ReleaseCaptureAsync(session, nameof(AppResources.CaptureStartAndCleanupError)));
             }
             finally
             {
@@ -1030,9 +1072,10 @@ namespace SmartQuietCinema.Maui.ViewModels
 
             try
             {
-                if (!await ReleaseCaptureAsync(session, "The capture could not be stopped.", nameof(AppResources.CaptureStopError))) return false;
+                if (!await ReleaseCaptureAsync(session, nameof(AppResources.CaptureStopError))) return false;
 
                 CapturedBytes = session.CapturedBytes;
+                _log.Write(LogEvents.CaptureStopped, CapturedBytes);
                 SetCaptureStatus(nameof(AppResources.CaptureStopped));
                 return true;
             }
@@ -1050,10 +1093,9 @@ namespace SmartQuietCinema.Maui.ViewModels
 
         /// <summary>Releases a capture session and reports an error in the capture status and in the log.</summary>
         /// <param name="session">The session.</param>
-        /// <param name="logMessage">The description for the log.</param>
         /// <param name="errorKey">The resource key of the text for the user.</param>
         /// <returns>Whether the session was released.</returns>
-        private async Task<bool> ReleaseCaptureAsync(IAudioCaptureSession session, string logMessage, string errorKey)
+        private async Task<bool> ReleaseCaptureAsync(IAudioCaptureSession session, string errorKey)
         {
             try
             {
@@ -1062,7 +1104,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             }
             catch (Exception exception)
             {
-                _log.Write(logMessage, exception);
+                _log.Write(LogEvents.CaptureReleaseFailed, exception);
                 SetCaptureStatus(errorKey);
                 _isCaptureUnreleased = true;
                 return false;

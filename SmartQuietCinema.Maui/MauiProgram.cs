@@ -22,27 +22,37 @@ namespace SmartQuietCinema.Maui
     {
         public static MauiApp CreateMauiApp()
         {
+#if !WINDOWS
             // Read the system interface language before anything can change the culture of the application.
             CultureInfo systemCulture = CultureInfo.CurrentUICulture;
+#endif
 
             var builder = MauiApp.CreateBuilder();
 
+#if !WINDOWS
             // Register the application localization service and the store of the language selected by the user.
             builder.Services.AddSingleton<ILanguagePreferenceStore, LanguagePreferenceStore>();
             builder.Services.AddSingleton(services => new LocalizationService(systemCulture, services.GetRequiredService<ILanguagePreferenceStore>()));
-
+#endif
 
 #if WINDOWS
+            // Register what the entry point has created before the user interface: the language, the log, and the knowledge about the previous run.
+            WinUI.ApplicationRun run = WinUI.Program.CurrentRun;
+            builder.Services.AddSingleton(run);
+            builder.Services.AddSingleton(run.Localization);
+            builder.Services.AddSingleton(run.Log);
+            builder.Services.AddSingleton(new SessionRecovery(run.Previous));
+
+            // Register the access to the folder of the log for an explicit request of the user. No control uses it yet.
+            builder.Services.AddSingleton(WindowsDiagnosticLogFolder.Create(run.Log));
+
             // Register the Windows-specific audio output device provider.
             builder.Services.AddSingleton<IAudioOutputDeviceProvider, WindowsAudioDeviceEnumerator>();
 
             // Register the correction intensity shared by the slider and the audio route, and the store of the selected value.
             builder.Services.AddSingleton<CorrectionIntensity>();
             builder.Services.AddSingleton<ICorrectionIntensityStore, CorrectionIntensityStore>();
-            builder.Services.AddSingleton(services => new CorrectionIntensitySettings(services.GetRequiredService<CorrectionIntensity>(), services.GetRequiredService<ICorrectionIntensityStore>(), TimeProvider.System));
-
-            // Register the log of technical details that the interface does not show.
-            builder.Services.AddSingleton<IDiagnosticLog, WindowsDiagnosticLog>();
+            builder.Services.AddSingleton(services => new CorrectionIntensitySettings(services.GetRequiredService<CorrectionIntensity>(), services.GetRequiredService<ICorrectionIntensityStore>(), TimeProvider.System, services.GetRequiredService<IDiagnosticLog>()));
 
             // Register the notifications about sleep and resume, and the check whether a user can answer a question afterwards.
             builder.Services.AddSingleton<ISystemPowerMonitor, WindowsPowerMonitor>();
@@ -69,7 +79,7 @@ namespace SmartQuietCinema.Maui
             builder.ConfigureLifecycleEvents(events => events.AddWindows(windows => windows.OnPlatformMessage((_, message) => (Application.Current as App)?.OnPlatformMessage(message))));
 
             // Register the visibility of the diagnostic controls. The command line decides how it starts.
-            builder.Services.AddSingleton(new DiagnosticMode(WinUI.Program.Options.IsDiagnosticMode));
+            builder.Services.AddSingleton(new DiagnosticMode(WinUI.Program.Options.IsDiagnosticMode, run.Log));
 
             // Register the main page ViewModel. The window shutdown handler must reach the instance that owns the audio sessions.
             builder.Services.AddSingleton<MainPageViewModel>();

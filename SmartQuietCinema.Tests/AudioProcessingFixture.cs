@@ -1,8 +1,12 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
+using SmartQuietCinema.Maui.Services;
 
 namespace SmartQuietCinema.Tests;
 
@@ -231,16 +235,42 @@ internal sealed class ManualPowerMonitor : ISystemPowerMonitor
     public void Dispose() { }
 }
 
-/// <summary>Keeps the entries of the diagnostic log.</summary>
+/// <summary>Keeps the entries of the diagnostic log with their English texts.</summary>
+/// <remarks>An entry whose arguments do not fit its text makes the test fail where it was written, so every test also checks the texts it reaches.</remarks>
 internal sealed class MemoryDiagnosticLog : IDiagnosticLog
 {
-    private readonly ConcurrentQueue<(string Message, Exception? Error)> _entries = new();
+    private readonly ConcurrentQueue<Entry> _entries = new();
 
     /// <summary>Gets all entries in order.</summary>
-    public IReadOnlyList<(string Message, Exception? Error)> Entries => [.. _entries];
+    public IReadOnlyList<Entry> Entries => [.. _entries];
+
+    /// <summary>Gets the warnings and errors in order.</summary>
+    public IReadOnlyList<Entry> Problems => [.. _entries.Where(entry => entry.Event.Severity != LogSeverity.Information)];
+
+    /// <summary>Gets the entries about one event.</summary>
+    /// <param name="logEvent">The event.</param>
+    /// <returns>The entries in order.</returns>
+    public IReadOnlyList<Entry> Find(LogEvent logEvent) => [.. _entries.Where(entry => entry.Event == logEvent)];
 
     /// <inheritdoc />
-    public void Write(string message, Exception? error = null) => _entries.Enqueue((message, error));
+    public void Write(LogEvent logEvent, Exception? error, params object?[] arguments)
+    {
+        string text = LogTexts.Resources.GetString(logEvent.Id, CultureInfo.InvariantCulture) ?? throw new InvalidOperationException($"The event {logEvent.Id} has no text.");
+        int expected = Regex.Matches(text, @"\{(\d)").Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture) + 1).DefaultIfEmpty().Max();
+        // Named values can exceed the placeholders, because scripts need more than a reader.
+        expected = Math.Max(expected, logEvent.Fields.Count);
+        if (expected != arguments.Length) throw new InvalidOperationException($"The event {logEvent.Id} needs {expected} values, not {arguments.Length}.");
+        foreach (Enum code in arguments.OfType<Enum>().Where(code => code is not RoutedRenderRole))
+            if (LogTexts.Resources.GetString(LogEvents.GetTextKey(code), CultureInfo.InvariantCulture) is null) throw new InvalidOperationException($"{LogEvents.GetTextKey(code)} has no text.");
+        _entries.Enqueue(new(logEvent, string.Format(CultureInfo.InvariantCulture, text, arguments), error, arguments));
+    }
+
+    /// <summary>One entry.</summary>
+    /// <param name="Event">The event.</param>
+    /// <param name="Message">The English text.</param>
+    /// <param name="Error">The error, or null.</param>
+    /// <param name="Arguments">The values.</param>
+    public sealed record Entry(LogEvent Event, string Message, Exception? Error, object?[] Arguments);
 }
 
 /// <summary>Simulated default outputs. By default every role names the physical output and every request succeeds.</summary>
@@ -262,6 +292,12 @@ internal sealed class ManualDefaultEndpoints : IDefaultRenderEndpoints
     /// reports success and changes nothing.
     /// </summary>
     public Func<RoutedRenderRole, string, bool>? OnSet { get; set; }
+
+    /// <summary>Gets or sets whether the multimedia role follows every change of the console role, as observed on the computer of the project owner.</summary>
+    public bool IsCoupled { get; set; }
+
+    /// <summary>Gets or sets whether the console role follows every change of the multimedia role. Never observed, so it only covers what the documentation does not exclude.</summary>
+    public bool IsReverseCoupled { get; set; }
 
     /// <summary>Returns the simulated outputs.</summary>
     public DefaultRenderEndpoints Read() => Current;
@@ -287,6 +323,8 @@ internal sealed class ManualDefaultEndpoints : IDefaultRenderEndpoints
     {
         _requests.Enqueue((role, endpointId));
         if (OnSet?.Invoke(role, endpointId) == false) return;
+        if (IsCoupled && role == RoutedRenderRole.Console) Current = Current with { MultimediaId = endpointId };
+        if (IsReverseCoupled && role == RoutedRenderRole.Multimedia) Current = Current with { ConsoleId = endpointId };
         Current = role == RoutedRenderRole.Console ? Current with { ConsoleId = endpointId } : Current with { MultimediaId = endpointId };
     }
 }

@@ -16,6 +16,8 @@ namespace SmartQuietCinema.Maui.WinUI
         /// </summary>
         public App()
         {
+            // The event does not change what follows: without a mark as handled, Windows ends the process after the message.
+            UnhandledException += (_, args) => Program.CurrentRun.ReportFatal(FatalErrorSource.UserInterface, args.Exception ?? new InvalidOperationException(args.Message));
             this.InitializeComponent();
         }
 

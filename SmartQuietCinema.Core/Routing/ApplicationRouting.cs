@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 
@@ -72,6 +73,12 @@ namespace SmartQuietCinema.Core.Routing
         /// <summary>Gets whether nothing happens without a decision of the user, also when the application and its output are available.</summary>
         public bool IsReviewRequired => Obstacle is ApplicationRestorationObstacle.IdentityUncertain or ApplicationRestorationObstacle.OwnershipUncertain or ApplicationRestorationObstacle.IdentityReplaced;
 
+        /// <summary>
+        /// Gets whether another attempt without a decision of the user can restore the original output. Otherwise an attempt only reads the situation again, and so does every order
+        /// of the user about the application before it changes anything.
+        /// </summary>
+        public bool CanRetry => !IsReviewRequired;
+
         /// <summary>Gets whether the user can order the restoration with <see cref="ApplicationRouting.RestoreReviewedAsync"/>. Never for another program at the same path.</summary>
         public bool CanRestoreAfterReview => Obstacle is ApplicationRestorationObstacle.IdentityUncertain or ApplicationRestorationObstacle.OwnershipUncertain;
 
@@ -119,8 +126,12 @@ namespace SmartQuietCinema.Core.Routing
     /// <param name="applications">Finds the running applications.</param>
     /// <param name="endpoints">Tells whether an original output is available. The default outputs are not changed here.</param>
     /// <param name="store">Keeps the recovery state and its ownership. It must not be the store of <see cref="DefaultRenderRouting"/>.</param>
-    /// <param name="log">Receives technical details without names and paths of applications.</param>
-    internal sealed class ApplicationRouting(IAudioApplicationSource applications, IDefaultRenderEndpoints endpoints, IRoutingRecoveryStore store, IDiagnosticLog log) : IDisposable
+    /// <param name="log">
+    /// Receives every change of an application that the user selected, with its display name. Paths and other identifiers are never written, and neither are messages
+    /// of the system, because they can contain them.
+    /// </param>
+    /// <param name="recovery">Learns how the restoration of every role ended, or null.</param>
+    internal sealed class ApplicationRouting(IAudioApplicationSource applications, IDefaultRenderEndpoints endpoints, IRoutingRecoveryStore store, IDiagnosticLog log, RecoveryOperation? recovery = null) : IDisposable
     {
         /// <summary>How long the system may take to show a requested change.</summary>
         private static readonly TimeSpan VerificationTimeout = TimeSpan.FromMilliseconds(500);
@@ -135,6 +146,8 @@ namespace SmartQuietCinema.Core.Routing
         private readonly HashSet<(ApplicationIdentity Application, RoutedRenderRole Role)> _observed = [];
         // The applications that are redirected now, with their own outputs as the user confirmed them.
         private readonly Dictionary<ApplicationIdentity, ApplicationRoute> _redirected = [];
+        // What was recorded last about waiting applications. Attempts are repeated often, and only a new obstacle is worth an entry in the log.
+        private readonly Dictionary<ApplicationIdentity, ApplicationRestorationObstacle> _loggedObstacles = [];
         private IRoutingRecoveryLease? _lease;
         private ApplicationRoutingState _state = ApplicationRoutingState.Empty;
 
@@ -143,6 +156,9 @@ namespace SmartQuietCinema.Core.Routing
 
         /// <summary>Gets whether stored recovery information was unusable and had to be moved aside. The user should then check the outputs of the applications in Windows.</summary>
         public bool HasLostRecovery { get; private set; }
+
+        /// <summary>Gets how many applications this instance switched back to an output of their own so far. An application counts when nothing is left to do for it.</summary>
+        public int RestoredCount { get; private set; }
 
         /// <summary>Gets the applications that are redirected now, with the outputs that they will get back.</summary>
         public IReadOnlyList<ApplicationRoute> Redirected => [.. _redirected.Values];
@@ -170,7 +186,10 @@ namespace SmartQuietCinema.Core.Routing
                 foreach (ApplicationRoute route in routes)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    outcomes.Add(await RedirectAsync(route, temporaryEndpointId, running, cancellationToken).ConfigureAwait(false));
+                    ApplicationRouteOutcome outcome = await RedirectAsync(route, temporaryEndpointId, running, cancellationToken).ConfigureAwait(false);
+                    // The entry about a failed change was written together with its error.
+                    if (outcome is not (ApplicationRouteOutcome.Redirected or ApplicationRouteOutcome.Failed)) log.Write(LogEvents.ApplicationRedirectFailed, route.DisplayName, outcome);
+                    outcomes.Add(outcome);
                 }
 
                 return outcomes;
@@ -199,9 +218,17 @@ namespace SmartQuietCinema.Core.Routing
                     ApplicationAnswer answer = ApplicationAnswer.Ask(FindProven(entry, running, out _));
                     if (answer.State != ApplicationAnswerState.Confirmed) continue;
                     ApplicationRecoveryEntry remaining = entry;
-                    foreach (RoutedRenderRole role in Roles)
-                        if (entry[role] is ApplicationRoleRecovery recovery && !answer[role].IsAssignment(recovery.TemporaryEndpointId)) remaining = remaining.With(role, null);
-                    if (remaining == entry || !TrySave(_state.With(remaining))) continue;
+                    RoutedRenderRole[] changedRoles = [.. Roles.Where(role => entry[role] is ApplicationRoleRecovery recovery && !answer[role].IsAssignment(recovery.TemporaryEndpointId))];
+                    foreach (RoutedRenderRole role in changedRoles) remaining = remaining.With(role, null);
+                    if (changedRoles.Length == 0 || !TrySave(_state.With(remaining))) continue;
+                    foreach (RoutedRenderRole role in changedRoles)
+                    {
+                        bool isOriginal = answer[role].IsAssignment(entry[role]!.OriginalEndpointId);
+                        LogUnchanged(entry, role, isOriginal);
+                        // Otherwise it ends before any restoration begins, and the later result is not about it.
+                        if (recovery?.IsOpen == true) recovery.Record(entry.Application, role, isOriginal ? RecoveryOutcome.Restored : RecoveryOutcome.Kept);
+                    }
+
                     Forget(remaining);
                     changed.Add(entry.Application);
                 }
@@ -235,7 +262,7 @@ namespace SmartQuietCinema.Core.Routing
                 foreach (ApplicationIdentity application in removed)
                 {
                     _redirected.Remove(application);
-                    if (_state.Find(application) is ApplicationRecoveryEntry entry) await RestoreAsync(entry, running, CancellationToken.None).ConfigureAwait(false);
+                    if (_state.Find(application) is ApplicationRecoveryEntry entry) await RestoreAsync(entry, running, isLater: false, CancellationToken.None).ConfigureAwait(false);
                 }
             }
             finally { Release(running); }
@@ -256,6 +283,8 @@ namespace SmartQuietCinema.Core.Routing
             {
                 if (_state.Find(application) is not ApplicationRecoveryEntry entry)
                 {
+                    // If it still waits for this instance, the entry disappeared without it, so nobody knows how it ended. Otherwise this instance has finished it already.
+                    if (Pending.Any(pending => pending.Application == application)) recovery?.MarkLost();
                     Pending = [.. Pending.Where(pending => pending.Application != application)];
                     return;
                 }
@@ -269,7 +298,7 @@ namespace SmartQuietCinema.Core.Routing
                     if (!TrySave(_state.With(entry))) return;
                 }
 
-                PendingApplicationRestoration? remaining = Describe(entry, await RestoreAsync(entry, running, CancellationToken.None).ConfigureAwait(false), running);
+                PendingApplicationRestoration? remaining = Describe(entry, await RestoreAsync(entry, running, isLater: true, CancellationToken.None).ConfigureAwait(false), running);
                 Pending = [.. Pending.Where(pending => pending.Application != application), .. remaining is null ? Array.Empty<PendingApplicationRestoration>() : [remaining]];
             }
             finally
@@ -301,7 +330,14 @@ namespace SmartQuietCinema.Core.Routing
             if (!TryOpenState()) return false;
             try
             {
-                if (_state.Find(application) is ApplicationRecoveryEntry entry && !TrySave(_state.With(entry with { Console = null, Multimedia = null }))) return false;
+                if (_state.Find(application) is ApplicationRecoveryEntry entry)
+                {
+                    if (!TrySave(_state.With(entry with { Console = null, Multimedia = null }))) return false;
+                    log.Write(LogEvents.ApplicationAbandoned, entry.DisplayName);
+                    foreach (RoutedRenderRole role in Roles.Where(role => entry[role] is not null)) recovery?.Record(application, role, RecoveryOutcome.Abandoned);
+                    _loggedObstacles.Remove(application);
+                }
+
                 Close(application);
                 _redirected.Remove(application);
                 _observed.RemoveWhere(role => role.Application == application);
@@ -333,10 +369,9 @@ namespace SmartQuietCinema.Core.Routing
                 foreach (ApplicationRecoveryEntry entry in _state.Entries)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (Describe(entry, await RestoreAsync(entry, running, cancellationToken).ConfigureAwait(false), running) is not PendingApplicationRestoration remaining) continue;
-                    pending.Add(remaining);
-                    // A closed application is expected and can be tried many times.
-                    if (remaining.Obstacle is not (ApplicationRestorationObstacle.NotRunning or ApplicationRestorationObstacle.NotAnswering)) log.Write($"An application did not get its output back: {remaining.Obstacle}.");
+                    // An entry that does not belong to the present redirection is from an earlier run or has waited.
+                    bool isLater = !_redirected.ContainsKey(entry.Application);
+                    if (Describe(entry, await RestoreAsync(entry, running, isLater, cancellationToken).ConfigureAwait(false), running) is PendingApplicationRestoration remaining) pending.Add(remaining);
                 }
 
                 Pending = pending;
@@ -404,6 +439,7 @@ namespace SmartQuietCinema.Core.Routing
             if (!TrySave(_state.With(entry))) return ApplicationRouteOutcome.NotRecoverable;
             Keep(application);
             foreach (RoutedRenderRole role in roles) _observed.Add((route.Identity, role));
+            log.Write(LogEvents.ApplicationRecoveryStored, route.DisplayName, string.Join(", ", roles));
 
             try
             {
@@ -412,12 +448,13 @@ namespace SmartQuietCinema.Core.Routing
                     cancellationToken.ThrowIfCancellationRequested();
                     if (CheckUnchanged(application, route, [role]) is ApplicationRouteOutcome interrupted)
                     {
-                        await RestoreAsync(entry, running, CancellationToken.None).ConfigureAwait(false);
+                        await RollBackAsync(entry, running).ConfigureAwait(false);
                         return interrupted;
                     }
 
                     application.Assign(role, temporaryEndpointId);
                     if (!await WaitUntilAsync(() => ApplicationAnswer.Read(application, role).IsAssignment(temporaryEndpointId)).ConfigureAwait(false)) throw new InvalidOperationException($"The {role} output of an application did not change.");
+                    log.Write(LogEvents.ApplicationRedirected, route.DisplayName, role, GetName(route[role]!));
                 }
 
                 _redirected[route.Identity] = route;
@@ -425,10 +462,19 @@ namespace SmartQuietCinema.Core.Routing
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
-                log.Write($"An application was not redirected: {exception.GetType().Name} 0x{exception.HResult:X8}.");
-                await RestoreAsync(entry, running, CancellationToken.None).ConfigureAwait(false);
+                log.Write(LogEvents.ApplicationRedirectFailed, route.DisplayName, LogEvents.Describe(exception));
+                await RollBackAsync(entry, running).ConfigureAwait(false);
                 return ApplicationRouteOutcome.Failed;
             }
+        }
+
+        /// <summary>Gives an application back what an unsuccessful redirection has already changed.</summary>
+        /// <param name="entry">The recovery information.</param>
+        /// <param name="running">The running processes.</param>
+        /// <returns>A task that completes after the attempt.</returns>
+        private async Task RollBackAsync(ApplicationRecoveryEntry entry, IReadOnlyList<IAudioApplication> running)
+        {
+            if (await RestoreAsync(entry, running, isLater: false, CancellationToken.None).ConfigureAwait(false) is null) log.Write(LogEvents.ApplicationRolledBack, entry.DisplayName);
         }
 
         /// <summary>Checks whether an application still has the outputs that the user saw.</summary>
@@ -468,58 +514,109 @@ namespace SmartQuietCinema.Core.Routing
             return proven;
         }
 
+        /// <summary>Resolves the owned roles of one application and records a new obstacle.</summary>
+        /// <param name="entry">The recovery information.</param>
+        /// <param name="running">The running processes.</param>
+        /// <param name="isLater">Whether the output returns only after an interruption or a wait. It only selects the entry in the log.</param>
+        /// <param name="cancellationToken">Stops before the next role.</param>
+        /// <returns>Null when the application is resolved, otherwise what prevents it.</returns>
+        private async Task<ApplicationRestorationObstacle?> RestoreAsync(ApplicationRecoveryEntry entry, IReadOnlyList<IAudioApplication> running, bool isLater, CancellationToken cancellationToken)
+        {
+            ApplicationRestorationObstacle? obstacle = await RestoreRolesAsync(entry, running, isLater, cancellationToken).ConfigureAwait(false);
+            if (obstacle is not ApplicationRestorationObstacle found) _loggedObstacles.Remove(entry.Application);
+            else if (!_loggedObstacles.TryGetValue(entry.Application, out ApplicationRestorationObstacle known) || known != found)
+            {
+                _loggedObstacles[entry.Application] = found;
+                bool isDecisionRequired = found is ApplicationRestorationObstacle.IdentityUncertain or ApplicationRestorationObstacle.OwnershipUncertain or ApplicationRestorationObstacle.IdentityReplaced;
+                log.Write(isDecisionRequired ? LogEvents.ApplicationDecisionRequired : LogEvents.ApplicationWaiting, entry.DisplayName, found);
+            }
+
+            return obstacle;
+        }
+
         /// <summary>Resolves the owned roles of one application and stores the progress after each one.</summary>
         /// <param name="entry">The recovery information.</param>
         /// <param name="running">The running processes.</param>
+        /// <param name="isLater">Whether the output returns only after an interruption or a wait.</param>
         /// <param name="cancellationToken">Stops before the next role.</param>
         /// <returns>Null when the application is resolved, otherwise what prevents it.</returns>
-        private async Task<ApplicationRestorationObstacle?> RestoreAsync(ApplicationRecoveryEntry entry, IReadOnlyList<IAudioApplication> running, CancellationToken cancellationToken)
+        private async Task<ApplicationRestorationObstacle?> RestoreRolesAsync(ApplicationRecoveryEntry entry, IReadOnlyList<IAudioApplication> running, bool isLater, CancellationToken cancellationToken)
         {
             ApplicationAnswer answer = ApplicationAnswer.Ask(FindProven(entry, running, out ApplicationRestorationObstacle unproven));
             if (answer.Process is not IAudioApplication application) return unproven;
             if (answer.State != ApplicationAnswerState.Confirmed) return answer.State == ApplicationAnswerState.NotAnswering ? ApplicationRestorationObstacle.NotAnswering : ApplicationRestorationObstacle.Failed;
 
             ApplicationRestorationObstacle? obstacle = null;
+            bool isRestored = false;
             foreach (RoutedRenderRole role in Roles)
             {
-                if (entry[role] is not ApplicationRoleRecovery recovery) continue;
+                if (entry[role] is not ApplicationRoleRecovery stored) continue;
                 cancellationToken.ThrowIfCancellationRequested();
-                if (await RestoreAsync(application, role, recovery, isOwnershipCertain: recovery.TemporaryEndpointId is not null || _observed.Contains((entry.Application, role))).ConfigureAwait(false) is ApplicationRestorationObstacle found) { obstacle = found; continue; }
+                bool isOwnershipCertain = stored.TemporaryEndpointId is not null || _observed.Contains((entry.Application, role));
+                (ApplicationRestorationObstacle? found, RoleEnd end) = await RestoreAsync(application, entry.DisplayName, role, stored, isOwnershipCertain).ConfigureAwait(false);
+                if (found is not null) { obstacle = found; continue; }
+                if (end == RoleEnd.Switched) log.Write(isLater ? LogEvents.ApplicationRestoredLater : LogEvents.ApplicationRestored, entry.DisplayName, role, GetName(stored.OriginalEndpointId));
+                else LogUnchanged(entry, role, end == RoleEnd.AlreadyOriginal);
+                recovery?.Record(entry.Application, role, end == RoleEnd.Kept ? RecoveryOutcome.Kept : RecoveryOutcome.Restored);
+                isRestored |= end == RoleEnd.Switched;
                 entry = entry.With(role, null);
                 // When the progress cannot be stored, the older entry stays. Every later attempt checks the current outputs first.
                 TrySave(_state.With(entry));
             }
 
+            if (isRestored && obstacle is null) RestoredCount++;
             Forget(entry);
             return obstacle;
         }
 
+        /// <summary>Records a role that does not have the temporary output anymore although nothing was requested for it.</summary>
+        /// <param name="entry">The recovery information.</param>
+        /// <param name="role">The role.</param>
+        /// <param name="isOriginal">Whether it has the original output.</param>
+        private void LogUnchanged(ApplicationRecoveryEntry entry, RoutedRenderRole role, bool isOriginal)
+        {
+            if (isOriginal) log.Write(LogEvents.ApplicationAlreadyOriginal, entry.DisplayName, role, GetName(entry[role]!.OriginalEndpointId));
+            else log.Write(LogEvents.ApplicationOutputKept, entry.DisplayName, role);
+        }
+
         /// <summary>Gives one role its original output back, if it still has the temporary one.</summary>
         /// <param name="application">A process of the application.</param>
+        /// <param name="name">The recorded name for the log.</param>
         /// <param name="role">The role.</param>
-        /// <param name="recovery">The recovery information of the role.</param>
+        /// <param name="stored">The recovery information of the role.</param>
         /// <param name="isOwnershipCertain">
         /// Whether the temporary output can only come from this class. An own temporary output is certain, because nobody selects the virtual endpoint by accident.
         /// </param>
-        /// <returns>Null when the role is resolved, which includes a newer decision of the user. Otherwise what prevents the restoration.</returns>
-        private async Task<ApplicationRestorationObstacle?> RestoreAsync(IAudioApplication application, RoutedRenderRole role, ApplicationRoleRecovery recovery, bool isOwnershipCertain)
+        /// <returns>
+        /// Null when the role is resolved, otherwise what prevents the restoration. The second value tells how it was resolved. Another output than the temporary one
+        /// resolves it as well.
+        /// </returns>
+        private async Task<(ApplicationRestorationObstacle? Obstacle, RoleEnd End)> RestoreAsync(IAudioApplication application, string name, RoutedRenderRole role, ApplicationRoleRecovery stored, bool isOwnershipCertain)
         {
             ApplicationPreference current = ApplicationAnswer.Read(application, role);
-            if (current.State == ApplicationPreferenceState.ProcessEnded) return ApplicationRestorationObstacle.NotRunning;
-            if (current.State == ApplicationPreferenceState.NotAnswering) return ApplicationRestorationObstacle.NotAnswering;
-            if (!current.IsConfirmed) return ApplicationRestorationObstacle.Failed;
-            if (!current.IsAssignment(recovery.TemporaryEndpointId)) return null;
+            if (current.State == ApplicationPreferenceState.ProcessEnded) return (ApplicationRestorationObstacle.NotRunning, default);
+            if (current.State == ApplicationPreferenceState.NotAnswering) return (ApplicationRestorationObstacle.NotAnswering, default);
+            if (!current.IsConfirmed) return (ApplicationRestorationObstacle.Failed, default);
+            if (!current.IsAssignment(stored.TemporaryEndpointId)) return (null, current.IsAssignment(stored.OriginalEndpointId) ? RoleEnd.AlreadyOriginal : RoleEnd.Kept);
             try
             {
                 // It is not proven that an application stays audible when a missing device is assigned to it, so the role waits for the device.
-                if (!endpoints.IsActive(recovery.OriginalEndpointId)) return ApplicationRestorationObstacle.OutputUnavailable;
+                if (!endpoints.IsActive(stored.OriginalEndpointId)) return (ApplicationRestorationObstacle.OutputUnavailable, default);
                 // After the check of the device, because a review cannot help before the device returns.
-                if (!isOwnershipCertain) return ApplicationRestorationObstacle.OwnershipUncertain;
-                application.Assign(role, recovery.OriginalEndpointId);
-                if (await WaitUntilAsync(() => ApplicationAnswer.Read(application, role) is { IsConfirmed: true } now && !now.IsAssignment(recovery.TemporaryEndpointId)).ConfigureAwait(false)) return null;
+                if (!isOwnershipCertain) return (ApplicationRestorationObstacle.OwnershipUncertain, default);
+                application.Assign(role, stored.OriginalEndpointId);
+                bool isOriginal = false;
+                bool isResolved = await WaitUntilAsync(() =>
+                {
+                    if (ApplicationAnswer.Read(application, role) is not { IsConfirmed: true } now) return false;
+                    isOriginal = now.IsAssignment(stored.OriginalEndpointId);
+                    return !now.IsAssignment(stored.TemporaryEndpointId);
+                }).ConfigureAwait(false);
+                // A third output was assigned at the same moment. It stays, and it is no restoration.
+                if (isResolved) return (null, isOriginal ? RoleEnd.Switched : RoleEnd.Kept);
             }
-            catch (Exception exception) { log.Write($"The {role} output of an application was not restored: {exception.GetType().Name} 0x{exception.HResult:X8}."); }
-            return ApplicationRestorationObstacle.Failed;
+            catch (Exception exception) { log.Write(LogEvents.ApplicationRestoreFailed, name, role, LogEvents.Describe(exception)); }
+            return (ApplicationRestorationObstacle.Failed, default);
         }
 
         /// <summary>Takes the ownership and reads the stored state, unless this instance owns it already.</summary>
@@ -534,9 +631,11 @@ namespace SmartQuietCinema.Core.Routing
                 if (lease is null) return false;
                 string? content = lease.Read();
                 try { _state = content is null ? ApplicationRoutingState.Empty : ApplicationRoutingState.Parse(content); }
-                catch (InvalidDataException exception)
+                catch (InvalidDataException)
                 {
-                    log.Write($"{exception.Message} {lease.Quarantine()}");
+                    lease.Quarantine();
+                    recovery?.MarkLost();
+                    log.Write(LogEvents.ApplicationRecoveryLost);
                     (_state, HasLostRecovery) = (ApplicationRoutingState.Empty, true);
                 }
 
@@ -546,7 +645,7 @@ namespace SmartQuietCinema.Core.Routing
             catch (Exception exception)
             {
                 lease?.Dispose();
-                log.Write("The application routing state could not be opened.", exception);
+                log.Write(LogEvents.ApplicationRecoveryFailed, exception);
                 return false;
             }
         }
@@ -572,7 +671,7 @@ namespace SmartQuietCinema.Core.Routing
             }
             catch (Exception exception)
             {
-                log.Write("The application routing state could not be stored.", exception);
+                log.Write(LogEvents.ApplicationRecoveryFailed, exception);
                 return false;
             }
         }
@@ -585,7 +684,7 @@ namespace SmartQuietCinema.Core.Routing
             try { return applications.FindProcesses([.. wanted]); }
             catch (Exception exception)
             {
-                log.Write($"The running applications could not be read: {exception.GetType().Name} 0x{exception.HResult:X8}.");
+                log.Write(LogEvents.ApplicationsUnreadable, LogOperation.RunningApplications, LogEvents.Describe(exception));
                 return [];
             }
         }
@@ -637,6 +736,19 @@ namespace SmartQuietCinema.Core.Routing
             }
 
             return true;
+        }
+
+        /// <summary>How a role without an obstacle was resolved.</summary>
+        private enum RoleEnd
+        {
+            /// <summary>It has another output, which stays.</summary>
+            Kept,
+
+            /// <summary>It had the original output already.</summary>
+            AlreadyOriginal,
+
+            /// <summary>This class switched it to the original output.</summary>
+            Switched,
         }
     }
 }

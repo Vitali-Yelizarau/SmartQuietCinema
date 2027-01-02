@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
@@ -140,7 +141,7 @@ namespace SmartQuietCinema.Maui.Services
             try { result = await _controller.AssignExitOutputAsync(outputId).WaitAsync(ResponseTimeout, _time); }
             catch (TimeoutException exception)
             {
-                _log.Write("Windows did not switch to the output selected for the time after closing in time.", exception);
+                _log.Write(LogEvents.OperationFailed, exception, LogOperation.ExitOutput);
                 result = ExitOutputResult.Failed;
             }
 
@@ -250,7 +251,7 @@ namespace SmartQuietCinema.Maui.Services
         {
             bool isInEffect = false;
             try { isInEffect = await _controller.IsRestorationInEffectAsync().WaitAsync(ResponseTimeout, _time); }
-            catch (Exception exception) { _log.Write("The restored outputs could not be verified for the dialog before closing.", exception); }
+            catch (Exception exception) { _log.Write(LogEvents.OperationFailed, exception, LogOperation.RestorationCheck); }
 
             ExitPromptState state = isInEffect ? ExitPromptState.Restored : ExitPromptState.Changed;
             if (State == state) return;
@@ -269,7 +270,7 @@ namespace SmartQuietCinema.Maui.Services
             }
             catch (Exception exception)
             {
-                _log.Write("The output devices could not be read for the dialog before closing.", exception);
+                _log.Write(LogEvents.DevicesUnreadable, exception, LogOperation.ExitDialogDevices);
                 ShowOutputs(Array.Empty<AudioOutputDevice>());
             }
         }

@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 
@@ -89,6 +90,7 @@ namespace SmartQuietCinema.Core.Routing
         private readonly SemaphoreSlim _lifecycle;
         private readonly TimeProvider _time;
         private readonly IDiagnosticLog _log;
+        private readonly Action _settleRecovery;
         private readonly ApplicationRouting _routing;
         private readonly DeferredApplicationRecovery _recovery;
         private readonly ApplicationNotices _notices = new();
@@ -114,11 +116,13 @@ namespace SmartQuietCinema.Core.Routing
         /// <param name="getOriginalOutputs">Supplies the default outputs that processing has replaced, or null while it owns none. Called with the semaphore.</param>
         /// <param name="lifecycle">The lifecycle semaphore of the controller.</param>
         /// <param name="time">The clock.</param>
-        /// <param name="log">Receives technical details without names and paths of applications.</param>
-        internal ApplicationProcessing(ApplicationRoutingPorts ports, IAudioOutputDeviceProvider endpointProvider, IDefaultRenderEndpoints defaultEndpoints, Func<IReadOnlyList<string>?> getOriginalOutputs, SemaphoreSlim lifecycle, TimeProvider time, IDiagnosticLog log)
+        /// <param name="log">Receives the changes of selected applications. New applications are only counted, because the user did not select them.</param>
+        /// <param name="recovery">Learns how the restoration of every application ended.</param>
+        /// <param name="settleRecovery">Called with the semaphore after an attempt outside the operations of the controller, so it can recognize the end of a recovery.</param>
+        internal ApplicationProcessing(ApplicationRoutingPorts ports, IAudioOutputDeviceProvider endpointProvider, IDefaultRenderEndpoints defaultEndpoints, Func<IReadOnlyList<string>?> getOriginalOutputs, SemaphoreSlim lifecycle, TimeProvider time, IDiagnosticLog log, RecoveryOperation recovery, Action settleRecovery)
         {
-            (_ports, _endpointProvider, _defaultEndpoints, _getOriginalOutputs, _lifecycle, _time, _log) = (ports, endpointProvider, defaultEndpoints, getOriginalOutputs, lifecycle, time, log);
-            _routing = new(ports.Applications, defaultEndpoints, ports.RecoveryStore, log);
+            (_ports, _endpointProvider, _defaultEndpoints, _getOriginalOutputs, _lifecycle, _time, _log, _settleRecovery) = (ports, endpointProvider, defaultEndpoints, getOriginalOutputs, lifecycle, time, log, settleRecovery);
+            _routing = new(ports.Applications, defaultEndpoints, ports.RecoveryStore, log, recovery);
             _recovery = new(_routing, lifecycle, () => _virtualEndpointId is null && !_isDisposed, time);
         }
 
@@ -127,6 +131,15 @@ namespace SmartQuietCinema.Core.Routing
 
         /// <summary>Gets what the user interface has to show.</summary>
         public ApplicationProcessingStatus Status => Volatile.Read(ref _status);
+
+        /// <summary>Gets how many applications were switched back to an output of their own so far.</summary>
+        internal int RestoredCount => _routing.RestoredCount;
+
+        /// <summary>Gets the applications that still wait for their own output. In contrast to <see cref="Status"/> also current before it is published.</summary>
+        internal IReadOnlyList<ApplicationIdentity> Waiting => [.. _routing.Pending.Select(pending => pending.Application)];
+
+        /// <summary>Gets whether applications can be redirected now, so their present outputs are no result of a restoration.</summary>
+        internal bool IsRedirecting => _virtualEndpointId is not null;
 
         /// <summary>Gets the consent of the present activation, which can be used again after a sleep. Null when the user was not asked.</summary>
         internal ConfirmedApplicationSelection? Consent => _consent;
@@ -325,6 +338,7 @@ namespace SmartQuietCinema.Core.Routing
                 if (_virtualEndpointId is not null || _isDisposed) return;
                 await Task.Run(action).ConfigureAwait(false);
                 FollowPending(isTried: true);
+                _settleRecovery();
                 Publish();
             }
             finally { _lifecycle.Release(); }
@@ -351,6 +365,7 @@ namespace SmartQuietCinema.Core.Routing
             ApplicationProcessingStatus before = Status;
             if (before.New.SequenceEqual(status.New) && before.Failed.SequenceEqual(status.Failed) && ReferenceEquals(before.Pending, status.Pending) && before.HasLostRecovery == status.HasLostRecovery) return;
             Volatile.Write(ref _status, status);
+            if (status.New.Count > before.New.Count) _log.Write(LogEvents.ApplicationsFound, status.New.Count);
             Changed?.Invoke();
         }
 
@@ -370,7 +385,7 @@ namespace SmartQuietCinema.Core.Routing
             }
             catch (Exception exception)
             {
-                _log.Write($"The applications with audio could not be read: {exception.GetType().Name} 0x{exception.HResult:X8}.");
+                _log.Write(LogEvents.ApplicationsUnreadable, LogOperation.AudioSessions, LogEvents.Describe(exception));
                 return new(redirected, []);
             }
             finally
@@ -392,7 +407,7 @@ namespace SmartQuietCinema.Core.Routing
             }
             catch (Exception exception)
             {
-                _log.Write($"The default outputs could not be read: {exception.GetType().Name} 0x{exception.HResult:X8}.");
+                _log.Write(LogEvents.DevicesUnreadable, exception, LogOperation.DefaultOutputs);
                 return [];
             }
         }
@@ -445,7 +460,7 @@ namespace SmartQuietCinema.Core.Routing
             {
                 try { await runAsync(watch).ConfigureAwait(false); }
                 catch (OperationCanceledException) { }
-                catch (Exception exception) { _log.Write($"Applications are not observed anymore: {exception.GetType().Name} 0x{exception.HResult:X8}."); }
+                catch (Exception exception) { _log.Write(LogEvents.ApplicationsNotObserved, LogEvents.Describe(exception)); }
             });
         }
 
@@ -465,6 +480,7 @@ namespace SmartQuietCinema.Core.Routing
                 try
                 {
                     if (!ReferenceEquals(_watch, watch)) return;
+                    _settleRecovery();
                     Publish();
                     if (_routing.Pending.Count > 0) continue;
                     Volatile.Write(ref _watch, null);
@@ -536,14 +552,14 @@ namespace SmartQuietCinema.Core.Routing
                 _version = version;
                 Dispose();
                 try { _registration = owner._ports.Sessions.Watch(watch.Signal); }
-                catch (Exception exception) { owner._log.Write($"New audio sessions are not reported: {exception.GetType().Name} 0x{exception.HResult:X8}."); }
+                catch (Exception exception) { owner._log.Write(LogEvents.ApplicationsNotObserved, LogEvents.Describe(exception)); }
             }
 
             /// <summary>Ends the registration.</summary>
             public void Dispose()
             {
                 try { _registration?.Dispose(); }
-                catch (Exception exception) { owner._log.Write($"The registration for audio sessions was not released: {exception.GetType().Name} 0x{exception.HResult:X8}."); }
+                catch (Exception exception) { owner._log.Write(LogEvents.OperationFailed, exception, LogOperation.SessionRegistration); }
                 _registration = null;
             }
         }

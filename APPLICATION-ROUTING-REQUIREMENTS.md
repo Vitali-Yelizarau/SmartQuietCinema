@@ -271,6 +271,16 @@ No entry expires. An automatic restoration needs all of these facts; otherwise t
 
 While entries exist and processing is off, one button in the main window shows their number. Its dialog lists the application, the original and the present output and the reason. It offers **Try again** for all entries, and for a single one **Do not restore** (with a second question) and, after a review, **Restore device**. Giving up an entry changes no setting of Windows. After a successful restoration the button disappears.
 
+**Try again** reads the situation of every entry again and restores those that need no decision. It never restores an entry that needs one. The dialog therefore shows it only while at least one entry can be restored that way (`PendingApplicationRestoration.CanRetry`):
+
+| Reason | Try again | Restore device |
+| --- | --- | --- |
+| The application does not run, does not answer yet, its output is missing, or Windows refused the change | Yes | No |
+| The ownership or the identity of the application is uncertain | No | Yes |
+| Another program is installed in its place | No | No |
+
+If every entry needs a decision, an attempt could only notice that the user has selected another output in Windows meanwhile. Nothing is lost without the button: **Restore device** reads the output first and keeps a newer choice in the same way, and a new audio session, a changed device and the next start repeat the check. The button appears and disappears while the dialog is open, when the situation changes.
+
 ### Hint about the Virtual Output (Task #014.2.4)
 
 If Windows plays to a virtual device that processing can use while processing is off, a neutral notification says so and can open the Windows sound settings. Nothing is changed. It appears once, and again only after another default output was seen. It is independent of the routing of applications.
@@ -299,7 +309,7 @@ Recorded by the read-only check scripts of the package:
 - After Spotify was closed during processing exactly one restoration was waiting. At a later check, after Spotify had been started again, both roles named MIDDLETON and none was waiting. The checks were started by hand, so they do not show how long the restoration took.
 - At the end all six default devices were the same as before, and the stored outputs of other applications never changed.
 
-The application log contains the matching starts and ends of processing and no error, exception or failed restoration. It does not record the restoration of single applications.
+The application log contains the matching starts and ends of processing and no error, exception or failed restoration. It does not record the restoration of single applications. (Since Task #015 the log records it with the events `APR-004` to `APR-012` and `APR-020`; see `LOGGING.md`.)
 
 Reported by the owner, not recorded:
 
@@ -311,8 +321,9 @@ Reported by the owner, not recorded:
 
 ## Remaining Work
 
-- Never tested with a real device or application: the redirection of a desktop application or a browser, several applications at once, a disconnected own output, sleep or a lost Bluetooth output while an application is redirected, a restoration after a crash or restart of SmartQuietCinema, a fullscreen application, an application running as administrator, and another computer or Windows version.
+- Never tested with a real device or application: the redirection of a desktop application or a browser, several applications at once, a disconnected own output, sleep or a lost Bluetooth output while an application is redirected, a restoration after a restart of Windows or a fatal error inside SmartQuietCinema, a fullscreen application, an application running as administrator, and another computer or Windows version.
 - The texts of package v13.1 were checked with simulated windows only.
+- A restoration after a forced termination was accepted later the same day with one application (packages v14.1 and v14.2 of Task #015): the next start asked for a decision, and **Restore device** returned both roles. See `LOGGING.md` (section Physical Acceptance).
 - Option C of Task #014.2.4 stays an experiment in the virtual machine. Its restrictions are unchanged.
 
 ### Implemented Components

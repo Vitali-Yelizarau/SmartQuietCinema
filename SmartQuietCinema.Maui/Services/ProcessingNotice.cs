@@ -47,6 +47,15 @@ namespace SmartQuietCinema.Maui.Services
 
         /// <summary>Processing is off, and Windows plays on the virtual device without a known reason.</summary>
         VirtualOutput,
+
+        /// <summary>The previous session was interrupted, and all original outputs were restored at the start.</summary>
+        SessionRecovered,
+
+        /// <summary>The previous session was interrupted, and some original outputs are not restored yet.</summary>
+        SessionRecoveryIncomplete,
+
+        /// <summary>The previous session was interrupted, and Windows keeps another output than the original one for a role. Nothing waits anymore.</summary>
+        SessionRecoveryPartial,
     }
 
     /// <summary>How urgent the notification is. It decides the color of the border, which only supports the text.</summary>
@@ -118,7 +127,7 @@ namespace SmartQuietCinema.Maui.Services
         /// <summary>Gets whether the user can close a notification. The others describe a state that closing would not end.</summary>
         /// <param name="kind">The content of the notification.</param>
         /// <returns>Whether it has a button for that.</returns>
-        public static bool IsDismissible(ProcessingNoticeKind kind) => kind is ProcessingNoticeKind.ApplicationsFailed or ProcessingNoticeKind.ApplicationsFound or ProcessingNoticeKind.ApplicationRecoveryLost or ProcessingNoticeKind.VirtualOutput;
+        public static bool IsDismissible(ProcessingNoticeKind kind) => kind is ProcessingNoticeKind.ApplicationsFailed or ProcessingNoticeKind.ApplicationsFound or ProcessingNoticeKind.ApplicationRecoveryLost or ProcessingNoticeKind.VirtualOutput or ProcessingNoticeKind.SessionRecovered or ProcessingNoticeKind.SessionRecoveryIncomplete or ProcessingNoticeKind.SessionRecoveryPartial;
 
         /// <summary>Gets the urgency of a notification.</summary>
         /// <param name="kind">The content of the notification.</param>
@@ -126,7 +135,7 @@ namespace SmartQuietCinema.Maui.Services
         public static ProcessingNoticeTone GetTone(ProcessingNoticeKind kind) => kind switch
         {
             ProcessingNoticeKind.TimedOut or ProcessingNoticeKind.ContinueFailed or ProcessingNoticeKind.RestoreFailed => ProcessingNoticeTone.Error,
-            ProcessingNoticeKind.OutputReturned or ProcessingNoticeKind.OtherOutputSelected or ProcessingNoticeKind.ApplicationsFound or ProcessingNoticeKind.VirtualOutput => ProcessingNoticeTone.Action,
+            ProcessingNoticeKind.OutputReturned or ProcessingNoticeKind.OtherOutputSelected or ProcessingNoticeKind.ApplicationsFound or ProcessingNoticeKind.VirtualOutput or ProcessingNoticeKind.SessionRecovered => ProcessingNoticeTone.Action,
             _ => ProcessingNoticeTone.Warning,
         };
     }

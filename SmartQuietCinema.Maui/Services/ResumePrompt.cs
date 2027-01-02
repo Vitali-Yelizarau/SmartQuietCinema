@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
@@ -115,12 +116,13 @@ namespace SmartQuietCinema.Maui.Services
         {
             if (!CanResume) return;
             IsStarting = true;
+            _log.Write(LogEvents.ResumeConfirmed);
             RaiseChanged();
 
             try { IsConsentRequired = !await _controller.ConfirmResumeAsync(SleepCycle).WaitAsync(StartTimeout, _time); }
             catch (TimeoutException exception)
             {
-                _log.Write("Audio processing did not start in time after the computer resumed from sleep.", exception);
+                _log.Write(LogEvents.OperationFailed, exception, LogOperation.ResumeProcessing);
                 Complete();
             }
 
@@ -215,7 +217,7 @@ namespace SmartQuietCinema.Maui.Services
             try { return await Task.Run(() => _deviceProvider.GetActiveEndpoints().FindRouteTarget(outputId)); }
             catch (Exception exception)
             {
-                _log.Write("The output devices could not be read for the question after a sleep.", exception);
+                _log.Write(LogEvents.DevicesUnreadable, exception, LogOperation.ResumeDialogDevices);
                 return null;
             }
         }

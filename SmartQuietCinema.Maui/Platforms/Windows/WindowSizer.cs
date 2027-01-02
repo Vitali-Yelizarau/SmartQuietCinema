@@ -88,11 +88,11 @@ namespace SmartQuietCinema.Maui.WinUI
         private void Schedule()
         {
             if (_isScheduled) return;
-            _isScheduled = _nativeWindow.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+            _isScheduled = _nativeWindow.DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, UserInterfaceCallback.Observe(() =>
             {
                 _isScheduled = false;
                 Update();
-            });
+            }).Invoke);
         }
 
         /// <summary>

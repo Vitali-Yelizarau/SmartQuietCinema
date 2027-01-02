@@ -1,4 +1,5 @@
 using NAudio.CoreAudioApi;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 
 namespace SmartQuietCinema.Platform.Windows.Devices
@@ -48,7 +49,7 @@ namespace SmartQuietCinema.Platform.Windows.Devices
             }
             catch (Exception exception)
             {
-                log.Write("Audio device notifications are not available.", exception);
+                log.Write(LogEvents.DeviceNotificationsUnavailable, exception);
             }
         }
 

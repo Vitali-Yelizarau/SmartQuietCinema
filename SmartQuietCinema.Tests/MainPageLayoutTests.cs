@@ -71,6 +71,23 @@ namespace SmartQuietCinema.Tests
         [Fact]
         public void ContentCanScroll() => Assert.Contains(Assert.Single(FindControls("{Binding ProcessingStatusText}")).Ancestors(), element => element.Name.LocalName == "ScrollView");
 
+        /// <summary>
+        /// The button that closes a notification must be the secondary one, and its action the primary one, which is the style without a name. The secondary style must remove the colors,
+        /// because only then the system gives it the colors of every theme. Prevents two equally important buttons, and a button that is unreadable with high contrast.
+        /// </summary>
+        [Fact]
+        public void ClosingANoticeIsTheSecondaryAction()
+        {
+            Assert.Equal("{StaticResource SecondaryButton}", Assert.Single(FindControls("{Binding DismissNoticeCommand}")).Attribute("Style")?.Value);
+            Assert.Null(Assert.Single(FindControls("{Binding NoticeActionCommand}")).Attribute("Style"));
+
+            XElement styles = XElement.Load(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "SmartQuietCinema.Maui", "Resources", "Styles", "Styles.xaml"));
+            XElement secondary = Assert.Single(styles.Elements(), element => element.Attributes().Any(attribute => attribute.Name.LocalName == "Key" && attribute.Value == "SecondaryButton"));
+            // The style without a name also applies to this button, so a color that is not removed here would stay.
+            Assert.All(["TextColor", "BackgroundColor"], name => Assert.Equal("{x:Null}", Assert.Single(secondary.Elements(), setter => setter.Attribute("Property")?.Value == name).Attribute("Value")?.Value));
+            Assert.DoesNotContain(secondary.Descendants(), setter => setter.Attribute("Property")?.Value is "Background" or "BorderColor");
+        }
+
         /// <summary>Finds the controls with a binding.</summary>
         /// <param name="binding">The value of one of the attributes.</param>
         /// <returns>The controls.</returns>

@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 
 namespace SmartQuietCinema.Platform.Windows.Power
@@ -60,7 +61,7 @@ namespace SmartQuietCinema.Platform.Windows.Power
         {
             if (_window != 0) return;
             if (RegisterSession(window, ThisSessionOnly)) _window = window;
-            else _log.Write($"Windows does not report whether the session is locked: error {Marshal.GetLastPInvokeError()}.");
+            else _log.Write(LogEvents.SessionStateUnavailable, Marshal.GetLastPInvokeError());
         }
 
         /// <summary>Handles a message of the main window. Every change of the session is a reason to look again; unlocking also shows a user.</summary>
@@ -104,7 +105,7 @@ namespace SmartQuietCinema.Platform.Windows.Power
         {
             if (!QuerySession(0, CurrentSession, ExtendedSessionInformation, out nint buffer, out int length))
             {
-                _log.Write($"The state of the Windows session could not be read: error {Marshal.GetLastPInvokeError()}.");
+                _log.Write(LogEvents.SessionStateUnavailable, Marshal.GetLastPInvokeError());
                 return true;
             }
 

@@ -1,0 +1,603 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="APP-001" xml:space="preserve">
+    <value>Smart Quiet Cinema {0} wurde gestartet. Quellcode: {3}, Build: {4}. Windows {1}, Prozess-ID: {2}.</value>
+  </data>
+  <data name="APP-002" xml:space="preserve">
+    <value>Sprache der Benutzeroberfläche: {0} ({1}).</value>
+  </data>
+  <data name="APP-003" xml:space="preserve">
+    <value>Smart Quiet Cinema wurde ordnungsgemäß beendet.</value>
+  </data>
+  <data name="APP-004" xml:space="preserve">
+    <value>Das Beenden der Anwendung wurde angefordert.</value>
+  </data>
+  <data name="APP-005" xml:space="preserve">
+    <value>Das Beenden wurde abgebrochen. Die Anwendung bleibt geöffnet.</value>
+  </data>
+  <data name="APP-006" xml:space="preserve">
+    <value>Die Windows-Sitzung wird beendet.</value>
+  </data>
+  <data name="APP-007" xml:space="preserve">
+    <value>Die Anwendung wurde erneut gestartet. Das vorhandene Fenster wird angezeigt.</value>
+  </data>
+  <data name="APP-008" xml:space="preserve">
+    <value>Die Anwendung wurde wegen des Zustands einer anderen Instanz nicht gestartet: {0}.</value>
+  </data>
+  <data name="APP-009" xml:space="preserve">
+    <value>Die vorherige Sitzung wurde nicht ordnungsgemäß beendet. Wahrscheinliche Ursache: {0}. Beginn dieser Sitzung: {1}.</value>
+  </data>
+  <data name="APP-010" xml:space="preserve">
+    <value>Die Sitzungsmarkierung konnte nicht geschrieben oder entfernt werden.</value>
+  </data>
+  <data name="APP-011" xml:space="preserve">
+    <value>Ein Dialogfeld konnte nicht angezeigt werden: {0}.</value>
+  </data>
+  <data name="APP-012" xml:space="preserve">
+    <value>Die Anwendung wird beendet, obwohl die Windows-Ausgabegeräte nicht wiederhergestellt sind.</value>
+  </data>
+  <data name="APR-001" xml:space="preserve">
+    <value>Die Auswahl der Anwendungen wurde bestätigt. Ausgewählt: {0}.</value>
+  </data>
+  <data name="APR-002" xml:space="preserve">
+    <value>Die Auswahl der Anwendungen wurde abgebrochen.</value>
+  </data>
+  <data name="APR-003" xml:space="preserve">
+    <value>Die ursprünglichen Ausgabegeräte einer Anwendung wurden für die Wiederherstellung gespeichert: {0} ({1}).</value>
+  </data>
+  <data name="APR-004" xml:space="preserve">
+    <value>Die Anwendung verwendet jetzt das Windows-Standardausgabegerät: {0} ({1}). Ursprüngliches Gerät: {2}.</value>
+  </data>
+  <data name="APR-005" xml:space="preserve">
+    <value>Das Ausgabegerät der Anwendung wurde nicht geändert: {0}. Grund: {1}.</value>
+  </data>
+  <data name="APR-006" xml:space="preserve">
+    <value>Die unvollständige Umstellung der Anwendung wurde rückgängig gemacht: {0}.</value>
+  </data>
+  <data name="APR-007" xml:space="preserve">
+    <value>Die Anwendung hat ihr eigenes Ausgabegerät zurückerhalten: {0} ({1}): {2}.</value>
+  </data>
+  <data name="APR-008" xml:space="preserve">
+    <value>Die Anwendung hat ihr eigenes Ausgabegerät nach einer Wartezeit oder Unterbrechung zurückerhalten: {0} ({1}): {2}.</value>
+  </data>
+  <data name="APR-009" xml:space="preserve">
+    <value>Für die Anwendung ist jetzt ein anderes Ausgabegerät ausgewählt, das beibehalten wird: {0} ({1}).</value>
+  </data>
+  <data name="APR-010" xml:space="preserve">
+    <value>Die Anwendung wartet auf ihr eigenes Ausgabegerät: {0}. Grund: {1}.</value>
+  </data>
+  <data name="APR-011" xml:space="preserve">
+    <value>Die Anwendung erhält ihr eigenes Ausgabegerät erst nach einer Entscheidung des Benutzers zurück: {0}. Grund: {1}.</value>
+  </data>
+  <data name="APR-012" xml:space="preserve">
+    <value>Der Benutzer hat auf die Wiederherstellung des Ausgabegeräts der Anwendung verzichtet: {0}.</value>
+  </data>
+  <data name="APR-013" xml:space="preserve">
+    <value>Die Anwendungen konnten nicht abgefragt werden: {0}, {1}.</value>
+  </data>
+  <data name="APR-014" xml:space="preserve">
+    <value>Die gespeicherten ursprünglichen Ausgabegeräte von Anwendungen sind beschädigt. Die beschädigte Datei wurde unter einem anderen Namen aufbewahrt.</value>
+  </data>
+  <data name="APR-015" xml:space="preserve">
+    <value>Die Wiederherstellungsdaten von Anwendungen konnten nicht gelesen oder gespeichert werden.</value>
+  </data>
+  <data name="APR-016" xml:space="preserve">
+    <value>Die Anwendungen haben sich zu oft geändert. Die Anforderung wurde daher nicht ausgeführt.</value>
+  </data>
+  <data name="APR-017" xml:space="preserve">
+    <value>Neue Anwendungen mit eigenem Ausgabegerät: {0}.</value>
+  </data>
+  <data name="APR-018" xml:space="preserve">
+    <value>Neue Anwendungen werden möglicherweise nicht erkannt: {0}.</value>
+  </data>
+  <data name="APR-019" xml:space="preserve">
+    <value>Das Ausgabegerät der Anwendung konnte nicht wiederhergestellt werden: {0} ({1}). Grund: {2}.</value>
+  </data>
+  <data name="APR-020" xml:space="preserve">
+    <value>Die Anwendung verwendet bereits ihr ursprüngliches Ausgabegerät: {0} ({1}): {2}. Eine weitere Umstellung ist nicht erforderlich.</value>
+  </data>
+  <data name="AUD-001" xml:space="preserve">
+    <value>Das virtuelle Audiogerät wurde gefunden.</value>
+  </data>
+  <data name="AUD-002" xml:space="preserve">
+    <value>Das virtuelle Audiogerät kann nicht verwendet werden: {0}.</value>
+  </data>
+  <data name="AUD-003" xml:space="preserve">
+    <value>Die Audiogeräte konnten nicht abgefragt werden: {0}.</value>
+  </data>
+  <data name="AUD-004" xml:space="preserve">
+    <value>Windows meldet keine Änderungen an Audiogeräten.</value>
+  </data>
+  <data name="AUD-005" xml:space="preserve">
+    <value>Das Ausgabegerät ist nicht mehr verfügbar: {0}.</value>
+  </data>
+  <data name="AUD-006" xml:space="preserve">
+    <value>Das Ausgabegerät ist wieder verfügbar: {0}.</value>
+  </data>
+  <data name="AUD-007" xml:space="preserve">
+    <value>Das Ausgabegerät wurde nicht rechtzeitig wieder verbunden: {0}.</value>
+  </data>
+  <data name="CFG-001" xml:space="preserve">
+    <value>Die Sprache der Benutzeroberfläche wurde geändert: {0} ({1}).</value>
+  </data>
+  <data name="CFG-002" xml:space="preserve">
+    <value>Korrekturstärke: {0} %.</value>
+  </data>
+  <data name="CFG-003" xml:space="preserve">
+    <value>Eine Einstellung konnte nicht gelesen oder gespeichert werden: {0}.</value>
+  </data>
+  <data name="DIA-001" xml:space="preserve">
+    <value>Der Diagnosemodus ist aktiviert.</value>
+  </data>
+  <data name="DIA-002" xml:space="preserve">
+    <value>Der Diagnosemodus ist deaktiviert.</value>
+  </data>
+  <data name="DIA-003" xml:space="preserve">
+    <value>Die Diagnoseaufnahme wurde gestartet. Gerät: {0}. Abtastrate: {1} Hz, Kanäle: {2}.</value>
+  </data>
+  <data name="DIA-004" xml:space="preserve">
+    <value>Die Diagnoseaufnahme wurde beendet. Aufgenommene Bytes: {0}.</value>
+  </data>
+  <data name="DIA-005" xml:space="preserve">
+    <value>Die Diagnoseaufnahme konnte nicht gestartet werden.</value>
+  </data>
+  <data name="DIA-006" xml:space="preserve">
+    <value>Die Diagnoseaufnahme wurde mit einem Fehler beendet. Sie ist möglicherweise unvollständig.</value>
+  </data>
+  <data name="DSP-001" xml:space="preserve">
+    <value>Die Audioverarbeitung wurde angefordert. Ausgabegerät: {0}.</value>
+  </data>
+  <data name="DSP-002" xml:space="preserve">
+    <value>Die Audioverarbeitung ist aktiviert. Ausgabegerät: {0}. Abtastrate: {1} Hz, Kanäle: {2}.</value>
+  </data>
+  <data name="DSP-003" xml:space="preserve">
+    <value>Die Audioverarbeitung ist deaktiviert.</value>
+  </data>
+  <data name="DSP-004" xml:space="preserve">
+    <value>Die Audioverarbeitung ist angehalten: {0}.</value>
+  </data>
+  <data name="DSP-005" xml:space="preserve">
+    <value>Die Audioverarbeitung konnte nicht gestartet werden: {0}.</value>
+  </data>
+  <data name="DSP-006" xml:space="preserve">
+    <value>Die Audioverarbeitung wurde wegen eines Fehlers beendet: {0}.</value>
+  </data>
+  <data name="DSP-007" xml:space="preserve">
+    <value>Die Audioverarbeitung konnte nicht fortgesetzt werden: {0}.</value>
+  </data>
+  <data name="ERR-001" xml:space="preserve">
+    <value>Ein Vorgang ist fehlgeschlagen: {0}. Die Anwendung wird weiter ausgeführt.</value>
+  </data>
+  <data name="ERR-002" xml:space="preserve">
+    <value>Eine Hintergrundaufgabe ist fehlgeschlagen. Die Anwendung wird weiter ausgeführt.</value>
+  </data>
+  <data name="FTL-001" xml:space="preserve">
+    <value>Ein unerwarteter Fehler hat die Anwendung beendet: {0}.</value>
+  </data>
+  <data name="LOG-001" xml:space="preserve">
+    <value>Gelöschte alte Protokolldateien: {0}.</value>
+  </data>
+  <data name="LOG-002" xml:space="preserve">
+    <value>Nicht rechtzeitig gespeicherte und daher verlorene Protokolleinträge: {0}.</value>
+  </data>
+  <data name="LOG-003" xml:space="preserve">
+    <value>Wiederholte Einträge wurden ausgelassen. Ereignis: {0}, Anzahl: {1}.</value>
+  </data>
+  <data name="LOG-004" xml:space="preserve">
+    <value>Alte Protokolldateien, die derzeit nicht gelöscht werden können: {0}.</value>
+  </data>
+  <data name="PWR-001" xml:space="preserve">
+    <value>Der Computer wechselt in den Standbymodus.</value>
+  </data>
+  <data name="PWR-002" xml:space="preserve">
+    <value>Der Computer wurde aus dem Standbymodus reaktiviert.</value>
+  </data>
+  <data name="PWR-003" xml:space="preserve">
+    <value>Windows meldet nach dem Standbymodus einen anwesenden Benutzer.</value>
+  </data>
+  <data name="PWR-004" xml:space="preserve">
+    <value>Dauer des Standbymodus: {0} s.</value>
+  </data>
+  <data name="PWR-005" xml:space="preserve">
+    <value>Der Standbymodus wurde angekündigt, aber der Computer ist nicht in ihn gewechselt.</value>
+  </data>
+  <data name="PWR-006" xml:space="preserve">
+    <value>Die Anwendung wartet auf die Entscheidung des Benutzers, ob die Verarbeitung fortgesetzt wird. Ausgabegerät: {0}.</value>
+  </data>
+  <data name="PWR-007" xml:space="preserve">
+    <value>Der Benutzer hat die Fortsetzung der Verarbeitung nach dem Standbymodus bestätigt.</value>
+  </data>
+  <data name="PWR-008" xml:space="preserve">
+    <value>Der Benutzer hat die Fortsetzung der Verarbeitung nach dem Standbymodus abgelehnt.</value>
+  </data>
+  <data name="PWR-009" xml:space="preserve">
+    <value>Windows meldet den Wechsel in den Standbymodus und die Reaktivierung nicht. Fehlercode: {0}.</value>
+  </data>
+  <data name="PWR-010" xml:space="preserve">
+    <value>Windows meldet nicht, ob die Sitzung gesperrt ist. Fehlercode: {0}.</value>
+  </data>
+  <data name="REC-001" xml:space="preserve">
+    <value>Prüfung beim Start: Es war nichts wiederherzustellen.</value>
+  </data>
+  <data name="REC-002" xml:space="preserve">
+    <value>Die Wiederherstellung beim Start ist abgeschlossen. Windows-Rollen mit ursprünglichem Ausgabegerät: {0}, davon von der Anwendung umgestellt: {2}. Anwendungen, denen das eigene Ausgabegerät wieder zugewiesen wurde: {1}.</value>
+  </data>
+  <data name="REC-003" xml:space="preserve">
+    <value>Die Wiederherstellung beim Start ist nicht abgeschlossen. Ausstehende Windows-Rollen: {0}; ausstehende Anwendungen: {1}.</value>
+  </data>
+  <data name="REC-004" xml:space="preserve">
+    <value>Die gespeicherten Windows-Ausgabegeräte konnten nicht für die Wiederherstellung verwendet werden: {0}.</value>
+  </data>
+  <data name="REC-005" xml:space="preserve">
+    <value>Die Audiogeräte wurden nicht rechtzeitig oder nicht fehlerfrei freigegeben. Die Wiederherstellung wird beim nächsten Start fortgesetzt.</value>
+  </data>
+  <data name="REC-006" xml:space="preserve">
+    <value>Wiederherstellung nach dem schwerwiegenden Fehler: {0}.</value>
+  </data>
+  <data name="REC-007" xml:space="preserve">
+    <value>Die Wiederherstellung der Audioeinstellungen wurde vollständig abgeschlossen.</value>
+  </data>
+  <data name="REC-008" xml:space="preserve">
+    <value>Die Wiederherstellung der Audioeinstellungen ist beendet, ohne dass alle ursprünglichen Ausgabegeräte wiederhergestellt wurden. Wiederhergestellt: {0}; anderes Gerät beibehalten: {1}; vom Benutzer abgelehnt: {2}.</value>
+  </data>
+  <data name="RTE-001" xml:space="preserve">
+    <value>Ursprüngliche Windows-Ausgabegeräte: Console: {0}; Multimedia: {1}.</value>
+  </data>
+  <data name="RTE-002" xml:space="preserve">
+    <value>Das Windows-Ausgabegerät wurde geändert ({0}): {1}.</value>
+  </data>
+  <data name="RTE-003" xml:space="preserve">
+    <value>Die Umstellung der Windows-Ausgabegeräte wurde überprüft.</value>
+  </data>
+  <data name="RTE-004" xml:space="preserve">
+    <value>Das ursprüngliche Windows-Ausgabegerät wurde wiederhergestellt ({0}): {1}.</value>
+  </data>
+  <data name="RTE-005" xml:space="preserve">
+    <value>In Windows ist ein anderes Ausgabegerät ausgewählt und wird beibehalten ({0}): {1}. Ursprüngliches Gerät: {2}.</value>
+  </data>
+  <data name="RTE-006" xml:space="preserve">
+    <value>Die Windows-Tonausgabe wird wiederhergestellt, sobald diese Geräte verfügbar sind: {0}.</value>
+  </data>
+  <data name="RTE-007" xml:space="preserve">
+    <value>Windows hat die Wiederherstellung dieser Ausgabegeräte nicht angenommen: {0}.</value>
+  </data>
+  <data name="RTE-008" xml:space="preserve">
+    <value>Das virtuelle Audiogerät war schon vor dem Start der Verarbeitung als Windows-Ausgabe eingestellt. Daher gibt es kein anderes Gerät, das wiederhergestellt werden kann.</value>
+  </data>
+  <data name="RTE-009" xml:space="preserve">
+    <value>Das vor dem Beenden ausgewählte Ausgabegerät wurde zugewiesen ({0}): {1}.</value>
+  </data>
+  <data name="RTE-010" xml:space="preserve">
+    <value>Das virtuelle Audiogerät ist bereits das Windows-Ausgabegerät ({0}): {1}. Eine weitere Umstellung ist nicht erforderlich.</value>
+  </data>
+  <data name="RTE-011" xml:space="preserve">
+    <value>Das ursprüngliche Windows-Ausgabegerät ist bereits ausgewählt ({0}): {1}. Eine weitere Umstellung ist nicht erforderlich.</value>
+  </data>
+  <data name="RTE-012" xml:space="preserve">
+    <value>Das Windows-Ausgabegerät hat sich während der Wiederherstellung aus unbekanntem Grund geändert und wird beibehalten ({0}): {1}. Ursprüngliches Gerät: {2}.</value>
+  </data>
+  <data name="RTE-013" xml:space="preserve">
+    <value>Das vom Benutzer für die Zeit nach dem Beenden ausgewählte Ausgabegerät ist bereits das Windows-Ausgabegerät ({0}): {1}. Eine weitere Umstellung ist nicht erforderlich.</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.Failed" xml:space="preserve">
+    <value>Windows hat die Anforderung nicht ausgeführt</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.IdentityReplaced" xml:space="preserve">
+    <value>am selben Ort ist ein anderes Programm installiert</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.IdentityUncertain" xml:space="preserve">
+    <value>das Programm wurde geändert, und es ist nicht sicher, dass es dieselbe Anwendung ist</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.NotAnswering" xml:space="preserve">
+    <value>Windows kann das Ausgabegerät der Anwendung noch nicht nennen</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.NotRunning" xml:space="preserve">
+    <value>die Anwendung wird nicht ausgeführt</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.OutputUnavailable" xml:space="preserve">
+    <value>das ursprüngliche Ausgabegerät ist nicht verfügbar</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.OwnershipUncertain" xml:space="preserve">
+    <value>es lässt sich nicht feststellen, ob die aktuelle Einstellung von Smart Quiet Cinema stammt</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.IdentityChanged" xml:space="preserve">
+    <value>es ist nicht sicher, dass es dieselbe Anwendung ist</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.NotRecoverable" xml:space="preserve">
+    <value>die Daten für die Wiederherstellung konnten nicht gespeichert werden</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.NotRunning" xml:space="preserve">
+    <value>die Anwendung wird nicht ausgeführt</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.PreferenceChanged" xml:space="preserve">
+    <value>das Ausgabegerät hat sich seit der Auswahl geändert</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.Unreadable" xml:space="preserve">
+    <value>das aktuelle Ausgabegerät konnte nicht ermittelt werden</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.InvalidOutput" xml:space="preserve">
+    <value>das ausgewählte Ausgabegerät ist nicht verfügbar oder kann nicht verwendet werden</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.MultipleVirtualEndpoints" xml:space="preserve">
+    <value>es wurden mehrere virtuelle Audiogeräte gefunden</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.OutputFailed" xml:space="preserve">
+    <value>die Wiedergabe auf dem Ausgabegerät konnte nicht gestartet werden</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RecoveryStateInvalid" xml:space="preserve">
+    <value>die gespeicherten Daten für die Wiederherstellung sind beschädigt oder nicht lesbar</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RouteFailed" xml:space="preserve">
+    <value>Fehler während der Audioverarbeitung</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RoutingInUse" xml:space="preserve">
+    <value>eine andere Instanz der Anwendung steuert die Windows-Ausgabegeräte</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.StartFailed" xml:space="preserve">
+    <value>die Audiogeräte konnten nicht gestartet oder abgefragt werden</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.StopFailed" xml:space="preserve">
+    <value>ein Audiogerät hat beim Freigeben einen Fehler gemeldet</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.SwitchFailed" xml:space="preserve">
+    <value>die Windows-Ausgabegeräte konnten nicht auf das virtuelle Audiogerät umgestellt werden</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointInUse" xml:space="preserve">
+    <value>eine andere Anwendung nimmt vom virtuellen Audiogerät auf</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointMissing" xml:space="preserve">
+    <value>es wurde kein geeignetes virtuelles Audiogerät gefunden</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointUnsupported" xml:space="preserve">
+    <value>der Treiber des virtuellen Audiogeräts ist veraltet oder seine Version ist unbekannt</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualFormatUnsupported" xml:space="preserve">
+    <value>das Audioformat des virtuellen Audiogeräts wird nicht unterstützt</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualStillDefault" xml:space="preserve">
+    <value>das virtuelle Audiogerät ist weiterhin das Windows-Ausgabegerät</value>
+  </data>
+  <data name="Value.AudioProcessingState.Reconnecting" xml:space="preserve">
+    <value>Warten auf das Ausgabegerät</value>
+  </data>
+  <data name="Value.AudioProcessingState.SleepSuspended" xml:space="preserve">
+    <value>Standbymodus des Computers</value>
+  </data>
+  <data name="Value.AudioProcessingState.WaitingAfterSleep" xml:space="preserve">
+    <value>Warten auf das Ausgabegerät nach dem Standbymodus</value>
+  </data>
+  <data name="Value.CrashRestoration.Failed" xml:space="preserve">
+    <value>sie ist fehlgeschlagen oder hat zu lange gedauert</value>
+  </data>
+  <data name="Value.CrashRestoration.NotNeeded" xml:space="preserve">
+    <value>es musste nichts wiederhergestellt werden</value>
+  </data>
+  <data name="Value.CrashRestoration.Pending" xml:space="preserve">
+    <value>es ist noch nicht alles wiederhergestellt</value>
+  </data>
+  <data name="Value.CrashRestoration.Restored" xml:space="preserve">
+    <value>die ursprünglichen Audioeinstellungen wurden wiederhergestellt</value>
+  </data>
+  <data name="Value.FatalErrorSource.Runtime" xml:space="preserve">
+    <value>Hintergrundarbeit der Anwendung</value>
+  </data>
+  <data name="Value.FatalErrorSource.UserInterface" xml:space="preserve">
+    <value>Benutzeroberfläche</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationConsentAfterSleep" xml:space="preserve">
+    <value>Bestätigung der Anwendungen nach dem Standbymodus</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationDialog" xml:space="preserve">
+    <value>Dialogfeld zu Anwendungen</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationSurvey" xml:space="preserve">
+    <value>Suche nach Anwendungen mit eigenem Ausgabegerät</value>
+  </data>
+  <data name="Value.LogOperation.AudioSessions" xml:space="preserve">
+    <value>Wiedergabesitzungen</value>
+  </data>
+  <data name="Value.LogOperation.ConfirmedApplications" xml:space="preserve">
+    <value>Prüfung der ausgewählten Anwendungen</value>
+  </data>
+  <data name="Value.LogOperation.CorrectionIntensity" xml:space="preserve">
+    <value>Korrekturstärke</value>
+  </data>
+  <data name="Value.LogOperation.DefaultOutputs" xml:space="preserve">
+    <value>Abfrage der Windows-Ausgabegeräte</value>
+  </data>
+  <data name="Value.LogOperation.DeviceList" xml:space="preserve">
+    <value>Abfrage der Geräteliste</value>
+  </data>
+  <data name="Value.LogOperation.ExitCancellation" xml:space="preserve">
+    <value>Fortsetzung nach dem abgebrochenen Beenden</value>
+  </data>
+  <data name="Value.LogOperation.ExitDialog" xml:space="preserve">
+    <value>Dialogfeld vor dem Beenden</value>
+  </data>
+  <data name="Value.LogOperation.ExitDialogDevices" xml:space="preserve">
+    <value>Geräteabfrage für das Dialogfeld vor dem Beenden</value>
+  </data>
+  <data name="Value.LogOperation.ExitOutput" xml:space="preserve">
+    <value>Zuweisung des vor dem Beenden ausgewählten Ausgabegeräts</value>
+  </data>
+  <data name="Value.LogOperation.InterfaceLanguage" xml:space="preserve">
+    <value>Sprache der Benutzeroberfläche</value>
+  </data>
+  <data name="Value.LogOperation.LogFolder" xml:space="preserve">
+    <value>Öffnen des Protokollordners</value>
+  </data>
+  <data name="Value.LogOperation.OutputAfterSleep" xml:space="preserve">
+    <value>Suche nach dem Ausgabegerät nach dem Standbymodus</value>
+  </data>
+  <data name="Value.LogOperation.PowerNotification" xml:space="preserve">
+    <value>Verarbeitung einer Energiebenachrichtigung von Windows</value>
+  </data>
+  <data name="Value.LogOperation.ProcessingRequest" xml:space="preserve">
+    <value>Anforderung der Audioverarbeitung</value>
+  </data>
+  <data name="Value.LogOperation.RecordingSessions" xml:space="preserve">
+    <value>Aufnahmesitzungen</value>
+  </data>
+  <data name="Value.LogOperation.RestorationBeforeClosing" xml:space="preserve">
+    <value>Wiederherstellung der Ausgabegeräte vor dem Beenden</value>
+  </data>
+  <data name="Value.LogOperation.RestorationCheck" xml:space="preserve">
+    <value>Prüfung der Wiederherstellung vor dem Beenden</value>
+  </data>
+  <data name="Value.LogOperation.ResumeDialog" xml:space="preserve">
+    <value>Frage nach dem Standbymodus</value>
+  </data>
+  <data name="Value.LogOperation.ResumeDialogDevices" xml:space="preserve">
+    <value>Geräteabfrage für die Frage nach dem Standbymodus</value>
+  </data>
+  <data name="Value.LogOperation.ResumeProcessing" xml:space="preserve">
+    <value>Fortsetzung der Audioverarbeitung nach dem Standbymodus</value>
+  </data>
+  <data name="Value.LogOperation.RunningApplications" xml:space="preserve">
+    <value>ausgeführte Anwendungen</value>
+  </data>
+  <data name="Value.LogOperation.SessionRegistration" xml:space="preserve">
+    <value>Beenden der Beobachtung von Audiositzungen</value>
+  </data>
+  <data name="Value.LogOperation.SoundSettings" xml:space="preserve">
+    <value>Öffnen der Windows-Soundeinstellungen</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
+    <value>unerwarteter Fehler der Anwendung</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.ProcessEnded" xml:space="preserve">
+    <value>unerwartetes Ende des Prozesses</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.ShutdownInterrupted" xml:space="preserve">
+    <value>das Beenden der Anwendung wurde nicht abgeschlossen</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.SystemRestarted" xml:space="preserve">
+    <value>Neustart des Computers vor dem Beenden der Anwendung</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.Unknown" xml:space="preserve">
+    <value>unbekannt, weil die Sitzungsmarkierung beschädigt ist</value>
+  </data>
+  <data name="Value.StartupDecision.Inaccessible" xml:space="preserve">
+    <value>Windows hat den Zugriff auf ihren Zustand verweigert</value>
+  </data>
+  <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
+    <value>sie reagiert nicht oder wird zu langsam beendet</value>
+  </data>
+</root>

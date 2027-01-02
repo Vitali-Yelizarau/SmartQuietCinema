@@ -166,7 +166,7 @@
     <value>Пасля выключэння апрацоўкі выбраным праграмам будуць вернуты іх уласныя прылады вываду, як толькі гэта стане магчыма.</value>
   </data>
   <data name="ApplicationsReview" xml:space="preserve">
-    <value>Прагледзець</value>
+    <value>Праглядзець</value>
   </data>
   <data name="ApplicationsTitle" xml:space="preserve">
     <value>Выберыце праграмы для апрацоўкі гуку</value>
@@ -236,6 +236,21 @@
   </data>
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Інтэнсіўнасць карэкцыі</value>
+  </data>
+  <data name="CrashLogged" xml:space="preserve">
+    <value>Падрабязная інфармацыя пра памылку даступная ў журнале праграмы.</value>
+  </data>
+  <data name="CrashMessage" xml:space="preserve">
+    <value>Падчас працы Smart Quiet Cinema адбылася нечаканая памылка. Праграма будзе закрыта.</value>
+  </data>
+  <data name="CrashPending" xml:space="preserve">
+    <value>Каб аднавіць зыходныя налады гуку, запусціце праграму зноў.</value>
+  </data>
+  <data name="CrashRestored" xml:space="preserve">
+    <value>Зыходныя налады вываду гуку ўжо адноўлены.</value>
+  </data>
+  <data name="CrashTitle" xml:space="preserve">
+    <value>Памылка Smart Quiet Cinema</value>
   </data>
   <data name="ExitApply" xml:space="preserve">
     <value>Прымяніць і выйсці</value>
@@ -497,6 +512,18 @@
   </data>
   <data name="SelectLanguage" xml:space="preserve">
     <value>Выбраць мову</value>
+  </data>
+  <data name="SessionRecovered" xml:space="preserve">
+    <value>Папярэдні сеанс Smart Quiet Cinema завяршыўся некарэктна. Зыходныя налады гуку паспяхова адноўлены.</value>
+  </data>
+  <data name="SessionRecoveryIncomplete" xml:space="preserve">
+    <value>Папярэдні сеанс Smart Quiet Cinema завяршыўся некарэктна. Зыходныя налады гуку адноўлены яшчэ не цалкам.</value>
+  </data>
+  <data name="SessionRecoveryReview" xml:space="preserve">
+    <value>Праглядзець праграмы</value>
+  </data>
+  <data name="SessionRecoveryTitle" xml:space="preserve">
+    <value>Аднаўленне налад гуку</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Пачаць захоп</value>

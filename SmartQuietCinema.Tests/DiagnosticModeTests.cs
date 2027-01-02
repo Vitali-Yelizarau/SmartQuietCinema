@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Maui.Services;
 
 namespace SmartQuietCinema.Tests
@@ -186,8 +187,8 @@ namespace SmartQuietCinema.Tests
         }
 
         /// <summary>
-        /// Ends the application in the diagnostic mode and starts it again without arguments. The new process must be normal. The state object has no access to a store,
-        /// so only the arguments of the start can decide.
+        /// Ends the application in the diagnostic mode and starts it again without arguments. The new process must be normal. The state object receives only the
+        /// log besides the mode of the start and has no access to a store, so only the arguments of the start can decide.
         /// </summary>
         [Fact]
         public async Task ModeEndsWithTheProcess()
@@ -199,7 +200,7 @@ namespace SmartQuietCinema.Tests
 
             Assert.True(first.Mode.IsEnabled);
             Assert.False(second.Mode.IsEnabled);
-            Assert.All(typeof(DiagnosticMode).GetConstructors(), constructor => Assert.Equal([typeof(bool)], constructor.GetParameters().Select(parameter => parameter.ParameterType)));
+            Assert.All(typeof(DiagnosticMode).GetConstructors(), constructor => Assert.Equal([typeof(bool), typeof(IDiagnosticLog)], constructor.GetParameters().Select(parameter => parameter.ParameterType)));
         }
 
         /// <summary>Presses the shortcut twice, with a release between. Every press must change the mode once and must not reach the focused control.</summary>

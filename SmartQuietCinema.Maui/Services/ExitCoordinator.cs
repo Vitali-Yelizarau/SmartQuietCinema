@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Routing;
 
@@ -36,12 +37,13 @@ namespace SmartQuietCinema.Maui.Services
         {
             if (_isRequested) return false;
             _isRequested = true;
+            log.Write(LogEvents.CloseRequested);
 
             PendingRestoration? restoration;
             try { restoration = await controller.RequestExitAsync().WaitAsync(RestoreTimeout, time); }
             catch (Exception exception)
             {
-                log.Write("The default outputs could not be restored before closing.", exception);
+                log.Write(LogEvents.OperationFailed, exception, LogOperation.RestorationBeforeClosing);
                 return true;
             }
 
@@ -56,13 +58,19 @@ namespace SmartQuietCinema.Maui.Services
             catch (Exception exception)
             {
                 // Without a dialog nobody can decide, and an application that cannot be closed is worse than a restoration at the next start.
-                log.Write("The dialog before closing could not be shown.", exception);
+                log.Write(LogEvents.DialogFailed, exception, LogOperation.ExitDialog);
                 prompt.Exit();
             }
 
-            if (await prompt.Completion) return true;
+            if (await prompt.Completion)
+            {
+                if (controller.Status.Restoration is not null) log.Write(LogEvents.ClosingWithoutRestoration);
+                return true;
+            }
+
+            log.Write(LogEvents.CloseCanceled);
             try { await controller.CancelExitAsync().WaitAsync(RestoreTimeout, time); }
-            catch (TimeoutException exception) { log.Write("The request to close was canceled, but an audio device does not respond.", exception); }
+            catch (TimeoutException exception) { log.Write(LogEvents.OperationFailed, exception, LogOperation.ExitCancellation); }
             _isRequested = false;
             return false;
         }

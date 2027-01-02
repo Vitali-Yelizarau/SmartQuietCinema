@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
@@ -599,16 +600,23 @@ public sealed class ApplicationProcessingTests
         await fixture.AdvanceUntilAsync(() => parts.Observers == 0);
     }
 
-    /// <summary>Names and paths of applications are private, so the diagnostic log must not contain them, also after errors.</summary>
+    /// <summary>
+    /// The log may name an application only after the user selected it, because its routing cannot be analyzed otherwise. Every other one that is found or only
+    /// counted must stay unknown, and no path may appear. Prevents a log that reveals which programs somebody uses.
+    /// </summary>
     [Fact]
-    public async Task LogContainsNoApplication()
+    public async Task LogNamesOnlySelectedApplications()
     {
         Fixture fixture = Create(out ManualApplicationParts parts, Player, Browser);
         parts.Applications.OnAssign = (identity, _, _) => identity == ManualApplications.Identity(Player) ? throw new UnauthorizedAccessException() : true;
-        await StartAsync(fixture);
+        Assert.True(await fixture.Controller.StartAsync(OutputId, await ConfirmAsync(fixture, OutputId, route => route.DisplayName == Player)).WaitAsync(Timeout));
+        await fixture.AdvanceUntilAsync(() => parts.Observers == 1);
+        Add(parts, Chat, OutputId);
+        parts.RaiseSession();
+        await fixture.AdvanceUntilAsync(() => fixture.Log.Find(LogEvents.ApplicationsFound).Count > 0);
         await EndAsync(fixture, parts);
-        Assert.NotEmpty(fixture.Log.Entries);
-        Assert.DoesNotContain(fixture.Log.Entries, entry => entry.Message.Contains(Player, StringComparison.OrdinalIgnoreCase) || entry.Message.Contains(Browser, StringComparison.OrdinalIgnoreCase) || entry.Message.Contains(@"C:\", StringComparison.Ordinal));
+        Assert.Contains(fixture.Log.Find(LogEvents.ApplicationRedirectFailed), entry => entry.Message.Contains(Player));
+        Assert.DoesNotContain(fixture.Log.Entries, entry => entry.Message.Contains(Browser, StringComparison.OrdinalIgnoreCase) || entry.Message.Contains(Chat, StringComparison.OrdinalIgnoreCase) || entry.Message.Contains(@"C:\", StringComparison.Ordinal));
     }
 
     /// <summary>Creates a controller with two devices and applications that are assigned to the normal one.</summary>
