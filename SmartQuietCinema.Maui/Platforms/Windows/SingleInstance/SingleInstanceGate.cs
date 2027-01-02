@@ -23,6 +23,9 @@ internal enum StartupDecision
     /// instance is running is therefore unknown, and this process ends.
     /// </summary>
     Inaccessible,
+
+    /// <summary>The installer is changing the application. This process ends before it uses a file or a setting. The gate itself never returns this.</summary>
+    Maintenance,
 }
 
 /// <summary>

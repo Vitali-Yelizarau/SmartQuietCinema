@@ -8,6 +8,8 @@ using SmartQuietCinema.Platform.Windows.Capture;
 using SmartQuietCinema.Core.Routing;
 using SmartQuietCinema.Core.VirtualCable;
 using SmartQuietCinema.Platform.Windows.Diagnostics;
+using SmartQuietCinema.Platform.Windows.Elevation;
+using SmartQuietCinema.Platform.Windows.Maintenance;
 using SmartQuietCinema.Platform.Windows.Power;
 using SmartQuietCinema.Platform.Windows.Routing;
 using Microsoft.Maui.LifecycleEvents;
@@ -50,9 +52,6 @@ namespace SmartQuietCinema.Maui
             // Register the Windows-specific audio output device provider.
             builder.Services.AddSingleton<IAudioOutputDeviceProvider, WindowsAudioDeviceEnumerator>();
 
-            // Register the read-only inspection that explains in the log why VB-CABLE cannot be used.
-            builder.Services.AddSingleton(services => new VbCableLog(WindowsVbCable.CreateDiagnostics(TimeProvider.System), services.GetRequiredService<IDiagnosticLog>()));
-
             // Register the correction intensity shared by the slider and the audio route, and the store of the selected value.
             builder.Services.AddSingleton<CorrectionIntensity>();
             builder.Services.AddSingleton<ICorrectionIntensityStore, CorrectionIntensityStore>();
@@ -77,6 +76,10 @@ namespace SmartQuietCinema.Maui
             builder.Services.AddSingleton(services => new ApplicationRoutingPorts(services.GetRequiredService<IAudioApplicationSource>(), WindowsRoutingRecoveryStore.ForApplications(), services.GetRequiredService<IAudioSessionMonitor>(), services.GetRequiredService<IFullscreenState>()));
             builder.Services.AddSingleton<AudioProcessingController>();
             builder.Services.AddSingleton<ApplicationCoordinator>();
+
+            // Register the management of VB-CABLE. One instance, because it prevents two operations at the same time. Nothing is changed without a click of the user.
+            builder.Services.AddSingleton(services => WindowsVbCableManagement.Create(services.GetRequiredService<AudioProcessingController>(), TimeProvider.System, services.GetRequiredService<IDiagnosticLog>()));
+            builder.Services.AddSingleton(services => new VbCableCoordinator(services.GetRequiredService<VbCableManager>(), new WindowsVbCablePackageSource(), new WindowsTools(), services.GetRequiredService<ApplicationCoordinator>(), uri => Launcher.Default.OpenAsync(uri), services.GetRequiredService<LocalizationService>(), TimeProvider.System, services.GetRequiredService<IDiagnosticLog>()));
 
             // Register the decision whether the application may close, and forward the end and the lock of the Windows session.
             builder.Services.AddSingleton<ExitCoordinator>();

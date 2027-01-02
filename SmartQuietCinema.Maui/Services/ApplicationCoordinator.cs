@@ -85,6 +85,18 @@ namespace SmartQuietCinema.Maui.Services
             finally { _isAsking = false; }
         }
 
+        /// <summary>Shows another dialog of the application, if none is open.</summary>
+        /// <param name="showAsync">Shows the dialog until it has disappeared.</param>
+        /// <param name="withdraw">Withdraws it.</param>
+        /// <returns>Whether the dialog was visible.</returns>
+        public async Task<bool> AskAsync(Func<Task> showAsync, Action withdraw)
+        {
+            if (_isAsking) return false;
+            _isAsking = true;
+            try { return await ShowAsync(showAsync, withdraw); }
+            finally { _isAsking = false; }
+        }
+
         /// <summary>Withdraws an open dialog and prevents new ones while the application is asked to close.</summary>
         /// <returns>A task that completes when no dialog is visible. Every call needs a later <see cref="Unblock"/>.</returns>
         public Task BlockAsync()

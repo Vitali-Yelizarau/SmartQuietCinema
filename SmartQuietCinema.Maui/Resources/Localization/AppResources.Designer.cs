@@ -1312,6 +1312,15 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Smart Quiet Cinema is being installed, repaired or removed. Wait until this has finished, and then start it again.
+        /// </summary>
+        public static string StartupMaintenance {
+            get {
+                return ResourceManager.GetString("StartupMaintenance", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Stop capture.
         /// </summary>
         public static string StopCapture {
@@ -1326,6 +1335,438 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string UnknownDevice {
             get {
                 return ResourceManager.GetString("UnknownDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows refused the change although you confirmed it. If an organization manages this computer, ask its administrator.
+        /// </summary>
+        public static string VbCableAccessDenied {
+            get {
+                return ResourceManager.GetString("VbCableAccessDenied", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing is active, or the original audio outputs are not restored yet. Turn off audio processing, wait until the outputs are restored, and try again.
+        /// </summary>
+        public static string VbCableBlocked {
+            get {
+                return ResourceManager.GetString("VbCableBlocked", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Another installation is running. Wait until it has finished, and try again.
+        /// </summary>
+        public static string VbCableBusy {
+            get {
+                return ResourceManager.GetString("VbCableBusy", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Check again.
+        /// </summary>
+        public static string VbCableCheckAgain {
+            get {
+                return ResourceManager.GetString("VbCableCheckAgain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Checking VB-CABLE.
+        /// </summary>
+        public static string VbCableCheckingTitle {
+            get {
+                return ResourceManager.GetString("VbCableCheckingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to License terms on the VB-Audio website.
+        /// </summary>
+        public static string VbCableConditions {
+            get {
+                return ResourceManager.GetString("VbCableConditions", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You did not give permission in the Windows dialog. You can try again at any time.
+        /// </summary>
+        public static string VbCableDeclined {
+            get {
+                return ResourceManager.GetString("VbCableDeclined", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VB-CABLE is installed, but disabled in Windows. Audio processing needs it.
+        /// </summary>
+        public static string VbCableDeviceDisabled {
+            get {
+                return ResourceManager.GetString("VbCableDeviceDisabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VB-CABLE is disabled.
+        /// </summary>
+        public static string VbCableDeviceDisabledTitle {
+            get {
+                return ResourceManager.GetString("VbCableDeviceDisabledTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable VB-CABLE.
+        /// </summary>
+        public static string VbCableEnableDevice {
+            get {
+                return ResourceManager.GetString("VbCableEnableDevice", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enable CABLE Input.
+        /// </summary>
+        public static string VbCableEnableInput {
+            get {
+                return ResourceManager.GetString("VbCableEnableInput", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Enabling VB-CABLE.
+        /// </summary>
+        public static string VbCableEnablingTitle {
+            get {
+                return ResourceManager.GetString("VbCableEnablingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The change did not have the expected effect. Restart Windows and check VB-CABLE again.
+        /// </summary>
+        public static string VbCableFailed {
+            get {
+                return ResourceManager.GetString("VbCableFailed", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VB-CABLE cannot be used.
+        /// </summary>
+        public static string VbCableFailedTitle {
+            get {
+                return ResourceManager.GetString("VbCableFailedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A file of Smart Quiet Cinema is missing. Run the Smart Quiet Cinema installer and select the repair, or make the change yourself in Windows.
+        /// </summary>
+        public static string VbCableHelperMissing {
+            get {
+                return ResourceManager.GetString("VbCableHelperMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This version of VB-CABLE was not tested with Smart Quiet Cinema. Install the current version from the VB-Audio page.
+        /// </summary>
+        public static string VbCableIncompatible {
+            get {
+                return ResourceManager.GetString("VbCableIncompatible", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This device of VB-CABLE is disabled in Windows sound settings. Audio processing needs it.
+        /// </summary>
+        public static string VbCableInputDisabled {
+            get {
+                return ResourceManager.GetString("VbCableInputDisabled", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to CABLE Input is disabled.
+        /// </summary>
+        public static string VbCableInputDisabledTitle {
+            get {
+                return ResourceManager.GetString("VbCableInputDisabledTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Install VB-CABLE.
+        /// </summary>
+        public static string VbCableInstall {
+            get {
+                return ResourceManager.GetString("VbCableInstall", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Download VB-CABLE for Windows from the VB-Audio page into your Downloads folder and return to this window. The file does not have to be unpacked or opened. Smart Quiet Cinema finds and checks it.
+        /// </summary>
+        public static string VbCableInstallDownload {
+            get {
+                return ResourceManager.GetString("VbCableInstallDownload", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The package was found and checked. During the installation Windows asks for your permission. Sound can be interrupted for a moment.
+        /// </summary>
+        public static string VbCableInstallFound {
+            get {
+                return ResourceManager.GetString("VbCableInstallFound", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Installing VB-CABLE.
+        /// </summary>
+        public static string VbCableInstallingTitle {
+            get {
+                return ResourceManager.GetString("VbCableInstallingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VB-CABLE is a virtual audio device of VB-Audio (www.vb-cable.com) and not a part of Smart Quiet Cinema. It is donationware: private users can use it and support the developers with a payment of their choice. Professional use needs a license from VB-Audio. By installing it, you accept the license agreement of VB-Audio.
+        /// </summary>
+        public static string VbCableInstallIntroduction {
+            get {
+                return ResourceManager.GetString("VbCableInstallIntroduction", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to License agreement from the package.
+        /// </summary>
+        public static string VbCableLicense {
+            get {
+                return ResourceManager.GetString("VbCableLicense", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio processing uses VB-CABLE, a separate product of VB-Audio. It is not installed. You will see the license terms before the installation.
+        /// </summary>
+        public static string VbCableMissing {
+            get {
+                return ResourceManager.GetString("VbCableMissing", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to A virtual audio device is needed.
+        /// </summary>
+        public static string VbCableMissingTitle {
+            get {
+                return ResourceManager.GetString("VbCableMissingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The change of VB-CABLE has also changed your default audio devices, so you may not hear any sound. You can restore the previous devices. If a device is not connected, connect it first.
+        /// </summary>
+        public static string VbCableMovedDevices {
+            get {
+                return ResourceManager.GetString("VbCableMovedDevices", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows now uses VB-CABLE for sound.
+        /// </summary>
+        public static string VbCableMovedDevicesTitle {
+            get {
+                return ResourceManager.GetString("VbCableMovedDevicesTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open Device Manager.
+        /// </summary>
+        public static string VbCableOpenDeviceManager {
+            get {
+                return ResourceManager.GetString("VbCableOpenDeviceManager", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Open the VB-Audio page.
+        /// </summary>
+        public static string VbCableOpenPage {
+            get {
+                return ResourceManager.GetString("VbCableOpenPage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The downloaded file is not the supported VB-CABLE version, or it was damaged. Download it again from the VB-Audio page.
+        /// </summary>
+        public static string VbCablePackageRejected {
+            get {
+                return ResourceManager.GetString("VbCablePackageRejected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows reports a problem with VB-CABLE. Restart Windows first. If this does not help, look at the device in Device Manager.
+        /// </summary>
+        public static string VbCableProblem {
+            get {
+                return ResourceManager.GetString("VbCableProblem", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to You can now turn on audio processing.
+        /// </summary>
+        public static string VbCableReady {
+            get {
+                return ResourceManager.GetString("VbCableReady", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VB-CABLE is ready.
+        /// </summary>
+        public static string VbCableReadyTitle {
+            get {
+                return ResourceManager.GetString("VbCableReadyTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VB-CABLE is installed and working. The manufacturer recommends restarting Windows after the installation. You can also do this later.
+        /// </summary>
+        public static string VbCableRestartRecommended {
+            get {
+                return ResourceManager.GetString("VbCableRestartRecommended", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VB-CABLE can only be used after a restart. Save your work first.
+        /// </summary>
+        public static string VbCableRestartRequired {
+            get {
+                return ResourceManager.GetString("VbCableRestartRequired", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows has to be restarted.
+        /// </summary>
+        public static string VbCableRestartTitle {
+            get {
+                return ResourceManager.GetString("VbCableRestartTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restart Windows now.
+        /// </summary>
+        public static string VbCableRestartWindows {
+            get {
+                return ResourceManager.GetString("VbCableRestartWindows", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Restore audio devices.
+        /// </summary>
+        public static string VbCableRestoreAudio {
+            get {
+                return ResourceManager.GetString("VbCableRestoreAudio", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This takes longer than expected. Please wait and do not turn off the computer. Audio processing is available again afterwards.
+        /// </summary>
+        public static string VbCableStillRunning {
+            get {
+                return ResourceManager.GetString("VbCableStillRunning", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VB-CABLE is still being changed.
+        /// </summary>
+        public static string VbCableStillRunningTitle {
+            get {
+                return ResourceManager.GetString("VbCableStillRunningTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows did not provide all information. Wait a moment and check again. If this does not help, restart Windows.
+        /// </summary>
+        public static string VbCableUncertain {
+            get {
+                return ResourceManager.GetString("VbCableUncertain", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The state of VB-CABLE is unknown.
+        /// </summary>
+        public static string VbCableUncertainTitle {
+            get {
+                return ResourceManager.GetString("VbCableUncertainTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to VB-CABLE was not changed.
+        /// </summary>
+        public static string VbCableUnchangedTitle {
+            get {
+                return ResourceManager.GetString("VbCableUnchangedTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to This copy of Smart Quiet Cinema was not installed, so it cannot change audio devices. Install Smart Quiet Cinema with its installer, or make the change yourself in Windows.
+        /// </summary>
+        public static string VbCableUnprotected {
+            get {
+                return ResourceManager.GetString("VbCableUnprotected", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Windows needs your permission for this change.
+        /// </summary>
+        public static string VbCableWaiting {
+            get {
+                return ResourceManager.GetString("VbCableWaiting", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Confirm the request from Windows.
+        /// </summary>
+        public static string VbCableWaitingTitle {
+            get {
+                return ResourceManager.GetString("VbCableWaitingTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Please wait. This usually takes less than a minute.
+        /// </summary>
+        public static string VbCableWorking {
+            get {
+                return ResourceManager.GetString("VbCableWorking", resourceCulture);
             }
         }
         

@@ -32,7 +32,7 @@ public sealed partial class LogMessagesTests
     /// </summary>
     private static Enum[] Codes =>
     [
-        .. All<PreviousSessionEnd>(PreviousSessionEnd.Completed), .. All(StartupDecision.Start, StartupDecision.ActivatedExisting), .. All<AudioProcessingFailure>(), .. All<FatalErrorSource>(),
+        .. All<PreviousSessionEnd>(PreviousSessionEnd.Completed), .. All(StartupDecision.Start, StartupDecision.ActivatedExisting, StartupDecision.Maintenance), .. All<AudioProcessingFailure>(), .. All<FatalErrorSource>(),
         .. All(ApplicationRouteOutcome.Redirected, ApplicationRouteOutcome.Failed), .. All<ApplicationRestorationObstacle>(), .. All<CrashRestoration>(), .. All<LogOperation>(), .. All<VbCableState>(), .. All<VbCableConfidence>(), .. All<VbCableOperation>(), .. All<VbCableActionOutcome>(),
         AudioProcessingState.Reconnecting, AudioProcessingState.SleepSuspended, AudioProcessingState.WaitingAfterSleep,
     ];
@@ -147,7 +147,7 @@ public sealed partial class LogMessagesTests
         Assert.All(Codes, code =>
         {
             string text = texts[LogEvents.GetTextKey(code)];
-            Assert.DoesNotContain(code.ToString(), text, StringComparison.Ordinal);
+            Assert.DoesNotMatch($@"\b{code}\b", text);
             Assert.DoesNotMatch(@"[.:;{}()]", text);
             if (culture is "ru" or "uk" or "be") Assert.DoesNotMatch("[A-Za-z]", text.Replace("Windows", "", StringComparison.Ordinal).Replace("Smart Quiet Cinema", "", StringComparison.Ordinal).Replace("VB-CABLE", "", StringComparison.Ordinal).Replace(CableInput, "", StringComparison.Ordinal));
             if (culture == "be-Latn") Assert.DoesNotMatch(@"\p{IsCyrillic}", text);

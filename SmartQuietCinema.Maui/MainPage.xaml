@@ -86,6 +86,13 @@
 
                 </Grid>
 
+                <!-- Another check of VB-CABLE, for example after the user has changed something in Windows -->
+                <Button
+                    Style="{StaticResource SecondaryButton}"
+                    Text="{Binding Localization[VbCableCheckAgain]}"
+                    IsVisible="{Binding CanCheckVbCable}"
+                    Command="{Binding CheckVbCableCommand}" />
+
                 <!-- A notification that only informs: an optional action, and always the possibility to close it -->
                 <Grid
                     IsVisible="{Binding IsNoticeDismissible}"
@@ -102,6 +109,7 @@
                         Grid.Column="1"
                         Style="{StaticResource SecondaryButton}"
                         Text="{Binding Localization[Close]}"
+                        IsVisible="{Binding CanCloseNotice}"
                         Command="{Binding DismissNoticeCommand}" />
 
                 </Grid>

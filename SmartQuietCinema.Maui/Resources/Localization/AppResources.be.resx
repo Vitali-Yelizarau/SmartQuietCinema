@@ -534,11 +534,158 @@
   <data name="StartupClosingError" xml:space="preserve">
     <value>Не атрымалася запусціць Smart Quiet Cinema: іншы экзэмпляр праграмы яшчэ не закрыўся. Пачакайце хвіліну і паўтарыце спробу. Калі гэта не дапаможа, выйдзіце з Windows і ўвайдзіце зноў.</value>
   </data>
+  <data name="StartupMaintenance" xml:space="preserve">
+    <value>Smart Quiet Cinema зараз усталёўваецца, выпраўляецца або выдаляецца. Дачакайцеся завяршэння і запусціце праграму зноў.</value>
+  </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Спыніць захоп</value>
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>невядомая прылада</value>
+  </data>
+  <data name="VbCableAccessDenied" xml:space="preserve">
+    <value>Windows адхіліла змену, хоць вы яе пацвердзілі. Калі гэтым камп’ютарам кіруе арганізацыя, звярніцеся да яе адміністратара.</value>
+  </data>
+  <data name="VbCableBlocked" xml:space="preserve">
+    <value>Апрацоўка гуку ўключана, або зыходныя прылады вываду яшчэ не адноўлены. Выключыце апрацоўку гуку, дачакайцеся аднаўлення прылад і паўтарыце спробу.</value>
+  </data>
+  <data name="VbCableBusy" xml:space="preserve">
+    <value>Ідзе іншае ўсталяванне. Дачакайцеся яго завяршэння і паўтарыце спробу.</value>
+  </data>
+  <data name="VbCableCheckAgain" xml:space="preserve">
+    <value>Праверыць яшчэ раз</value>
+  </data>
+  <data name="VbCableCheckingTitle" xml:space="preserve">
+    <value>Праверка VB-CABLE</value>
+  </data>
+  <data name="VbCableConditions" xml:space="preserve">
+    <value>Умовы ліцэнзіі на сайце VB-Audio</value>
+  </data>
+  <data name="VbCableDeclined" xml:space="preserve">
+    <value>Вы не далі дазволу ў акне Windows. Паспрабаваць яшчэ раз можна ў любы момант.</value>
+  </data>
+  <data name="VbCableDeviceDisabled" xml:space="preserve">
+    <value>VB-CABLE усталяваны, але адключаны ў Windows. Ён патрэбны для апрацоўкі гуку.</value>
+  </data>
+  <data name="VbCableDeviceDisabledTitle" xml:space="preserve">
+    <value>VB-CABLE адключаны</value>
+  </data>
+  <data name="VbCableEnableDevice" xml:space="preserve">
+    <value>Уключыць VB-CABLE</value>
+  </data>
+  <data name="VbCableEnableInput" xml:space="preserve">
+    <value>Уключыць CABLE Input</value>
+  </data>
+  <data name="VbCableEnablingTitle" xml:space="preserve">
+    <value>Уключэнне VB-CABLE</value>
+  </data>
+  <data name="VbCableFailed" xml:space="preserve">
+    <value>Змена не дала чаканага выніку. Перазапусціце Windows і праверце VB-CABLE яшчэ раз.</value>
+  </data>
+  <data name="VbCableFailedTitle" xml:space="preserve">
+    <value>VB-CABLE нельга выкарыстоўваць</value>
+  </data>
+  <data name="VbCableHelperMissing" xml:space="preserve">
+    <value>Адсутнічае файл Smart Quiet Cinema. Запусціце ўсталёўшчык Smart Quiet Cinema і выберыце выпраўленне або зрабіце гэту змену ў Windows самастойна.</value>
+  </data>
+  <data name="VbCableIncompatible" xml:space="preserve">
+    <value>Гэта версія VB-CABLE не правярана са Smart Quiet Cinema. Усталюйце актуальную версію са старонкі VB-Audio.</value>
+  </data>
+  <data name="VbCableInputDisabled" xml:space="preserve">
+    <value>Гэта прылада VB-CABLE адключана ў наладах гуку Windows. Яна патрэбна для апрацоўкі гуку.</value>
+  </data>
+  <data name="VbCableInputDisabledTitle" xml:space="preserve">
+    <value>CABLE Input адключаны</value>
+  </data>
+  <data name="VbCableInstall" xml:space="preserve">
+    <value>Усталяваць VB-CABLE</value>
+  </data>
+  <data name="VbCableInstallDownload" xml:space="preserve">
+    <value>Спампуйце VB-CABLE для Windows са старонкі VB-Audio у папку «Спампоўкі» і вярніцеся ў гэта акно. Распакоўваць або адкрываць файл не трэба. Smart Quiet Cinema знойдзе і праверыць яго.</value>
+  </data>
+  <data name="VbCableInstallFound" xml:space="preserve">
+    <value>Пакет знойдзены і правераны. Падчас усталявання Windows папросіць вашага дазволу. Гук можа ненадоўга перарвацца.</value>
+  </data>
+  <data name="VbCableInstallingTitle" xml:space="preserve">
+    <value>Усталяванне VB-CABLE</value>
+  </data>
+  <data name="VbCableInstallIntroduction" xml:space="preserve">
+    <value>VB-CABLE - гэта віртуальная аўдыяпрылада кампаніі VB-Audio (www.vb-cable.com), а не частка Smart Quiet Cinema. Яна распаўсюджваецца па мадэлі donationware: прыватныя карыстальнікі могуць карыстацца ёй і падтрымаць распрацоўшчыкаў любой сумай. Для прафесійнага выкарыстання патрэбна ліцэнзія VB-Audio. Усталёўваючы яе, вы прымаеце ліцэнзійнае пагадненне VB-Audio.</value>
+  </data>
+  <data name="VbCableLicense" xml:space="preserve">
+    <value>Ліцэнзійнае пагадненне з пакета</value>
+  </data>
+  <data name="VbCableMissing" xml:space="preserve">
+    <value>Апрацоўка гуку выкарыстоўвае VB-CABLE, асобны прадукт кампаніі VB-Audio. Ён не ўсталяваны. Перад усталяваннем вы ўбачыце ўмовы ліцэнзіі.</value>
+  </data>
+  <data name="VbCableMissingTitle" xml:space="preserve">
+    <value>Патрэбна віртуальная аўдыяпрылада</value>
+  </data>
+  <data name="VbCableMovedDevices" xml:space="preserve">
+    <value>Пасля змены VB-CABLE змяніліся і аўдыяпрылады па змаўчанні, таму гуку можа не быць. Вы можаце вярнуць ранейшыя прылады. Калі прылада не падключана, спачатку падключыце яе.</value>
+  </data>
+  <data name="VbCableMovedDevicesTitle" xml:space="preserve">
+    <value>Windows цяпер выкарыстоўвае VB-CABLE для гуку</value>
+  </data>
+  <data name="VbCableOpenDeviceManager" xml:space="preserve">
+    <value>Адкрыць дыспетчар прылад</value>
+  </data>
+  <data name="VbCableOpenPage" xml:space="preserve">
+    <value>Адкрыць старонку VB-Audio</value>
+  </data>
+  <data name="VbCablePackageRejected" xml:space="preserve">
+    <value>Спампаваны файл не з’яўляецца падтрымліваемай версіяй VB-CABLE або пашкоджаны. Спампуйце яго яшчэ раз са старонкі VB-Audio.</value>
+  </data>
+  <data name="VbCableProblem" xml:space="preserve">
+    <value>Windows паведамляе пра праблему з VB-CABLE. Спачатку перазапусціце Windows. Калі гэта не дапаможа, праверце прыладу ў дыспетчары прылад.</value>
+  </data>
+  <data name="VbCableReady" xml:space="preserve">
+    <value>Цяпер можна ўключыць апрацоўку гуку.</value>
+  </data>
+  <data name="VbCableReadyTitle" xml:space="preserve">
+    <value>VB-CABLE гатовы да працы</value>
+  </data>
+  <data name="VbCableRestartRecommended" xml:space="preserve">
+    <value>VB-CABLE усталяваны і працуе. Вытворца раіць перазапусціць Windows пасля ўсталявання. Гэта можна зрабіць і пазней.</value>
+  </data>
+  <data name="VbCableRestartRequired" xml:space="preserve">
+    <value>VB-CABLE можна будзе выкарыстоўваць толькі пасля перазапуску. Спачатку захавайце сваю працу.</value>
+  </data>
+  <data name="VbCableRestartTitle" xml:space="preserve">
+    <value>Трэба перазапусціць Windows</value>
+  </data>
+  <data name="VbCableRestartWindows" xml:space="preserve">
+    <value>Перазапусціць Windows зараз</value>
+  </data>
+  <data name="VbCableRestoreAudio" xml:space="preserve">
+    <value>Вярнуць аўдыяпрылады</value>
+  </data>
+  <data name="VbCableStillRunning" xml:space="preserve">
+    <value>Гэта займае больш часу, чым чакалася. Пачакайце і не выключайце камп’ютар. Пасля гэтага апрацоўка гуку зноў стане даступнай.</value>
+  </data>
+  <data name="VbCableStillRunningTitle" xml:space="preserve">
+    <value>Змена VB-CABLE яшчэ выконваецца</value>
+  </data>
+  <data name="VbCableUncertain" xml:space="preserve">
+    <value>Windows дала не ўсе звесткі. Пачакайце крыху і праверце яшчэ раз. Калі гэта не дапаможа, перазапусціце Windows.</value>
+  </data>
+  <data name="VbCableUncertainTitle" xml:space="preserve">
+    <value>Стан VB-CABLE невядомы</value>
+  </data>
+  <data name="VbCableUnchangedTitle" xml:space="preserve">
+    <value>VB-CABLE не зменены</value>
+  </data>
+  <data name="VbCableUnprotected" xml:space="preserve">
+    <value>Гэта копія Smart Quiet Cinema не ўсталявана, таму яна не можа змяняць аўдыяпрылады. Усталюйце Smart Quiet Cinema з дапамогай усталёўшчыка або зрабіце гэту змену ў Windows самастойна.</value>
+  </data>
+  <data name="VbCableWaiting" xml:space="preserve">
+    <value>Для гэтай змены Windows патрэбны ваш дазвол.</value>
+  </data>
+  <data name="VbCableWaitingTitle" xml:space="preserve">
+    <value>Пацвердзіце запыт Windows</value>
+  </data>
+  <data name="VbCableWorking" xml:space="preserve">
+    <value>Пачакайце. Звычайна гэта займае менш за хвіліну.</value>
   </data>
   <data name="VirtualOutput" xml:space="preserve">
     <value>Апрацоўка гуку выключана, а Windows выводзіць гук на віртуальную аўдыяпрыладу. Калі гуку няма, выберыце іншую прыладу вываду ў наладах гуку Windows.</value>

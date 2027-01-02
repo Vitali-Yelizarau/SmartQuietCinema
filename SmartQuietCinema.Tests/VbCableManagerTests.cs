@@ -409,7 +409,7 @@ public sealed class VbCableManagerTests
     }
 
     /// <summary>A store in memory.</summary>
-    private sealed class RoleStore : IVbCableRoleStore
+    internal sealed class RoleStore : IVbCableRoleStore
     {
         private string? _content;
         public Exception? Error { get; set; }

@@ -63,7 +63,11 @@ namespace SmartQuietCinema.Maui
         {
             if (sender is not Window { Handler.PlatformView: Microsoft.UI.Xaml.Window nativeWindow } window) return;
 
-            nativeWindow.AppWindow.Closing += (_, args) => OnNativeWindowClosing(nativeWindow, args);
+            nativeWindow.AppWindow.Closing += (sender, args) =>
+            {
+                args.Cancel = true; // The window closes after the audio devices are released.
+                _ = CloseWindowAsync(nativeWindow);
+            };
 
             Services.DiagnosticMode? diagnosticMode = IPlatformApplication.Current?.Services.GetService<Services.DiagnosticMode>();
             if (diagnosticMode is not null)
@@ -84,6 +88,15 @@ namespace SmartQuietCinema.Maui
             });
             WinUI.Program.MainWindow.Attach(() => dispatcher.TryEnqueue(activate.Invoke));
 
+            // The installer asks like a user who closes the window, so the outputs are restored and a necessary question still appears.
+            Action close = Services.UserInterfaceCallback.Observe(() =>
+            {
+                if (_isClosing) return;
+                WinUI.SingleInstance.NativeWindowActivator.BringToFront(nativeWindow);
+                _ = CloseWindowAsync(nativeWindow);
+            });
+            WinUI.Program.CloseRequest?.Start(() => dispatcher.TryEnqueue(close.Invoke));
+
             if (IPlatformApplication.Current?.Services is not IServiceProvider services) return;
             WinUI.Program.CurrentRun.Attach(services.GetRequiredService<Core.Routing.AudioProcessingController>());
             Platform.Windows.Power.WindowsUserPresence presence = services.GetRequiredService<Platform.Windows.Power.WindowsUserPresence>();
@@ -95,6 +108,8 @@ namespace SmartQuietCinema.Maui
             Services.LocalizationService localization = services.GetRequiredService<Services.LocalizationService>();
             Services.ApplicationCoordinator applications = services.GetRequiredService<Services.ApplicationCoordinator>();
             applications.Start(prompt => WinUI.ApplicationSelectionDialog.ShowAsync(nativeWindow, prompt, localization), prompt => WinUI.ApplicationRecoveryDialog.ShowAsync(nativeWindow, prompt, localization));
+            Services.VbCableCoordinator vbCable = services.GetRequiredService<Services.VbCableCoordinator>();
+            vbCable.Start(prompt => WinUI.VbCableInstallDialog.ShowAsync(nativeWindow, prompt, vbCable, localization));
             services.GetRequiredService<Services.ResumeCoordinator>().Start(prompt => WinUI.ResumeDialog.ShowAsync(nativeWindow, prompt, localization), applications.ContinueAfterSleepAsync);
 
             // The page shows the notification, but the window can be minimized or covered when the sound stops.
@@ -120,7 +135,7 @@ namespace SmartQuietCinema.Maui
         /// outputs cannot be restored, the user decides in a dialog first and can also keep the application open.
         /// </summary>
         /// <param name="nativeWindow">The window being closed.</param>
-        /// <param name="args">The close request, which is canceled while audio is being released.</param>
+        /// <returns>A task that completes when the window is closed or stays open.</returns>
         /// <remarks>
         /// <para>
         /// Page events cannot be awaited during shutdown, so the process could end before they finish. Closing the window from code
@@ -134,9 +149,8 @@ namespace SmartQuietCinema.Maui
         /// disappears without a change.
         /// </para>
         /// </remarks>
-        private async void OnNativeWindowClosing(Microsoft.UI.Xaml.Window nativeWindow, Microsoft.UI.Windowing.AppWindowClosingEventArgs args)
+        private async Task CloseWindowAsync(Microsoft.UI.Xaml.Window nativeWindow)
         {
-            args.Cancel = true;
             if (_isClosing) return;
 
             IServiceProvider? services = IPlatformApplication.Current?.Services;

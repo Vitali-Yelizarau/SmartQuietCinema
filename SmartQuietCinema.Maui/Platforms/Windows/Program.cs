@@ -5,6 +5,7 @@ using SmartQuietCinema.Maui.Resources.Localization;
 using SmartQuietCinema.Maui.Services;
 using SmartQuietCinema.Maui.WinUI.SingleInstance;
 using SmartQuietCinema.Platform.Windows.Diagnostics;
+using SmartQuietCinema.Platform.Windows.Elevation;
 
 namespace SmartQuietCinema.Maui.WinUI
 {
@@ -25,6 +26,9 @@ namespace SmartQuietCinema.Maui.WinUI
 
         /// <summary>Asks the running instance to show or hide the diagnostic controls, or receives this request as the running instance.</summary>
         private static readonly DiagnosticModeRequest DiagnosticRequest = new(SingleInstanceGate.DefaultName);
+
+        /// <summary>Receives the request of the installer to close. Only the operating instance has it.</summary>
+        internal static CloseRequest? CloseRequest { get; private set; }
 
         /// <summary>The longest time a refused start waits for its entry in the log before it shows the message.</summary>
         private static readonly TimeSpan RefusedFlushTimeout = TimeSpan.FromSeconds(1);
@@ -50,7 +54,8 @@ namespace SmartQuietCinema.Maui.WinUI
         private static int Main(string[] arguments)
         {
             Options = StartupOptions.Parse(arguments);
-            StartupDecision decision = Gate.Enter();
+            // While files are being replaced, no start is possible, and a start must not wait behind the running instance that the installer closes.
+            StartupDecision decision = MaintenanceLock.IsHeld(MaintenanceLock.InstallationName) ? StartupDecision.Maintenance : Gate.Enter();
             if (decision != StartupDecision.Start)
             {
                 // Close the objects first, because a message can stay open for a long time.
@@ -59,9 +64,10 @@ namespace SmartQuietCinema.Maui.WinUI
                 if (decision == StartupDecision.ActivatedExisting) return 0;
 
                 LocalizationService localization = StartupErrorText.SelectLanguage(CultureInfo.CurrentUICulture, new LanguagePreferenceStore());
-                // The files belong to the running instance, so this process only adds its entry.
-                using (var log = new WindowsDiagnosticLog(new LogTexts(localization), TimeProvider.System, isMaintained: false))
+                // The files belong to the running instance, so this process only adds its entry. During an installation nobody writes, because the log can be removed.
+                if (decision != StartupDecision.Maintenance)
                 {
+                    using var log = new WindowsDiagnosticLog(new LogTexts(localization), TimeProvider.System, isMaintained: false);
                     log.Write(LogEvents.StartRefused, null, decision);
                     log.Flush(RefusedFlushTimeout);
                 }
@@ -71,6 +77,7 @@ namespace SmartQuietCinema.Maui.WinUI
             }
 
             BeginRun();
+            CloseRequest = new(SingleInstanceGate.DefaultName);
 
             // The same steps as in the generated entry point.
             WinRT.ComWrappersSupport.InitializeComWrappers();

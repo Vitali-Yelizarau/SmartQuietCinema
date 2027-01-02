@@ -102,8 +102,8 @@ public sealed class VbCableDiagnosticsTests
     }
 
     /// <summary>
-    /// A missing virtual device must be explained once in the log, a healthy one not at all, and repeated lists must neither inspect again nor repeat the entry. The
-    /// interface must show the same as before.
+    /// A missing virtual device must be explained once in the log, a healthy one not at all, and repeated lists must not repeat the entry. They inspect again,
+    /// because a changed state needs another button while the device stays unusable.
     /// </summary>
     [Fact]
     public void MissingDeviceIsExplainedOnce() => PageScenario.Run(async page =>
@@ -114,7 +114,6 @@ public sealed class VbCableDiagnosticsTests
         for (int i = 0; i < 5; i++) await page.Model.LoadOutputDevicesAsync();
         await page.UntilAsync(() => page.Audio.Log.Find(LogEvents.VbCableInspected).Count > 0);
         Assert.Equal([VbCableState.DeviceDisabled, VbCableConfidence.Confirmed, "3.5.2.0"], Assert.Single(page.Audio.Log.Find(LogEvents.VbCableInspected)).Arguments);
-        Assert.Equal(1, page.Cable.Inspections);
         Assert.False(page.Model.IsProcessingEnabled);
     });
 

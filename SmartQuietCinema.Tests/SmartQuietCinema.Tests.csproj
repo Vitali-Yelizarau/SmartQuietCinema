@@ -43,6 +43,10 @@
     <Compile Include="..\SmartQuietCinema.Maui\Services\DiagnosticModeCommand.cs" Link="DiagnosticModeCommand.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\DiagnosticShortcut.cs" Link="DiagnosticShortcut.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ExitCoordinator.cs" Link="ExitCoordinator.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\VbCableMessages.cs" Link="VbCableMessages.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\VbCableInstallPrompt.cs" Link="VbCableInstallPrompt.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\VbCableCoordinator.cs" Link="VbCableCoordinator.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\CloseRequest.cs" Link="CloseRequest.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ExitPrompt.cs" Link="ExitPrompt.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ICorrectionIntensityStore.cs" Link="ICorrectionIntensityStore.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ILanguagePreferenceStore.cs" Link="ILanguagePreferenceStore.cs" />

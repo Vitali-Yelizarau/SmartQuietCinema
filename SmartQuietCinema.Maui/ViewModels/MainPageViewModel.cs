@@ -17,7 +17,7 @@ namespace SmartQuietCinema.Maui.ViewModels
     /// Provides audio output device selection, the audio processing toggle, the notification about a lost output or an unrestored Windows output,
     /// the correction intensity, capture controls, and diagnostic information for the main application page.
     /// </summary>
-    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, DiagnosticMode diagnosticMode, ApplicationCoordinator applications, SessionRecovery sessionRecovery, VbCableLog vbCableLog, IDiagnosticLog log)
+    public sealed partial class MainPageViewModel(IAudioOutputDeviceProvider deviceProvider, IAudioEndpointMonitor endpointMonitor, IAudioCaptureSessionFactory captureFactory, AudioProcessingController processingController, CorrectionIntensitySettings intensitySettings, LocalizationService localization, DiagnosticMode diagnosticMode, ApplicationCoordinator applications, SessionRecovery sessionRecovery, VbCableCoordinator vbCable, IDiagnosticLog log)
         : INotifyPropertyChanged
     {
         /// <summary>
@@ -60,7 +60,7 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// </summary>
         public DiagnosticMode DiagnosticMode { get; } = diagnosticMode ?? throw new ArgumentNullException(nameof(diagnosticMode));
         private readonly IAudioOutputDeviceProvider _deviceProvider = deviceProvider ?? throw new ArgumentNullException(nameof(deviceProvider));
-        private readonly VbCableLog _vbCableLog = vbCableLog ?? throw new ArgumentNullException(nameof(vbCableLog));
+        private readonly VbCableCoordinator _vbCable = vbCable ?? throw new ArgumentNullException(nameof(vbCable));
         private readonly IAudioEndpointMonitor _endpointMonitor = endpointMonitor ?? throw new ArgumentNullException(nameof(endpointMonitor));
         private readonly IAudioCaptureSessionFactory _captureFactory = captureFactory ?? throw new ArgumentNullException(nameof(captureFactory));
         private readonly AudioProcessingController _processingController = processingController ?? throw new ArgumentNullException(nameof(processingController));
@@ -205,6 +205,13 @@ namespace SmartQuietCinema.Maui.ViewModels
         private bool _isVirtualDeviceLogged;
         private AudioProcessingFailure? _loggedVirtualDeviceProblem;
         private Command? _dismissNoticeCommand;
+        private Command? _checkVbCableCommand;
+
+        /// <summary>Whether the user tried to use the virtual device or asked about it, so an uncertain state is explained too.</summary>
+        private bool _isVbCableRequested;
+
+        /// <summary>The state whose notification the user has closed. Another state or another attempt to start processing shows it again.</summary>
+        private VbCableState? _closedVbCableState;
         private Command? _showRecoveryCommand;
 
         /// <summary>
@@ -465,6 +472,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             SelectedOutputDevice = selected ?? (_preferredOutputId is null ? endpoints.FindPreferredOutput() : null);
 
             LogVirtualDevice(endpoints);
+            _ = _vbCable.RefreshAsync(endpoints.VirtualEndpointProblem is not null);
             _idleStatus = new(AudioProcessingState.Off, endpoints.VirtualEndpointProblem, endpoints.VirtualEndpointError);
             OnPropertyChanged(nameof(ProcessingStatusText));
 
@@ -475,7 +483,7 @@ namespace SmartQuietCinema.Maui.ViewModels
 
 
         /// <summary>
-        /// Records whether the virtual audio device can be used, if that has changed since the last list. The reason is examined in the background and only for the log.
+        /// Records whether the virtual audio device can be used, if that has changed since the last list.
         /// </summary>
         /// <param name="endpoints">The current devices.</param>
         private void LogVirtualDevice(AudioEndpointSnapshot endpoints)
@@ -487,7 +495,6 @@ namespace SmartQuietCinema.Maui.ViewModels
             else
             {
                 _log.Write(LogEvents.VirtualDeviceUnusable, endpoints.VirtualEndpointError, problem);
-                _ = _vbCableLog.ExplainAsync();
             }
         }
 
@@ -529,9 +536,24 @@ namespace SmartQuietCinema.Maui.ViewModels
                 // First, because it contains what the usual notification about waiting outputs would say.
                 if (_sessionRecovery.Notice == SessionRecoveryNotice.Incomplete) return ProcessingNoticeKind.SessionRecoveryIncomplete;
                 ProcessingNoticeKind kind = ProcessingNotice.Select(_processingStatus, SelectedOutputDevice, _wasLostOutputMissing);
+                if (kind == ProcessingNoticeKind.None && VbCableNotice is not null) return ProcessingNoticeKind.VbCable;
                 if (kind == ProcessingNoticeKind.None) kind = ProcessingNotice.SelectApplications(_processingStatus, _applicationStatus, _isVirtualOutputHintVisible);
                 if (kind != ProcessingNoticeKind.None) return kind;
                 return _sessionRecovery.Notice switch { SessionRecoveryNotice.Restored => ProcessingNoticeKind.SessionRecovered, SessionRecoveryNotice.Partial => ProcessingNoticeKind.SessionRecoveryPartial, _ => kind };
+            }
+        }
+
+        /// <summary>
+        /// Gets the notification about VB-CABLE, or null. It only appears while processing is off, because a running route proves that the device works.
+        /// </summary>
+        private VbCableNotice? VbCableNotice
+        {
+            get
+            {
+                if (_processingStatus.State is not (AudioProcessingState.Off or AudioProcessingState.AwaitingConfirmation)) return null;
+                VbCableManagementStatus status = _vbCable.Status;
+                bool isClosed = _closedVbCableState is not null && _closedVbCableState == status.Diagnosis?.State;
+                return VbCableMessages.Select(status, _idleStatus.Failure is not null && !isClosed, _isVbCableRequested);
             }
         }
 
@@ -543,27 +565,42 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// <summary>
         /// Gets the urgency of the notification, which selects the color of its border.
         /// </summary>
-        public ProcessingNoticeTone NoticeTone => ProcessingNotice.GetTone(NoticeKind);
+        public ProcessingNoticeTone NoticeTone => NoticeKind == ProcessingNoticeKind.VbCable && VbCableNotice is VbCableNotice notice ? notice.Tone : ProcessingNotice.GetTone(NoticeKind);
 
         /// <summary>
         /// Gets the title of the notification, which names the situation and the device.
         /// </summary>
-        public string NoticeTitle => IsNoticeDismissible ? ApplicationMessages.GetNoticeTitle(NoticeKind, Localization) : ProcessingMessages.GetNoticeTitle(NoticeKind, _processingStatus, SelectedOutputDevice?.Name, Localization);
+        public string NoticeTitle => NoticeKind == ProcessingNoticeKind.VbCable && VbCableNotice is VbCableNotice notice ? Localization[notice.Title] : IsNoticeDismissible ? ApplicationMessages.GetNoticeTitle(NoticeKind, Localization) : ProcessingMessages.GetNoticeTitle(NoticeKind, _processingStatus, SelectedOutputDevice?.Name, Localization);
 
         /// <summary>
         /// Gets the explanation of the notification with the remaining waiting time.
         /// </summary>
-        public string NoticeDetails => NoticeKind == ProcessingNoticeKind.SessionRecoveryIncomplete ? ApplicationMessages.GetSessionRecoveryDetails(_processingStatus, _applicationStatus, Localization) : IsNoticeDismissible ? ApplicationMessages.GetNoticeDetails(NoticeKind, _applicationStatus, Localization) : ProcessingMessages.GetNoticeDetails(NoticeKind, _processingStatus, _processingController.ReconnectionTimeRemaining, _restoredOutputNames, Localization);
+        public string NoticeDetails => NoticeKind == ProcessingNoticeKind.VbCable && VbCableNotice is VbCableNotice notice ? string.Join(Environment.NewLine, notice.Details.Select(key => Localization[key])) : NoticeKind == ProcessingNoticeKind.SessionRecoveryIncomplete ? ApplicationMessages.GetSessionRecoveryDetails(_processingStatus, _applicationStatus, Localization) : IsNoticeDismissible ? ApplicationMessages.GetNoticeDetails(NoticeKind, _applicationStatus, Localization) : ProcessingMessages.GetNoticeDetails(NoticeKind, _processingStatus, _processingController.ReconnectionTimeRemaining, _restoredOutputNames, Localization);
 
         /// <summary>
-        /// Gets whether the notification can be closed, because it only informs.
+        /// Gets whether the notification has the row with an optional action and the button that closes it.
         /// </summary>
         public bool IsNoticeDismissible => ProcessingNotice.IsDismissible(NoticeKind);
 
         /// <summary>
+        /// Gets whether the notification can be closed. During a change of VB-CABLE the message stays, because it explains why processing is not available.
+        /// </summary>
+        public bool CanCloseNotice => NoticeKind != ProcessingNoticeKind.VbCable || VbCableNotice is { CanClose: true };
+
+        /// <summary>
+        /// Gets whether the notification offers another check of VB-CABLE beside its action.
+        /// </summary>
+        public bool CanCheckVbCable => NoticeKind == ProcessingNoticeKind.VbCable && VbCableNotice is { CanCheck: true };
+
+        /// <summary>
+        /// Gets the command that checks VB-CABLE again.
+        /// </summary>
+        public Command CheckVbCableCommand => _checkVbCableCommand ??= new Command(async () => await RunVbCableAsync(VbCableNoticeAction.CheckAgain));
+
+        /// <summary>
         /// Gets the caption of the action that an informing notification offers.
         /// </summary>
-        public string NoticeActionCaption => ApplicationMessages.GetNoticeAction(NoticeKind, _applicationStatus, Localization);
+        public string NoticeActionCaption => NoticeKind == ProcessingNoticeKind.VbCable ? VbCableMessages.GetCaption(VbCableNotice?.Action ?? VbCableNoticeAction.None, Localization) : ApplicationMessages.GetNoticeAction(NoticeKind, _applicationStatus, Localization);
 
         /// <summary>
         /// Gets whether an informing notification offers an action.
@@ -576,7 +613,8 @@ namespace SmartQuietCinema.Maui.ViewModels
         /// </summary>
         public Command NoticeActionCommand => _noticeActionCommand ??= new Command(async () =>
         {
-            if (NoticeKind == ProcessingNoticeKind.ApplicationsFound) await ReviewApplicationsAsync();
+            if (NoticeKind == ProcessingNoticeKind.VbCable) await RunVbCableAsync(VbCableNotice?.Action ?? VbCableNoticeAction.None);
+            else if (NoticeKind == ProcessingNoticeKind.ApplicationsFound) await ReviewApplicationsAsync();
             else if (NoticeKind == ProcessingNoticeKind.VirtualOutput) await OpenSoundSettingsAsync();
             else if (NoticeKind == ProcessingNoticeKind.SessionRecoveryIncomplete) await _applications.ShowRecoveryAsync();
         });
@@ -623,6 +661,31 @@ namespace SmartQuietCinema.Maui.ViewModels
             OnPropertyChanged(nameof(IsNoticeDismissible));
             OnPropertyChanged(nameof(NoticeActionCaption));
             OnPropertyChanged(nameof(HasNoticeAction));
+            OnPropertyChanged(nameof(CanCloseNotice));
+            OnPropertyChanged(nameof(CanCheckVbCable));
+        }
+
+        /// <summary>
+        /// Carries out a button about VB-CABLE and reads the devices again. The management itself ignores a second click.
+        /// </summary>
+        /// <param name="action">The action.</param>
+        /// <returns>A task that completes when the result is displayed.</returns>
+        private async Task RunVbCableAsync(VbCableNoticeAction action)
+        {
+            (_isVbCableRequested, _closedVbCableState) = (true, null);
+            await _vbCable.RunAsync(action);
+            // Windows reports a changed endpoint too, but not every result changes one.
+            await RefreshOutputDevicesAsync();
+        }
+
+        /// <summary>
+        /// Shows a new status of VB-CABLE. Must be called from the UI thread.
+        /// </summary>
+        private void ApplyVbCableStatus()
+        {
+            if (_vbCable.Status.Diagnosis?.State is VbCableState state && state != _closedVbCableState) _closedVbCableState = null;
+            RefreshNotice();
+            UpdateCommandStates();
         }
 
         /// <summary>
@@ -652,7 +715,13 @@ namespace SmartQuietCinema.Maui.ViewModels
         private async Task DismissNoticeAsync()
         {
             ProcessingNoticeKind kind = NoticeKind;
-            if (kind == ProcessingNoticeKind.VirtualOutput)
+            if (kind == ProcessingNoticeKind.VbCable)
+            {
+                (_isVbCableRequested, _closedVbCableState) = (false, _vbCable.Status.Diagnosis?.State);
+                _vbCable.Dismiss();
+                RefreshNotice();
+            }
+            else if (kind == ProcessingNoticeKind.VirtualOutput)
             {
                 _isVirtualOutputHintVisible = false;
                 RefreshNotice();
@@ -736,11 +805,11 @@ namespace SmartQuietCinema.Maui.ViewModels
 
         /// <summary>
         /// Gets whether the processing toggle accepts input: an output is selected or processing is active, no transition
-        /// is in progress, and no diagnostic capture uses the audio devices.
+        /// is in progress, VB-CABLE is not being changed, and no diagnostic capture uses the audio devices.
         /// </summary>
         public bool CanToggleProcessing => _processingStatus.State switch
         {
-            AudioProcessingState.Off or AudioProcessingState.AwaitingConfirmation => !_isBusy && _captureSession is null && SelectedOutputDevice is not null,
+            AudioProcessingState.Off or AudioProcessingState.AwaitingConfirmation => !_isBusy && _captureSession is null && SelectedOutputDevice is not null && !_vbCable.IsChanging,
             AudioProcessingState.Starting or AudioProcessingState.Stopping => false,
             _ => true,
         };
@@ -784,6 +853,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             AudioOutputDevice output = SelectedOutputDevice!;
 
             _processingOutputName = output.Name;
+            (_isVbCableRequested, _closedVbCableState) = (true, null);
             await RequestProcessingAsync(() => _applications.StartAsync(output.Id));
         }
 
@@ -917,6 +987,7 @@ namespace SmartQuietCinema.Maui.ViewModels
             // thread, so delayed notifications cannot restore an older state.
             _processingController.StatusChanged += () => MainThread.BeginInvokeOnMainThread(UserInterfaceCallback.Observe(() => { if (!_isRequesting) ApplyProcessingStatus(_processingController.Status); }));
             if (_processingController.Applications is ApplicationProcessing applications) applications.Changed += () => MainThread.BeginInvokeOnMainThread(UserInterfaceCallback.Observe(ApplyApplicationStatus));
+            _vbCable.Changed += () => MainThread.BeginInvokeOnMainThread(UserInterfaceCallback.Observe(ApplyVbCableStatus));
             // Raised on a system thread that must not wait, which posting to the UI thread does not do.
             _endpointMonitor.Changed += () => MainThread.BeginInvokeOnMainThread(UserInterfaceCallback.Observe(() => _ = RefreshOutputDevicesAsync()));
             _isProcessingSubscribed = true;

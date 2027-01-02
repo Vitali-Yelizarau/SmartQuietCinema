@@ -534,11 +534,158 @@
   <data name="StartupClosingError" xml:space="preserve">
     <value>Smart Quiet Cinema konnte nicht gestartet werden, da eine andere Instanz der Anwendung noch nicht geschlossen wurde. Warten Sie eine Minute und versuchen Sie es erneut. Wenn das nicht hilft, melden Sie sich von Windows ab und anschließend wieder an.</value>
   </data>
+  <data name="StartupMaintenance" xml:space="preserve">
+    <value>Smart Quiet Cinema wird gerade installiert, repariert oder entfernt. Warten Sie, bis der Vorgang abgeschlossen ist, und starten Sie die Anwendung dann erneut.</value>
+  </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Aufnahme beenden</value>
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>unbekanntes Gerät</value>
+  </data>
+  <data name="VbCableAccessDenied" xml:space="preserve">
+    <value>Windows hat die Änderung trotz Ihrer Zustimmung verweigert. Wenn dieser Computer von einer Organisation verwaltet wird, wenden Sie sich an deren Administrator.</value>
+  </data>
+  <data name="VbCableBlocked" xml:space="preserve">
+    <value>Die Audioverarbeitung ist aktiv, oder die ursprünglichen Ausgabegeräte sind noch nicht wiederhergestellt. Deaktivieren Sie die Audioverarbeitung, warten Sie die Wiederherstellung ab und versuchen Sie es erneut.</value>
+  </data>
+  <data name="VbCableBusy" xml:space="preserve">
+    <value>Eine andere Installation läuft. Warten Sie, bis sie abgeschlossen ist, und versuchen Sie es erneut.</value>
+  </data>
+  <data name="VbCableCheckAgain" xml:space="preserve">
+    <value>Erneut prüfen</value>
+  </data>
+  <data name="VbCableCheckingTitle" xml:space="preserve">
+    <value>VB-CABLE wird geprüft</value>
+  </data>
+  <data name="VbCableConditions" xml:space="preserve">
+    <value>Lizenzbedingungen auf der VB-Audio-Website</value>
+  </data>
+  <data name="VbCableDeclined" xml:space="preserve">
+    <value>Sie haben im Windows-Dialog nicht zugestimmt. Sie können es jederzeit erneut versuchen.</value>
+  </data>
+  <data name="VbCableDeviceDisabled" xml:space="preserve">
+    <value>VB-CABLE ist installiert, aber in Windows deaktiviert. Die Audioverarbeitung benötigt es.</value>
+  </data>
+  <data name="VbCableDeviceDisabledTitle" xml:space="preserve">
+    <value>VB-CABLE ist deaktiviert</value>
+  </data>
+  <data name="VbCableEnableDevice" xml:space="preserve">
+    <value>VB-CABLE aktivieren</value>
+  </data>
+  <data name="VbCableEnableInput" xml:space="preserve">
+    <value>CABLE Input aktivieren</value>
+  </data>
+  <data name="VbCableEnablingTitle" xml:space="preserve">
+    <value>VB-CABLE wird aktiviert</value>
+  </data>
+  <data name="VbCableFailed" xml:space="preserve">
+    <value>Die Änderung hatte nicht die erwartete Wirkung. Starten Sie Windows neu und prüfen Sie VB-CABLE erneut.</value>
+  </data>
+  <data name="VbCableFailedTitle" xml:space="preserve">
+    <value>VB-CABLE kann nicht verwendet werden</value>
+  </data>
+  <data name="VbCableHelperMissing" xml:space="preserve">
+    <value>Eine Datei von Smart Quiet Cinema fehlt. Starten Sie das Installationsprogramm von Smart Quiet Cinema und wählen Sie die Reparatur aus, oder nehmen Sie die Änderung selbst in Windows vor.</value>
+  </data>
+  <data name="VbCableIncompatible" xml:space="preserve">
+    <value>Diese Version von VB-CABLE wurde nicht mit Smart Quiet Cinema getestet. Installieren Sie die aktuelle Version von der VB-Audio-Seite.</value>
+  </data>
+  <data name="VbCableInputDisabled" xml:space="preserve">
+    <value>Dieses Gerät von VB-CABLE ist in den Windows-Soundeinstellungen deaktiviert. Die Audioverarbeitung benötigt es.</value>
+  </data>
+  <data name="VbCableInputDisabledTitle" xml:space="preserve">
+    <value>CABLE Input ist deaktiviert</value>
+  </data>
+  <data name="VbCableInstall" xml:space="preserve">
+    <value>VB-CABLE installieren</value>
+  </data>
+  <data name="VbCableInstallDownload" xml:space="preserve">
+    <value>Laden Sie VB-CABLE für Windows von der VB-Audio-Seite in Ihren Ordner „Downloads“ herunter und kehren Sie zu diesem Fenster zurück. Sie müssen die Datei weder entpacken noch öffnen. Smart Quiet Cinema findet und prüft sie.</value>
+  </data>
+  <data name="VbCableInstallFound" xml:space="preserve">
+    <value>Das Paket wurde gefunden und geprüft. Während der Installation fragt Windows nach Ihrer Zustimmung. Der Ton kann kurz unterbrochen werden.</value>
+  </data>
+  <data name="VbCableInstallingTitle" xml:space="preserve">
+    <value>VB-CABLE wird installiert</value>
+  </data>
+  <data name="VbCableInstallIntroduction" xml:space="preserve">
+    <value>VB-CABLE ist ein virtuelles Audiogerät von VB-Audio (www.vb-cable.com) und kein Bestandteil von Smart Quiet Cinema. Es ist Donationware: Privatpersonen können es nutzen und die Entwickler mit einem frei gewählten Betrag unterstützen. Für die berufliche Nutzung ist eine Lizenz von VB-Audio erforderlich. Mit der Installation akzeptieren Sie die Lizenzvereinbarung von VB-Audio.</value>
+  </data>
+  <data name="VbCableLicense" xml:space="preserve">
+    <value>Lizenzvereinbarung aus dem Paket</value>
+  </data>
+  <data name="VbCableMissing" xml:space="preserve">
+    <value>Die Audioverarbeitung verwendet VB-CABLE, ein eigenständiges Produkt von VB-Audio. Es ist nicht installiert. Vor der Installation werden Ihnen die Lizenzbedingungen angezeigt.</value>
+  </data>
+  <data name="VbCableMissingTitle" xml:space="preserve">
+    <value>Ein virtuelles Audiogerät wird benötigt</value>
+  </data>
+  <data name="VbCableMovedDevices" xml:space="preserve">
+    <value>Durch die Änderung an VB-CABLE wurden auch Ihre Standardaudiogeräte geändert. Möglicherweise hören Sie deshalb keinen Ton. Sie können die vorherigen Geräte wieder einstellen. Wenn ein Gerät nicht verbunden ist, verbinden Sie es zuerst.</value>
+  </data>
+  <data name="VbCableMovedDevicesTitle" xml:space="preserve">
+    <value>Windows verwendet jetzt VB-CABLE für den Ton</value>
+  </data>
+  <data name="VbCableOpenDeviceManager" xml:space="preserve">
+    <value>Geräte-Manager öffnen</value>
+  </data>
+  <data name="VbCableOpenPage" xml:space="preserve">
+    <value>VB-Audio-Seite öffnen</value>
+  </data>
+  <data name="VbCablePackageRejected" xml:space="preserve">
+    <value>Die heruntergeladene Datei ist nicht die unterstützte Version von VB-CABLE oder wurde beschädigt. Laden Sie sie erneut von der VB-Audio-Seite herunter.</value>
+  </data>
+  <data name="VbCableProblem" xml:space="preserve">
+    <value>Windows meldet ein Problem mit VB-CABLE. Starten Sie Windows zuerst neu. Wenn das nicht hilft, prüfen Sie das Gerät im Geräte-Manager.</value>
+  </data>
+  <data name="VbCableReady" xml:space="preserve">
+    <value>Sie können die Audioverarbeitung jetzt aktivieren.</value>
+  </data>
+  <data name="VbCableReadyTitle" xml:space="preserve">
+    <value>VB-CABLE ist bereit</value>
+  </data>
+  <data name="VbCableRestartRecommended" xml:space="preserve">
+    <value>VB-CABLE ist installiert und funktioniert. Der Hersteller empfiehlt, Windows nach der Installation neu zu starten. Sie können dies auch später tun.</value>
+  </data>
+  <data name="VbCableRestartRequired" xml:space="preserve">
+    <value>VB-CABLE kann erst nach einem Neustart verwendet werden. Speichern Sie zuerst Ihre Arbeit.</value>
+  </data>
+  <data name="VbCableRestartTitle" xml:space="preserve">
+    <value>Windows muss neu gestartet werden</value>
+  </data>
+  <data name="VbCableRestartWindows" xml:space="preserve">
+    <value>Windows jetzt neu starten</value>
+  </data>
+  <data name="VbCableRestoreAudio" xml:space="preserve">
+    <value>Audiogeräte zurücksetzen</value>
+  </data>
+  <data name="VbCableStillRunning" xml:space="preserve">
+    <value>Dies dauert länger als erwartet. Bitte warten Sie und schalten Sie den Computer nicht aus. Danach ist die Audioverarbeitung wieder verfügbar.</value>
+  </data>
+  <data name="VbCableStillRunningTitle" xml:space="preserve">
+    <value>VB-CABLE wird noch geändert</value>
+  </data>
+  <data name="VbCableUncertain" xml:space="preserve">
+    <value>Windows hat nicht alle Angaben geliefert. Warten Sie einen Moment und prüfen Sie erneut. Wenn das nicht hilft, starten Sie Windows neu.</value>
+  </data>
+  <data name="VbCableUncertainTitle" xml:space="preserve">
+    <value>Der Zustand von VB-CABLE ist unbekannt</value>
+  </data>
+  <data name="VbCableUnchangedTitle" xml:space="preserve">
+    <value>VB-CABLE wurde nicht geändert</value>
+  </data>
+  <data name="VbCableUnprotected" xml:space="preserve">
+    <value>Diese Kopie von Smart Quiet Cinema wurde nicht installiert und kann daher keine Audiogeräte ändern. Installieren Sie Smart Quiet Cinema mit dem Installationsprogramm, oder nehmen Sie die Änderung selbst in Windows vor.</value>
+  </data>
+  <data name="VbCableWaiting" xml:space="preserve">
+    <value>Windows benötigt für diese Änderung Ihre Zustimmung.</value>
+  </data>
+  <data name="VbCableWaitingTitle" xml:space="preserve">
+    <value>Bestätigen Sie die Abfrage von Windows</value>
+  </data>
+  <data name="VbCableWorking" xml:space="preserve">
+    <value>Bitte warten Sie. Dies dauert normalerweise weniger als eine Minute.</value>
   </data>
   <data name="VirtualOutput" xml:space="preserve">
     <value>Die Audioverarbeitung ist deaktiviert, und Windows gibt den Ton über ein virtuelles Audiogerät aus. Wenn Sie keinen Ton hören, wählen Sie in den Windows-Soundeinstellungen ein anderes Ausgabegerät aus.</value>

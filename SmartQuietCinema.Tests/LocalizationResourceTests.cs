@@ -151,7 +151,7 @@ public sealed partial class LocalizationResourceTests
     }
 
     /// <summary>
-    /// The two reasons for a refused start must have different texts in every language, because the user has to act differently. The texts must not
+    /// The three reasons for a refused start must have different texts in every language, because the user has to act differently. The texts must not
     /// contain names of internal objects, which start with the technical name of the application.
     /// </summary>
     /// <param name="culture">The checked language.</param>
@@ -163,8 +163,10 @@ public sealed partial class LocalizationResourceTests
         string timedOut = strings[StartupErrorText.GetMessageKey(StartupDecision.TimedOut)];
         string inaccessible = strings[StartupErrorText.GetMessageKey(StartupDecision.Inaccessible)];
 
-        Assert.NotEqual(timedOut, inaccessible);
-        Assert.All([timedOut, inaccessible], message => Assert.DoesNotContain("SmartQuietCinema", message));
+        string maintenance = strings[StartupErrorText.GetMessageKey(StartupDecision.Maintenance)];
+
+        Assert.Equal(3, new[] { timedOut, inaccessible, maintenance }.Distinct().Count());
+        Assert.All([timedOut, inaccessible, maintenance], message => Assert.DoesNotContain("SmartQuietCinema", message));
     }
 
     /// <summary>

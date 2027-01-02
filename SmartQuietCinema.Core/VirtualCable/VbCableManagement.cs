@@ -75,6 +75,9 @@ namespace SmartQuietCinema.Core.VirtualCable
         /// <summary>Gets whether the manufacturer asks for a restart after this installation. VB-CABLE can work before it, but this is not guaranteed.</summary>
         public bool IsRestartRecommended { get; init; }
 
+        /// <summary>Gets what helps according to the last diagnosis. It is a recommendation and never an authorization.</summary>
+        public VbCableRecommendation Recommendation => Diagnosis is null ? VbCableRecommendation.None : VbCableDecisionPolicy.Recommend(Diagnosis).Recommendation;
+
         /// <summary>Gets whether an operation or a check is running.</summary>
         public bool IsBusy => Phase != VbCablePhase.Idle;
     }

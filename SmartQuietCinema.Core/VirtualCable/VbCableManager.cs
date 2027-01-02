@@ -47,11 +47,12 @@ namespace SmartQuietCinema.Core.VirtualCable
         public bool IsChanging => Volatile.Read(ref _unfinished) is not null || Status.Phase is VbCablePhase.WaitingForPermission or VbCablePhase.Working or VbCablePhase.Verifying;
 
         /// <summary>Gets whether a check is useful although the virtual device works: a message is shown, an operation has not ended, or default devices are still protected.</summary>
-        public bool IsCheckNeeded => Volatile.Read(ref _unfinished) is not null || Status is { Outcome: not null } or { MovedRoles.Count: > 0 } || ReadRecord() is not null;
+        public bool IsCheckNeeded => Volatile.Read(ref _unfinished) is not null || Status is { Outcome: not null } or { MovedRoles.Count: > 0 } || ReadRecord() is not null || helper.IsOperationRunning();
 
         /// <summary>Inspects VB-CABLE for the interface and the log. It only reads, except for the end of the protection of the default devices after a restart.</summary>
         /// <param name="isRequested">Whether the user asked for it. Then the result of the last operation is not needed anymore.</param>
         /// <returns>The task. A failure is a diagnosis and never an exception.</returns>
+        /// <remarks>An operation that another program or an earlier run of the application has begun keeps processing off too, until it has ended.</remarks>
         public async Task CheckAsync(bool isRequested)
         {
             if (Interlocked.Exchange(ref _isRunning, 1) == 1) return;
@@ -62,6 +63,11 @@ namespace SmartQuietCinema.Core.VirtualCable
                 {
                     Interlocked.Exchange(ref _unfinished, null)?.Dispose();
                     isRequested = true; // The operation has ended meanwhile, so its message is obsolete.
+                }
+                else if (Volatile.Read(ref _unfinished) is null && helper.IsOperationRunning() && await processing.TryBlockAsync().ConfigureAwait(false) is IDisposable block)
+                {
+                    Volatile.Write(ref _unfinished, block);
+                    Publish(Status with { Outcome = VbCableActionOutcome.StillRunning });
                 }
 
                 VbCableDiagnosis? diagnosis = await diagnosisLog.ExplainAsync().ConfigureAwait(false);

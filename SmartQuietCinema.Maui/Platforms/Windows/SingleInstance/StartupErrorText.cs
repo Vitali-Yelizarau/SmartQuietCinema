@@ -11,7 +11,12 @@ internal static class StartupErrorText
     /// <summary>Gets the resource key of the explanation.</summary>
     /// <param name="decision">The reason for the refusal.</param>
     /// <returns>The key of a message that tells the user what to do and contains no technical details.</returns>
-    public static string GetMessageKey(StartupDecision decision) => decision == StartupDecision.Inaccessible ? nameof(AppResources.StartupAccessError) : nameof(AppResources.StartupClosingError);
+    public static string GetMessageKey(StartupDecision decision) => decision switch
+    {
+        StartupDecision.Inaccessible => nameof(AppResources.StartupAccessError),
+        StartupDecision.Maintenance => nameof(AppResources.StartupMaintenance),
+        _ => nameof(AppResources.StartupClosingError),
+    };
 
     /// <summary>Selects the language of the message by the same rule as the application.</summary>
     /// <param name="systemCulture">The interface culture of the operating system.</param>

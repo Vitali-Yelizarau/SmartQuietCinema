@@ -534,11 +534,158 @@
   <data name="StartupClosingError" xml:space="preserve">
     <value>Nie atrymałasia zapuścić Smart Quiet Cinema: inšy ekzemplar prahramy jašče nie zakryŭsia. Pačakajcie chvilinu i paŭtarycie sprobu. Kali heta nie dapamoža, vyjdzicie z Windows i ŭvajdzicie znoŭ.</value>
   </data>
+  <data name="StartupMaintenance" xml:space="preserve">
+    <value>Smart Quiet Cinema zaraz ustaloŭvajecca, vypraŭlajecca abo vydalajecca. Dačakajciesia zaviaršeńnia i zapuścicie prahramu znoŭ.</value>
+  </data>
   <data name="StopCapture" xml:space="preserve">
     <value>Spynić zachop</value>
   </data>
   <data name="UnknownDevice" xml:space="preserve">
     <value>nieviadomaja pryłada</value>
+  </data>
+  <data name="VbCableAccessDenied" xml:space="preserve">
+    <value>Windows adchiliła źmienu, choć vy jaje pacvierdzili. Kali hetym kampjutaram kiruje arhanizacyja, źviarniciesia da jaje administratara.</value>
+  </data>
+  <data name="VbCableBlocked" xml:space="preserve">
+    <value>Apracoŭka huku ŭklučana, abo zychodnyja pryłady vyvadu jašče nie adnoŭleny. Vyklučycie apracoŭku huku, dačakajciesia adnaŭleńnia pryład i paŭtarycie sprobu.</value>
+  </data>
+  <data name="VbCableBusy" xml:space="preserve">
+    <value>Idzie inšaje ŭstalavannie. Dačakajciesia jaho zaviaršeńnia i paŭtarycie sprobu.</value>
+  </data>
+  <data name="VbCableCheckAgain" xml:space="preserve">
+    <value>Pravieryć jašče raz</value>
+  </data>
+  <data name="VbCableCheckingTitle" xml:space="preserve">
+    <value>Pravierka VB-CABLE</value>
+  </data>
+  <data name="VbCableConditions" xml:space="preserve">
+    <value>Umovy licenzii na sajcie VB-Audio</value>
+  </data>
+  <data name="VbCableDeclined" xml:space="preserve">
+    <value>Vy nie dali dazvołu ŭ aknie Windows. Pasprabavać jašče raz možna ŭ luby momant.</value>
+  </data>
+  <data name="VbCableDeviceDisabled" xml:space="preserve">
+    <value>VB-CABLE ustalavany, ale adklučany ŭ Windows. Jon patrebny dla apracoŭki huku.</value>
+  </data>
+  <data name="VbCableDeviceDisabledTitle" xml:space="preserve">
+    <value>VB-CABLE adklučany</value>
+  </data>
+  <data name="VbCableEnableDevice" xml:space="preserve">
+    <value>Uklučyć VB-CABLE</value>
+  </data>
+  <data name="VbCableEnableInput" xml:space="preserve">
+    <value>Uklučyć CABLE Input</value>
+  </data>
+  <data name="VbCableEnablingTitle" xml:space="preserve">
+    <value>Uklučennie VB-CABLE</value>
+  </data>
+  <data name="VbCableFailed" xml:space="preserve">
+    <value>Źmiena nie dała čakanaha vyniku. Pierazapuścicie Windows i praviercie VB-CABLE jašče raz.</value>
+  </data>
+  <data name="VbCableFailedTitle" xml:space="preserve">
+    <value>VB-CABLE nielha vykarystoŭvać</value>
+  </data>
+  <data name="VbCableHelperMissing" xml:space="preserve">
+    <value>Adsutničaje fajł Smart Quiet Cinema. Zapuścicie ŭstaloŭščyk Smart Quiet Cinema i vybierycie vypraŭlennie abo zrabicie hetu źmienu ŭ Windows samastojna.</value>
+  </data>
+  <data name="VbCableIncompatible" xml:space="preserve">
+    <value>Heta viersija VB-CABLE nie praviarana sa Smart Quiet Cinema. Ustalujcie aktualnuju viersiju sa staronki VB-Audio.</value>
+  </data>
+  <data name="VbCableInputDisabled" xml:space="preserve">
+    <value>Heta pryłada VB-CABLE adklučana ŭ naładach huku Windows. Jana patrebna dla apracoŭki huku.</value>
+  </data>
+  <data name="VbCableInputDisabledTitle" xml:space="preserve">
+    <value>CABLE Input adklučany</value>
+  </data>
+  <data name="VbCableInstall" xml:space="preserve">
+    <value>Ustalavać VB-CABLE</value>
+  </data>
+  <data name="VbCableInstallDownload" xml:space="preserve">
+    <value>Spampujcie VB-CABLE dla Windows sa staronki VB-Audio u papku «Spampoŭki» i viarniciesia ŭ heta akno. Raspakoŭvać abo adkryvać fajł nie treba. Smart Quiet Cinema znojdzie i pravieryć jaho.</value>
+  </data>
+  <data name="VbCableInstallFound" xml:space="preserve">
+    <value>Pakiet znojdzieny i pravierany. Padčas ustalavańnia Windows paprosić vašaha dazvołu. Huk moža nienadoŭha pierarvacca.</value>
+  </data>
+  <data name="VbCableInstallingTitle" xml:space="preserve">
+    <value>Ustalavannie VB-CABLE</value>
+  </data>
+  <data name="VbCableInstallIntroduction" xml:space="preserve">
+    <value>VB-CABLE - heta virtualnaja aŭdyjapryłada kampanii VB-Audio (www.vb-cable.com), a nie častka Smart Quiet Cinema. Jana raspaŭsiudžvajecca pa madeli donationware: pryvatnyja karystalniki mohuć karystacca joj i padtrymać raspracoŭščykaŭ luboj sumaj. Dla prafiesijnaha vykarystańnia patrebna licenzija VB-Audio. Ustaloŭvajučy jaje, vy prymajecie licenzijnaje pahadniennie VB-Audio.</value>
+  </data>
+  <data name="VbCableLicense" xml:space="preserve">
+    <value>Licenzijnaje pahadniennie z pakieta</value>
+  </data>
+  <data name="VbCableMissing" xml:space="preserve">
+    <value>Apracoŭka huku vykarystoŭvaje VB-CABLE, asobny pradukt kampanii VB-Audio. Jon nie ŭstalavany. Pierad ustalavanniem vy ŭbačycie ŭmovy licenzii.</value>
+  </data>
+  <data name="VbCableMissingTitle" xml:space="preserve">
+    <value>Patrebna virtualnaja aŭdyjapryłada</value>
+  </data>
+  <data name="VbCableMovedDevices" xml:space="preserve">
+    <value>Paśla źmieny VB-CABLE źmianilisia i aŭdyjapryłady pa zmaŭčańni, tamu huku moža nie być. Vy možacie viarnuć raniejšyja pryłady. Kali pryłada nie padklučana, spačatku padklučycie jaje.</value>
+  </data>
+  <data name="VbCableMovedDevicesTitle" xml:space="preserve">
+    <value>Windows ciapier vykarystoŭvaje VB-CABLE dla huku</value>
+  </data>
+  <data name="VbCableOpenDeviceManager" xml:space="preserve">
+    <value>Adkryć dyśpietčar pryład</value>
+  </data>
+  <data name="VbCableOpenPage" xml:space="preserve">
+    <value>Adkryć staronku VB-Audio</value>
+  </data>
+  <data name="VbCablePackageRejected" xml:space="preserve">
+    <value>Spampavany fajł nie zjaŭlajecca padtrymlivajemaj viersijaj VB-CABLE abo paškodžany. Spampujcie jaho jašče raz sa staronki VB-Audio.</value>
+  </data>
+  <data name="VbCableProblem" xml:space="preserve">
+    <value>Windows paviedamlaje pra prablemu z VB-CABLE. Spačatku pierazapuścicie Windows. Kali heta nie dapamoža, praviercie pryładu ŭ dyśpietčary pryład.</value>
+  </data>
+  <data name="VbCableReady" xml:space="preserve">
+    <value>Ciapier možna ŭklučyć apracoŭku huku.</value>
+  </data>
+  <data name="VbCableReadyTitle" xml:space="preserve">
+    <value>VB-CABLE hatovy da pracy</value>
+  </data>
+  <data name="VbCableRestartRecommended" xml:space="preserve">
+    <value>VB-CABLE ustalavany i pracuje. Vytvorca raić pierazapuścić Windows paśla ŭstalavańnia. Heta možna zrabić i paźniej.</value>
+  </data>
+  <data name="VbCableRestartRequired" xml:space="preserve">
+    <value>VB-CABLE možna budzie vykarystoŭvać tolki paśla pierazapusku. Spačatku zachavajcie svaju pracu.</value>
+  </data>
+  <data name="VbCableRestartTitle" xml:space="preserve">
+    <value>Treba pierazapuścić Windows</value>
+  </data>
+  <data name="VbCableRestartWindows" xml:space="preserve">
+    <value>Pierazapuścić Windows zaraz</value>
+  </data>
+  <data name="VbCableRestoreAudio" xml:space="preserve">
+    <value>Viarnuć aŭdyjapryłady</value>
+  </data>
+  <data name="VbCableStillRunning" xml:space="preserve">
+    <value>Heta zajmaje bolš času, čym čakałasia. Pačakajcie i nie vyklučajcie kampjutar. Paśla hetaha apracoŭka huku znoŭ stanie dastupnaj.</value>
+  </data>
+  <data name="VbCableStillRunningTitle" xml:space="preserve">
+    <value>Źmiena VB-CABLE jašče vykonvajecca</value>
+  </data>
+  <data name="VbCableUncertain" xml:space="preserve">
+    <value>Windows dała nie ŭsie źviestki. Pačakajcie krychu i praviercie jašče raz. Kali heta nie dapamoža, pierazapuścicie Windows.</value>
+  </data>
+  <data name="VbCableUncertainTitle" xml:space="preserve">
+    <value>Stan VB-CABLE nieviadomy</value>
+  </data>
+  <data name="VbCableUnchangedTitle" xml:space="preserve">
+    <value>VB-CABLE nie źmienieny</value>
+  </data>
+  <data name="VbCableUnprotected" xml:space="preserve">
+    <value>Heta kopija Smart Quiet Cinema nie ŭstalavana, tamu jana nie moža źmianiać aŭdyjapryłady. Ustalujcie Smart Quiet Cinema z dapamohaj ustaloŭščyka abo zrabicie hetu źmienu ŭ Windows samastojna.</value>
+  </data>
+  <data name="VbCableWaiting" xml:space="preserve">
+    <value>Dla hetaj źmieny Windows patrebny vaš dazvoł.</value>
+  </data>
+  <data name="VbCableWaitingTitle" xml:space="preserve">
+    <value>Pacvierdzicie zapyt Windows</value>
+  </data>
+  <data name="VbCableWorking" xml:space="preserve">
+    <value>Pačakajcie. Zvyčajna heta zajmaje mienš za chvilinu.</value>
   </data>
   <data name="VirtualOutput" xml:space="preserve">
     <value>Apracoŭka huku vyklučana, a Windows vyvodzić huk na virtualnuju aŭdyjapryładu. Kali huku niama, vybierycie inšuju pryładu vyvadu ŭ naładach huku Windows.</value>

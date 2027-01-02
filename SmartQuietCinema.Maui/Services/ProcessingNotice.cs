@@ -48,6 +48,9 @@ namespace SmartQuietCinema.Maui.Services
         /// <summary>Processing is off, and Windows plays on the virtual device without a known reason.</summary>
         VirtualOutput,
 
+        /// <summary>The virtual device needs an action, is being changed, or was changed. See <see cref="VbCableMessages"/>.</summary>
+        VbCable,
+
         /// <summary>The previous session was interrupted, and all original outputs were restored at the start.</summary>
         SessionRecovered,
 
@@ -127,7 +130,7 @@ namespace SmartQuietCinema.Maui.Services
         /// <summary>Gets whether the user can close a notification. The others describe a state that closing would not end.</summary>
         /// <param name="kind">The content of the notification.</param>
         /// <returns>Whether it has a button for that.</returns>
-        public static bool IsDismissible(ProcessingNoticeKind kind) => kind is ProcessingNoticeKind.ApplicationsFailed or ProcessingNoticeKind.ApplicationsFound or ProcessingNoticeKind.ApplicationRecoveryLost or ProcessingNoticeKind.VirtualOutput or ProcessingNoticeKind.SessionRecovered or ProcessingNoticeKind.SessionRecoveryIncomplete or ProcessingNoticeKind.SessionRecoveryPartial;
+        public static bool IsDismissible(ProcessingNoticeKind kind) => kind is ProcessingNoticeKind.ApplicationsFailed or ProcessingNoticeKind.ApplicationsFound or ProcessingNoticeKind.ApplicationRecoveryLost or ProcessingNoticeKind.VirtualOutput or ProcessingNoticeKind.VbCable or ProcessingNoticeKind.SessionRecovered or ProcessingNoticeKind.SessionRecoveryIncomplete or ProcessingNoticeKind.SessionRecoveryPartial;
 
         /// <summary>Gets the urgency of a notification.</summary>
         /// <param name="kind">The content of the notification.</param>

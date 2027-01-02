@@ -33,7 +33,9 @@ internal sealed class PageScenario : IAudioCaptureSessionFactory, ICorrectionInt
         Mode = new DiagnosticMode(isDiagnosticMode, Audio.Log);
         Resume = new ResumeCoordinator(Audio.Controller, new AlwaysPresentUser(), Audio, Audio.Monitor, Localization, Audio.Time, Audio.Log);
         Applications = new ApplicationCoordinator(Audio.Controller, Resume, Localization, Audio.Log);
-        Model = new MainPageViewModel(Audio, Audio.Monitor, this, Audio.Controller, Intensity, Localization, Mode, Applications, new SessionRecovery(previous ?? new(PreviousSessionEnd.Completed)), new VbCableLog(new VbCableDiagnostics(Cable, TimeProvider.System), Audio.Log), Audio.Log);
+        Manager = new VbCableManager(Cable, new VbCableLog(new VbCableDiagnostics(Cable, TimeProvider.System), Audio.Log), new VbCableDeviceActivation(new RefusingEnabler(Cable), Cable, TimeProvider.System, VbCableOperation.EnableEndpoints), Helper, new(new VbCableRoleProtectionTests.Roles(), TimeProvider.System), new VbCableManagerTests.RoleStore(), Audio.Controller, () => TimeSpan.FromHours(1), TimeProvider.System, Audio.Log);
+        VbCable = new VbCableCoordinator(Manager, Packages, Tools, Applications, uri => { Opened.Add(uri); return Task.CompletedTask; }, Localization, TimeProvider.System, Audio.Log);
+        Model = new MainPageViewModel(Audio, Audio.Monitor, this, Audio.Controller, Intensity, Localization, Mode, Applications, new SessionRecovery(previous ?? new(PreviousSessionEnd.Completed)), VbCable, Audio.Log);
         Mode.Connect(Model.EndCaptureAsync, () => false);
     }
 
@@ -41,6 +43,15 @@ internal sealed class PageScenario : IAudioCaptureSessionFactory, ICorrectionInt
 
     /// <summary>Gets the simulated inspection of VB-CABLE. No test reads the devices of this computer.</summary>
     public SimulatedCable Cable { get; } = new();
+
+    /// <summary>Gets the management of VB-CABLE. Its helper only answers.</summary>
+    public VbCableManager Manager { get; }
+
+    public VbCableCoordinator VbCable { get; }
+    public AnsweringHelper Helper { get; } = new();
+    public ManualTools Tools { get; } = new();
+    public ManualPackages Packages { get; } = new();
+    public List<Uri> Opened { get; } = [];
 
     public LocalizationService Localization { get; }
     public CorrectionIntensitySettings Intensity { get; }
@@ -97,6 +108,66 @@ internal sealed class PageScenario : IAudioCaptureSessionFactory, ICorrectionInt
     /// <summary>Ignores the value.</summary>
     /// <param name="value">The language or the intensity.</param>
     public void Write(string value) { }
+}
+
+/// <summary>Windows refuses everything without administrator rights.</summary>
+/// <param name="inspector">The simulated inspection.</param>
+internal sealed class RefusingEnabler(IVbCableInspector inspector) : IVbCableDeviceEnabler
+{
+    private const int AccessDenied = 5;
+
+    /// <inheritdoc />
+    public VbCableEnableReport Enable(Func<VbCableDiagnosis, bool> mayStart, CancellationToken cancellationToken)
+    {
+        VbCableDiagnosis diagnosis = VbCableEvaluator.Evaluate(inspector.Inspect(cancellationToken));
+        return mayStart(diagnosis) ? new(diagnosis, VbCableTarget.Confirmed) { WasCalled = true, NativeError = AccessDenied } : new(diagnosis, VbCableTarget.Changed);
+    }
+}
+
+/// <summary>A helper that starts nothing and can change the simulated inspection.</summary>
+internal sealed class AnsweringHelper : IVbCableHelper
+{
+    public VbCableHelperReport Report { get; set; } = new(null, StartError: 1223);
+    public VbCableHelperProblem? Problem { get; set; }
+    public Action? OnRun { get; set; }
+    public bool IsRunning { get; set; }
+    public List<VbCableHelperRequest> Requests { get; } = [];
+
+    /// <inheritdoc />
+    public VbCableHelperProblem? FindProblem() => Problem;
+
+    /// <inheritdoc />
+    public bool IsOperationRunning() => IsRunning;
+
+    /// <inheritdoc />
+    public Task<VbCableHelperReport> RunAsync(VbCableHelperRequest request, Action onStarted)
+    {
+        Requests.Add(request);
+        OnRun?.Invoke();
+        return Task.FromResult(Report);
+    }
+}
+
+/// <summary>Records what would be opened or restarted. No test restarts this computer.</summary>
+internal sealed class ManualTools : IWindowsTools
+{
+    public int Restarts { get; private set; }
+    public int DeviceManagers { get; private set; }
+
+    /// <inheritdoc />
+    public void Restart() => Restarts++;
+
+    /// <inheritdoc />
+    public void OpenDeviceManager() => DeviceManagers++;
+}
+
+/// <summary>A download folder with or without the package.</summary>
+internal sealed class ManualPackages : IVbCablePackageSource
+{
+    public VbCablePackageFile? Package { get; set; }
+
+    /// <inheritdoc />
+    public VbCablePackageFile? Find(CancellationToken cancellationToken) => Package;
 }
 
 /// <summary>A simulated capture, whose release a test can delay or let fail.</summary>
