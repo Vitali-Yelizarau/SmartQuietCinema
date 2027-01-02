@@ -48,6 +48,15 @@
         </Setter>
     </Style>
 
+    <!-- A button beside a primary one that changes nothing, for example Close. The style above also applies to it, so this one only removes the colors and the missing
+         border: on Windows the button then has the standard look of WinUI with all its states, as the secondary buttons of the dialogs, in every theme including
+         high contrast. -->
+    <Style x:Key="SecondaryButton" TargetType="Button">
+        <Setter Property="TextColor" Value="{x:Null}" />
+        <Setter Property="BackgroundColor" Value="{x:Null}" />
+        <Setter Property="BorderWidth" Value="-1"/>
+    </Style>
+
     <Style TargetType="CheckBox">
         <Setter Property="Color" Value="{AppThemeBinding Light={StaticResource Primary}, Dark={StaticResource White}}" />
         <Setter Property="MinimumHeightRequest" Value="44"/>

@@ -89,6 +89,13 @@ public static class LanguageCatalog
         return (FindLanguage(cultureCode) ?? FallbackLanguage).DisplayCode;
     }
 
+    /// <summary>
+    /// Gets the name of a language in that language, as the selector shows it. Windows knows some of the languages only by an English name.
+    /// </summary>
+    /// <param name="cultureCode">The language code used by the localization system.</param>
+    /// <returns>The name, or the name of the fallback language if no match exists.</returns>
+    public static string GetNativeName(string cultureCode) => (FindLanguage(cultureCode) ?? FallbackLanguage).NativeName;
+
     /// <summary>Gets the language used when no supported language matches.</summary>
     private static LanguageOption FallbackLanguage => AvailableLanguages.First(language => language.CultureCode == FallbackCultureCode);
 

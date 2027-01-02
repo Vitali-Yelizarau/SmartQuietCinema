@@ -89,6 +89,8 @@ namespace SmartQuietCinema.Maui.Services
             ProcessingNoticeKind.ApplicationsFailed => nameof(AppResources.ApplicationsFailedTitle),
             ProcessingNoticeKind.ApplicationsFound => nameof(AppResources.ApplicationsFoundTitle),
             ProcessingNoticeKind.ApplicationRecoveryLost => nameof(AppResources.RecoveryLostTitle),
+            ProcessingNoticeKind.SessionRecovered or ProcessingNoticeKind.SessionRecoveryIncomplete => nameof(AppResources.SessionRecoveryTitle),
+            ProcessingNoticeKind.SessionRecoveryPartial => nameof(AppResources.ExitChangedTitle),
             _ => nameof(AppResources.VirtualOutputTitle),
         }];
 
@@ -102,15 +104,40 @@ namespace SmartQuietCinema.Maui.Services
             ProcessingNoticeKind.ApplicationsFailed => Format(localization, nameof(AppResources.ApplicationsFailed), Join(status.Failed)),
             ProcessingNoticeKind.ApplicationsFound => Format(localization, nameof(AppResources.ApplicationsFound), Join(status.New.Select(route => route.DisplayName))),
             ProcessingNoticeKind.ApplicationRecoveryLost => localization[nameof(AppResources.RecoveryLost)],
+            ProcessingNoticeKind.SessionRecovered => localization[nameof(AppResources.SessionRecovered)],
+            ProcessingNoticeKind.SessionRecoveryPartial => localization[nameof(AppResources.ExitChangedDetails)],
             _ => localization[nameof(AppResources.VirtualOutput)],
         };
 
+        /// <summary>Explains an incomplete recovery after an interrupted session: what has happened, and then everything that is left, in the words of the usual notifications.</summary>
+        /// <param name="status">The processing status.</param>
+        /// <param name="applications">What there is to tell about applications.</param>
+        /// <param name="localization">The selected language.</param>
+        /// <returns>The explanation in separate lines.</returns>
+        public static string GetSessionRecoveryDetails(AudioProcessingStatus status, ApplicationProcessingStatus applications, LocalizationService localization)
+        {
+            List<string> lines = [localization[nameof(AppResources.SessionRecoveryIncomplete)]];
+            ProcessingNoticeKind outputs = ProcessingNotice.Select(status, selectedOutput: null, hasOutputReturned: false);
+            if (outputs != ProcessingNoticeKind.None)
+            {
+                lines.Add(ProcessingMessages.GetNoticeTitle(outputs, status, null, localization));
+                lines.Add(ProcessingMessages.GetNoticeDetails(outputs, status, TimeSpan.Zero, null, localization));
+            }
+
+            if (status.Failure == AudioProcessingFailure.RecoveryStateInvalid) lines.Add(localization[nameof(AppResources.ProcessingRecoveryInvalid)]);
+            if (applications.Pending.Count > 0) lines.Add(GetRecoveryCaption(applications.Pending, localization));
+            if (applications.HasLostRecovery) lines.Add(localization[nameof(AppResources.RecoveryLost)]);
+            return string.Join(Environment.NewLine, lines);
+        }
+
         /// <summary>Gets the caption of the first button of such a notification.</summary>
         /// <param name="kind">The content of the notification.</param>
+        /// <param name="applications">What there is to tell about applications.</param>
         /// <param name="localization">The selected language.</param>
-        /// <returns>The caption, or an empty text without an action.</returns>
-        public static string GetNoticeAction(ProcessingNoticeKind kind, LocalizationService localization) => kind switch
+        /// <returns>The caption, or an empty text without an action. An incomplete recovery has one only when applications wait, because the dialog is about them.</returns>
+        public static string GetNoticeAction(ProcessingNoticeKind kind, ApplicationProcessingStatus applications, LocalizationService localization) => kind switch
         {
+            ProcessingNoticeKind.SessionRecoveryIncomplete when applications.Pending.Count > 0 => localization[nameof(AppResources.SessionRecoveryReview)],
             ProcessingNoticeKind.ApplicationsFound => localization[nameof(AppResources.ApplicationsReview)],
             ProcessingNoticeKind.VirtualOutput => localization[nameof(AppResources.VirtualOutputSettings)],
             _ => string.Empty,

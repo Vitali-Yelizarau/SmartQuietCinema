@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.DSP;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
@@ -21,16 +22,17 @@ internal sealed class PageScenario : IAudioCaptureSessionFactory, ICorrectionInt
     /// <summary>Creates the objects as the application does.</summary>
     /// <param name="isDiagnosticMode">The mode of the start.</param>
     /// <param name="applications">Simulated applications, or null for a system that does not support their routing.</param>
-    public PageScenario(bool isDiagnosticMode, ManualApplicationParts? applications = null)
+    /// <param name="previous">How the previous session ended, or null for a normal end.</param>
+    /// <param name="audio">Simulated devices and outputs that an earlier session left behind, or null for new ones.</param>
+    public PageScenario(bool isDiagnosticMode, ManualApplicationParts? applications = null, PreviousSession? previous = null, AudioProcessingFixture? audio = null)
     {
-        Audio = new(applications: applications);
-        Audio.Endpoints = AudioProcessingFixture.Snapshot(1, AudioProcessingFixture.Output, Second);
+        Audio = audio ?? new(applications: applications) { Endpoints = AudioProcessingFixture.Snapshot(1, AudioProcessingFixture.Output, Second) };
         Localization = new LocalizationService(CultureInfo.GetCultureInfo("en"), this);
-        Intensity = new CorrectionIntensitySettings(new CorrectionIntensity(), this, TimeProvider.System);
-        Mode = new DiagnosticMode(isDiagnosticMode);
+        Intensity = new CorrectionIntensitySettings(new CorrectionIntensity(), this, TimeProvider.System, Audio.Log);
+        Mode = new DiagnosticMode(isDiagnosticMode, Audio.Log);
         Resume = new ResumeCoordinator(Audio.Controller, new AlwaysPresentUser(), Audio, Audio.Monitor, Localization, Audio.Time, Audio.Log);
         Applications = new ApplicationCoordinator(Audio.Controller, Resume, Localization, Audio.Log);
-        Model = new MainPageViewModel(Audio, Audio.Monitor, this, Audio.Controller, Intensity, Localization, Mode, Applications, Audio.Log);
+        Model = new MainPageViewModel(Audio, Audio.Monitor, this, Audio.Controller, Intensity, Localization, Mode, Applications, new SessionRecovery(previous ?? new(PreviousSessionEnd.Completed)), Audio.Log);
         Mode.Connect(Model.EndCaptureAsync, () => false);
     }
 
@@ -58,6 +60,10 @@ internal sealed class PageScenario : IAudioCaptureSessionFactory, ICorrectionInt
     /// <param name="key">The resource key.</param>
     /// <returns>The text in the current language.</returns>
     public string Text(string key) => Localization[key];
+
+    /// <summary>Creates the content of the dialog about waiting applications without a window.</summary>
+    /// <returns>The content. The caller disposes it.</returns>
+    public ApplicationRecoveryPrompt CreateRecoveryPrompt() => new(Audio.Controller, Audio.Controller.Applications!, Localization);
 
     /// <summary>Waits for a result of background work.</summary>
     /// <param name="condition">The expected state.</param>

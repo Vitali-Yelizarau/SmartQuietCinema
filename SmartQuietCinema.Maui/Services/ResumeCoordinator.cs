@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Routing;
 
@@ -82,12 +83,16 @@ namespace SmartQuietCinema.Maui.Services
             {
                 await _showDialogAsync!(prompt);
                 prompt.Decline(); // Has no effect after a decision. A dialog that was closed without one means that processing stays off.
-                if (prompt.IsDeclined) _settledSleepCycle = prompt.SleepCycle;
+                if (prompt.IsDeclined)
+                {
+                    log.Write(LogEvents.ResumeDeclined);
+                    _settledSleepCycle = prompt.SleepCycle;
+                }
             }
             catch (Exception exception)
             {
                 // Processing stays off, and the switch on the main page still turns it on.
-                log.Write("The question after a sleep could not be shown.", exception);
+                log.Write(LogEvents.DialogFailed, exception, LogOperation.ResumeDialog);
                 _settledSleepCycle = prompt.SleepCycle;
             }
 
@@ -109,7 +114,7 @@ namespace SmartQuietCinema.Maui.Services
             _isAskingForApplications = true;
             ApplicationConsent consent = ApplicationConsent.Refused;
             try { if (_askForApplicationsAsync is not null) consent = await _askForApplicationsAsync(outputId, sleepCycle); }
-            catch (Exception exception) { log.Write("The applications could not be confirmed after a sleep.", exception); }
+            catch (Exception exception) { log.Write(LogEvents.OperationFailed, exception, LogOperation.ApplicationConsentAfterSleep); }
 
             _isAskingForApplications = false;
             if (consent == ApplicationConsent.Refused)

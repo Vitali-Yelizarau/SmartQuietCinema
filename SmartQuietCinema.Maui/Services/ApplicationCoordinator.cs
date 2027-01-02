@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Routing;
 
@@ -119,8 +120,15 @@ namespace SmartQuietCinema.Maui.Services
                         using var prompt = new ApplicationSelectionPrompt(survey!, question, isRepeated, controller, localization);
                         if (_showSelectionAsync is null || !await ShowAsync(() => _showSelectionAsync(prompt), prompt.Withdraw)) return ApplicationConsent.Withdrawn;
                         prompt.Cancel(); // Has no effect after a decision.
-                        if (prompt.Result is null) return prompt.IsWithdrawn ? ApplicationConsent.Withdrawn : ApplicationConsent.Refused;
+                        if (prompt.Result is null)
+                        {
+                            if (prompt.IsWithdrawn) return ApplicationConsent.Withdrawn;
+                            log.Write(LogEvents.ApplicationsCanceled);
+                            return ApplicationConsent.Refused;
+                        }
+
                         selection = prompt.Result;
+                        log.Write(LogEvents.ApplicationsConfirmed, selection.Selected.Count);
                         controller.Applications!.Remember(selection);
                     }
                     else
@@ -133,7 +141,7 @@ namespace SmartQuietCinema.Maui.Services
                     isRepeated = true;
                 }
 
-                log.Write("The applications changed too often, so the request was not carried out.");
+                log.Write(LogEvents.ApplicationsChangedTooOften);
                 return ApplicationConsent.Withdrawn;
             }
             finally { _isAsking = false; }
@@ -147,7 +155,7 @@ namespace SmartQuietCinema.Maui.Services
             try { return controller.Applications is null ? null : await controller.Applications.SurveyAsync(outputId); }
             catch (Exception exception)
             {
-                log.Write("The applications could not be examined.", exception);
+                log.Write(LogEvents.OperationFailed, exception, LogOperation.ApplicationSurvey);
                 return null;
             }
         }
@@ -169,7 +177,7 @@ namespace SmartQuietCinema.Maui.Services
             }
             catch (Exception exception)
             {
-                log.Write("The dialog about applications could not be shown.", exception);
+                log.Write(LogEvents.DialogFailed, exception, LogOperation.ApplicationDialog);
                 return false;
             }
             finally

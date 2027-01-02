@@ -160,7 +160,8 @@ public sealed class WindowsAudioApplicationTests
 
     /// <summary>
     /// Several sessions of one process are one entry with all of its outputs. SmartQuietCinema itself, the process ID zero and processes that cannot be recognized are
-    /// left out and closed. Prevents duplicate entries and a redirection of the own playback.
+    /// left out and closed. Nothing about them is logged, because that would reveal which programs are running. Prevents duplicate entries and a redirection of the own
+    /// playback.
     /// </summary>
     [Fact]
     public void SessionsAreGroupedByProcess()
@@ -172,7 +173,7 @@ public sealed class WindowsAudioApplicationTests
         IAudioApplication application = Assert.Single(_windows.Source.FindApplications());
 
         Assert.Equal([new(SpeakerId, false), new(CableId, true)], application.Sessions);
-        Assert.NotEmpty(_windows.Log.Entries);
+        Assert.Empty(_windows.Log.Entries);
         application.Dispose();
         Assert.Equal(0, _windows.OpenProcesses);
     }

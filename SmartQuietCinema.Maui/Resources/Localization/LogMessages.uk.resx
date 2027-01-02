@@ -1,0 +1,603 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="APP-001" xml:space="preserve">
+    <value>Запуск Smart Quiet Cinema {0}. Вихідний код: {3}, збірка: {4}. Windows {1}, ідентифікатор процесу: {2}.</value>
+  </data>
+  <data name="APP-002" xml:space="preserve">
+    <value>Мова інтерфейсу: {0} ({1}).</value>
+  </data>
+  <data name="APP-003" xml:space="preserve">
+    <value>Smart Quiet Cinema завершила роботу у звичайному режимі.</value>
+  </data>
+  <data name="APP-004" xml:space="preserve">
+    <value>Користувач закриває програму.</value>
+  </data>
+  <data name="APP-005" xml:space="preserve">
+    <value>Закриття скасовано. Програма залишається відкритою.</value>
+  </data>
+  <data name="APP-006" xml:space="preserve">
+    <value>Завершується сеанс Windows.</value>
+  </data>
+  <data name="APP-007" xml:space="preserve">
+    <value>Програму запущено повторно. Показано вже відкрите вікно.</value>
+  </data>
+  <data name="APP-008" xml:space="preserve">
+    <value>Програму не запущено через стан іншого екземпляра: {0}.</value>
+  </data>
+  <data name="APP-009" xml:space="preserve">
+    <value>Попередній сеанс завершився некоректно. Імовірна причина: {0}. Початок того сеансу: {1}.</value>
+  </data>
+  <data name="APP-010" xml:space="preserve">
+    <value>Не вдалося записати або видалити позначку сеансу.</value>
+  </data>
+  <data name="APP-011" xml:space="preserve">
+    <value>Не вдалося показати діалогове вікно: {0}.</value>
+  </data>
+  <data name="APP-012" xml:space="preserve">
+    <value>Програма закривається, хоча пристрої виведення Windows не відновлено.</value>
+  </data>
+  <data name="APR-001" xml:space="preserve">
+    <value>Вибір програм підтверджено. Вибрано: {0}.</value>
+  </data>
+  <data name="APR-002" xml:space="preserve">
+    <value>Вибір програм скасовано.</value>
+  </data>
+  <data name="APR-003" xml:space="preserve">
+    <value>Початкові пристрої виведення програми збережено для відновлення: {0} ({1}).</value>
+  </data>
+  <data name="APR-004" xml:space="preserve">
+    <value>Програму перемкнуто на стандартний пристрій виведення Windows: {0} ({1}). Початковий пристрій: {2}.</value>
+  </data>
+  <data name="APR-005" xml:space="preserve">
+    <value>Пристрій виведення програми не змінено: {0}. Причина: {1}.</value>
+  </data>
+  <data name="APR-006" xml:space="preserve">
+    <value>Незавершене перемикання програми скасовано: {0}.</value>
+  </data>
+  <data name="APR-007" xml:space="preserve">
+    <value>Програмі повернено її власний пристрій виведення: {0} ({1}): {2}.</value>
+  </data>
+  <data name="APR-008" xml:space="preserve">
+    <value>Програмі повернено її власний пристрій виведення після очікування або збою: {0} ({1}): {2}.</value>
+  </data>
+  <data name="APR-009" xml:space="preserve">
+    <value>Для програми вибрано інший пристрій виведення, вибір збережено: {0} ({1}).</value>
+  </data>
+  <data name="APR-010" xml:space="preserve">
+    <value>Програма очікує повернення власного пристрою виведення: {0}. Причина: {1}.</value>
+  </data>
+  <data name="APR-011" xml:space="preserve">
+    <value>Щоб повернути програмі власний пристрій виведення, потрібне рішення користувача: {0}. Причина: {1}.</value>
+  </data>
+  <data name="APR-012" xml:space="preserve">
+    <value>Користувач відмовився від повернення пристрою виведення програми: {0}.</value>
+  </data>
+  <data name="APR-013" xml:space="preserve">
+    <value>Не вдалося отримати дані про програми: {0}, {1}.</value>
+  </data>
+  <data name="APR-014" xml:space="preserve">
+    <value>Збережені дані про початкові пристрої виведення програм пошкоджено. Пошкоджений файл збережено під іншим іменем.</value>
+  </data>
+  <data name="APR-015" xml:space="preserve">
+    <value>Не вдалося прочитати або зберегти дані для відновлення програм.</value>
+  </data>
+  <data name="APR-016" xml:space="preserve">
+    <value>Програми змінювалися надто часто, тому запит не виконано.</value>
+  </data>
+  <data name="APR-017" xml:space="preserve">
+    <value>Нових програм із власним пристроєм виведення: {0}.</value>
+  </data>
+  <data name="APR-018" xml:space="preserve">
+    <value>Нові програми можуть залишитися непоміченими: {0}.</value>
+  </data>
+  <data name="APR-019" xml:space="preserve">
+    <value>Не вдалося повернути програмі її пристрій виведення: {0} ({1}). Причина: {2}.</value>
+  </data>
+  <data name="APR-020" xml:space="preserve">
+    <value>Програма вже використовує початковий пристрій виведення: {0} ({1}): {2}. Додаткове перемикання не потрібне.</value>
+  </data>
+  <data name="AUD-001" xml:space="preserve">
+    <value>Віртуальний аудіопристрій знайдено.</value>
+  </data>
+  <data name="AUD-002" xml:space="preserve">
+    <value>Віртуальний аудіопристрій неможливо використати: {0}.</value>
+  </data>
+  <data name="AUD-003" xml:space="preserve">
+    <value>Не вдалося отримати список аудіопристроїв: {0}.</value>
+  </data>
+  <data name="AUD-004" xml:space="preserve">
+    <value>Windows не повідомляє про зміни аудіопристроїв.</value>
+  </data>
+  <data name="AUD-005" xml:space="preserve">
+    <value>Пристрій виведення більше недоступний: {0}.</value>
+  </data>
+  <data name="AUD-006" xml:space="preserve">
+    <value>Пристрій виведення знову доступний: {0}.</value>
+  </data>
+  <data name="AUD-007" xml:space="preserve">
+    <value>Пристрій виведення не підключився за відведений час: {0}.</value>
+  </data>
+  <data name="CFG-001" xml:space="preserve">
+    <value>Мову інтерфейсу змінено: {0} ({1}).</value>
+  </data>
+  <data name="CFG-002" xml:space="preserve">
+    <value>Інтенсивність корекції: {0} %.</value>
+  </data>
+  <data name="CFG-003" xml:space="preserve">
+    <value>Не вдалося прочитати або зберегти налаштування: {0}.</value>
+  </data>
+  <data name="DIA-001" xml:space="preserve">
+    <value>Режим діагностики ввімкнено.</value>
+  </data>
+  <data name="DIA-002" xml:space="preserve">
+    <value>Режим діагностики вимкнено.</value>
+  </data>
+  <data name="DIA-003" xml:space="preserve">
+    <value>Діагностичне захоплення розпочато. Пристрій: {0}. Частота дискретизації: {1} Гц, каналів: {2}.</value>
+  </data>
+  <data name="DIA-004" xml:space="preserve">
+    <value>Діагностичне захоплення зупинено. Отримано байтів: {0}.</value>
+  </data>
+  <data name="DIA-005" xml:space="preserve">
+    <value>Не вдалося розпочати діагностичне захоплення.</value>
+  </data>
+  <data name="DIA-006" xml:space="preserve">
+    <value>Діагностичне захоплення зупинено з помилкою. Запис може бути неповним.</value>
+  </data>
+  <data name="DSP-001" xml:space="preserve">
+    <value>Запитано обробку звуку. Пристрій виведення: {0}.</value>
+  </data>
+  <data name="DSP-002" xml:space="preserve">
+    <value>Обробку звуку ввімкнено. Пристрій виведення: {0}. Частота дискретизації: {1} Гц, каналів: {2}.</value>
+  </data>
+  <data name="DSP-003" xml:space="preserve">
+    <value>Обробку звуку вимкнено.</value>
+  </data>
+  <data name="DSP-004" xml:space="preserve">
+    <value>Обробку звуку призупинено: {0}.</value>
+  </data>
+  <data name="DSP-005" xml:space="preserve">
+    <value>Не вдалося розпочати обробку звуку: {0}.</value>
+  </data>
+  <data name="DSP-006" xml:space="preserve">
+    <value>Обробку звуку припинено через помилку: {0}.</value>
+  </data>
+  <data name="DSP-007" xml:space="preserve">
+    <value>Не вдалося продовжити обробку звуку: {0}.</value>
+  </data>
+  <data name="ERR-001" xml:space="preserve">
+    <value>Збій операції: {0}. Програма продовжує роботу.</value>
+  </data>
+  <data name="ERR-002" xml:space="preserve">
+    <value>Збій фонового завдання. Програма продовжує роботу.</value>
+  </data>
+  <data name="FTL-001" xml:space="preserve">
+    <value>Неочікувана помилка завершила роботу програми: {0}.</value>
+  </data>
+  <data name="LOG-001" xml:space="preserve">
+    <value>Видалено старих файлів журналу: {0}.</value>
+  </data>
+  <data name="LOG-002" xml:space="preserve">
+    <value>Втрачено записів журналу, які не вдалося вчасно зберегти: {0}.</value>
+  </data>
+  <data name="LOG-003" xml:space="preserve">
+    <value>Повторювані записи пропущено. Подія: {0}, кількість: {1}.</value>
+  </data>
+  <data name="LOG-004" xml:space="preserve">
+    <value>Не вдалося видалити старих файлів журналу: {0}.</value>
+  </data>
+  <data name="PWR-001" xml:space="preserve">
+    <value>Комп’ютер переходить у режим сну.</value>
+  </data>
+  <data name="PWR-002" xml:space="preserve">
+    <value>Комп’ютер вийшов із режиму сну.</value>
+  </data>
+  <data name="PWR-003" xml:space="preserve">
+    <value>Windows повідомляє про присутність користувача після сну.</value>
+  </data>
+  <data name="PWR-004" xml:space="preserve">
+    <value>Тривалість сну: {0} с.</value>
+  </data>
+  <data name="PWR-005" xml:space="preserve">
+    <value>Windows оголосила про перехід у режим сну, але комп’ютер не заснув.</value>
+  </data>
+  <data name="PWR-006" xml:space="preserve">
+    <value>Програма очікує рішення користувача щодо відновлення обробки. Пристрій виведення: {0}.</value>
+  </data>
+  <data name="PWR-007" xml:space="preserve">
+    <value>Користувач підтвердив відновлення обробки після сну.</value>
+  </data>
+  <data name="PWR-008" xml:space="preserve">
+    <value>Користувач відмовився відновлювати обробку після сну.</value>
+  </data>
+  <data name="PWR-009" xml:space="preserve">
+    <value>Windows не повідомляє про перехід у режим сну та вихід із нього. Код помилки: {0}.</value>
+  </data>
+  <data name="PWR-010" xml:space="preserve">
+    <value>Windows не повідомляє, чи заблоковано сеанс. Код помилки: {0}.</value>
+  </data>
+  <data name="REC-001" xml:space="preserve">
+    <value>Перевірка під час запуску: відновлювати нічого.</value>
+  </data>
+  <data name="REC-002" xml:space="preserve">
+    <value>Відновлення під час запуску завершено. Ролей Windows із початковим пристроєм виведення: {0}, з них перемкнуто програмою: {2}. Програм, яким повернуто власний пристрій виведення: {1}.</value>
+  </data>
+  <data name="REC-003" xml:space="preserve">
+    <value>Відновлення під час запуску не завершено. Очікує ролей Windows: {0}; програм: {1}.</value>
+  </data>
+  <data name="REC-004" xml:space="preserve">
+    <value>Не вдалося використати збережені дані про пристрої виведення Windows: {0}.</value>
+  </data>
+  <data name="REC-005" xml:space="preserve">
+    <value>Не вдалося вчасно й без помилок звільнити аудіопристрої. Відновлення продовжиться під час наступного запуску.</value>
+  </data>
+  <data name="REC-006" xml:space="preserve">
+    <value>Відновлення після фатальної помилки: {0}.</value>
+  </data>
+  <data name="REC-007" xml:space="preserve">
+    <value>Відновлення налаштувань звуку повністю завершено.</value>
+  </data>
+  <data name="REC-008" xml:space="preserve">
+    <value>Відновлення налаштувань звуку закінчено, але повернуто не всі початкові пристрої виведення. Повернуто: {0}; залишено інший пристрій: {1}; відмова користувача: {2}.</value>
+  </data>
+  <data name="RTE-001" xml:space="preserve">
+    <value>Початкові пристрої виведення Windows: Console: {0}; Multimedia: {1}.</value>
+  </data>
+  <data name="RTE-002" xml:space="preserve">
+    <value>Пристрій виведення Windows змінено ({0}): {1}.</value>
+  </data>
+  <data name="RTE-003" xml:space="preserve">
+    <value>Перемикання пристроїв виведення Windows перевірено.</value>
+  </data>
+  <data name="RTE-004" xml:space="preserve">
+    <value>Початковий пристрій виведення Windows відновлено ({0}): {1}.</value>
+  </data>
+  <data name="RTE-005" xml:space="preserve">
+    <value>У Windows вибрано інший пристрій виведення, вибір збережено ({0}): {1}. Початковий пристрій: {2}.</value>
+  </data>
+  <data name="RTE-006" xml:space="preserve">
+    <value>Виведення звуку Windows буде відновлено, коли стануть доступними пристрої: {0}.</value>
+  </data>
+  <data name="RTE-007" xml:space="preserve">
+    <value>Windows не прийняла відновлення пристроїв виведення: {0}.</value>
+  </data>
+  <data name="RTE-008" xml:space="preserve">
+    <value>Віртуальний аудіопристрій було вибрано у Windows ще до ввімкнення обробки, тому відновлювати нічого.</value>
+  </data>
+  <data name="RTE-009" xml:space="preserve">
+    <value>Призначено пристрій виведення, який користувач вибрав перед закриттям ({0}): {1}.</value>
+  </data>
+  <data name="RTE-010" xml:space="preserve">
+    <value>Віртуальний аудіопристрій уже вибрано у Windows ({0}): {1}. Додаткове перемикання не потрібне.</value>
+  </data>
+  <data name="RTE-011" xml:space="preserve">
+    <value>Початковий пристрій виведення Windows уже вибрано ({0}): {1}. Додаткове перемикання не потрібне.</value>
+  </data>
+  <data name="RTE-012" xml:space="preserve">
+    <value>Пристрій виведення Windows змінився під час відновлення з невідомої причини, вибір збережено ({0}): {1}. Початковий пристрій: {2}.</value>
+  </data>
+  <data name="RTE-013" xml:space="preserve">
+    <value>Пристрій виведення, який користувач вибрав перед закриттям, уже вибрано у Windows ({0}): {1}. Додаткове перемикання не потрібне.</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.Failed" xml:space="preserve">
+    <value>Windows не виконала запит</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.IdentityReplaced" xml:space="preserve">
+    <value>на тому самому місці встановлено іншу програму</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.IdentityUncertain" xml:space="preserve">
+    <value>програма змінилася, і неможливо підтвердити, що вона та сама</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.NotAnswering" xml:space="preserve">
+    <value>Windows поки не повідомляє пристрій виведення програми</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.NotRunning" xml:space="preserve">
+    <value>програму не запущено</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.OutputUnavailable" xml:space="preserve">
+    <value>початковий пристрій виведення недоступний</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.OwnershipUncertain" xml:space="preserve">
+    <value>неможливо точно визначити, чи поточне налаштування задала програма Smart Quiet Cinema</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.IdentityChanged" xml:space="preserve">
+    <value>неможливо підтвердити, що це та сама програма</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.NotRecoverable" xml:space="preserve">
+    <value>не вдалося зберегти дані для відновлення</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.NotRunning" xml:space="preserve">
+    <value>програму не запущено</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.PreferenceChanged" xml:space="preserve">
+    <value>пристрій виведення змінився після вибору</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.Unreadable" xml:space="preserve">
+    <value>не вдалося визначити поточний пристрій виведення</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.InvalidOutput" xml:space="preserve">
+    <value>вибраний пристрій виведення недоступний або не підходить</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.MultipleVirtualEndpoints" xml:space="preserve">
+    <value>знайдено кілька віртуальних аудіопристроїв</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.OutputFailed" xml:space="preserve">
+    <value>не вдалося розпочати відтворення на пристрої виведення</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RecoveryStateInvalid" xml:space="preserve">
+    <value>збережені дані для відновлення пошкоджені або недоступні</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RouteFailed" xml:space="preserve">
+    <value>помилка під час обробки звуку</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RoutingInUse" xml:space="preserve">
+    <value>пристроями виведення Windows керує інший екземпляр програми</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.StartFailed" xml:space="preserve">
+    <value>не вдалося запустити аудіопристрої або отримати їхні дані</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.StopFailed" xml:space="preserve">
+    <value>аудіопристрій повідомив про помилку під час звільнення</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.SwitchFailed" xml:space="preserve">
+    <value>не вдалося перемкнути пристрої виведення Windows на віртуальний аудіопристрій</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointInUse" xml:space="preserve">
+    <value>інша програма записує звук із віртуального аудіопристрою</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointMissing" xml:space="preserve">
+    <value>відповідний віртуальний аудіопристрій не знайдено</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointUnsupported" xml:space="preserve">
+    <value>драйвер віртуального аудіопристрою застарів, або його версія невідома</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualFormatUnsupported" xml:space="preserve">
+    <value>формат звуку віртуального аудіопристрою не підтримується</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualStillDefault" xml:space="preserve">
+    <value>віртуальний аудіопристрій залишився пристроєм виведення Windows</value>
+  </data>
+  <data name="Value.AudioProcessingState.Reconnecting" xml:space="preserve">
+    <value>очікування пристрою виведення</value>
+  </data>
+  <data name="Value.AudioProcessingState.SleepSuspended" xml:space="preserve">
+    <value>режим сну комп’ютера</value>
+  </data>
+  <data name="Value.AudioProcessingState.WaitingAfterSleep" xml:space="preserve">
+    <value>очікування пристрою виведення після сну</value>
+  </data>
+  <data name="Value.CrashRestoration.Failed" xml:space="preserve">
+    <value>не вдалося або тривало надто довго</value>
+  </data>
+  <data name="Value.CrashRestoration.NotNeeded" xml:space="preserve">
+    <value>відновлювати не було чого</value>
+  </data>
+  <data name="Value.CrashRestoration.Pending" xml:space="preserve">
+    <value>відновлено ще не все</value>
+  </data>
+  <data name="Value.CrashRestoration.Restored" xml:space="preserve">
+    <value>початкові налаштування звуку відновлено</value>
+  </data>
+  <data name="Value.FatalErrorSource.Runtime" xml:space="preserve">
+    <value>фонова робота програми</value>
+  </data>
+  <data name="Value.FatalErrorSource.UserInterface" xml:space="preserve">
+    <value>інтерфейс</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationConsentAfterSleep" xml:space="preserve">
+    <value>підтвердження програм після сну</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationDialog" xml:space="preserve">
+    <value>вікно програм</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationSurvey" xml:space="preserve">
+    <value>пошук програм із власним пристроєм виведення</value>
+  </data>
+  <data name="Value.LogOperation.AudioSessions" xml:space="preserve">
+    <value>сеанси відтворення</value>
+  </data>
+  <data name="Value.LogOperation.ConfirmedApplications" xml:space="preserve">
+    <value>перевірка вибраних програм</value>
+  </data>
+  <data name="Value.LogOperation.CorrectionIntensity" xml:space="preserve">
+    <value>інтенсивність корекції</value>
+  </data>
+  <data name="Value.LogOperation.DefaultOutputs" xml:space="preserve">
+    <value>читання пристроїв виведення Windows</value>
+  </data>
+  <data name="Value.LogOperation.DeviceList" xml:space="preserve">
+    <value>читання списку пристроїв</value>
+  </data>
+  <data name="Value.LogOperation.ExitCancellation" xml:space="preserve">
+    <value>продовження роботи після скасування закриття</value>
+  </data>
+  <data name="Value.LogOperation.ExitDialog" xml:space="preserve">
+    <value>вікно перед закриттям</value>
+  </data>
+  <data name="Value.LogOperation.ExitDialogDevices" xml:space="preserve">
+    <value>читання пристроїв для вікна перед закриттям</value>
+  </data>
+  <data name="Value.LogOperation.ExitOutput" xml:space="preserve">
+    <value>призначення пристрою виведення, вибраного перед закриттям</value>
+  </data>
+  <data name="Value.LogOperation.InterfaceLanguage" xml:space="preserve">
+    <value>мова інтерфейсу</value>
+  </data>
+  <data name="Value.LogOperation.LogFolder" xml:space="preserve">
+    <value>відкриття папки журналу</value>
+  </data>
+  <data name="Value.LogOperation.OutputAfterSleep" xml:space="preserve">
+    <value>пошук пристрою виведення після сну</value>
+  </data>
+  <data name="Value.LogOperation.PowerNotification" xml:space="preserve">
+    <value>обробка сповіщення Windows про живлення</value>
+  </data>
+  <data name="Value.LogOperation.ProcessingRequest" xml:space="preserve">
+    <value>запит на обробку звуку</value>
+  </data>
+  <data name="Value.LogOperation.RecordingSessions" xml:space="preserve">
+    <value>сеанси запису</value>
+  </data>
+  <data name="Value.LogOperation.RestorationBeforeClosing" xml:space="preserve">
+    <value>відновлення пристроїв виведення перед закриттям</value>
+  </data>
+  <data name="Value.LogOperation.RestorationCheck" xml:space="preserve">
+    <value>перевірка відновлення перед закриттям</value>
+  </data>
+  <data name="Value.LogOperation.ResumeDialog" xml:space="preserve">
+    <value>запитання після сну</value>
+  </data>
+  <data name="Value.LogOperation.ResumeDialogDevices" xml:space="preserve">
+    <value>читання пристроїв для запитання після сну</value>
+  </data>
+  <data name="Value.LogOperation.ResumeProcessing" xml:space="preserve">
+    <value>відновлення обробки звуку після сну</value>
+  </data>
+  <data name="Value.LogOperation.RunningApplications" xml:space="preserve">
+    <value>запущені програми</value>
+  </data>
+  <data name="Value.LogOperation.SessionRegistration" xml:space="preserve">
+    <value>завершення спостереження за аудіосеансами</value>
+  </data>
+  <data name="Value.LogOperation.SoundSettings" xml:space="preserve">
+    <value>відкриття налаштувань звуку Windows</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
+    <value>непередбачена помилка програми</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.ProcessEnded" xml:space="preserve">
+    <value>неочікуване завершення процесу</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.ShutdownInterrupted" xml:space="preserve">
+    <value>закриття програми не було закінчено</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.SystemRestarted" xml:space="preserve">
+    <value>перезапуск комп’ютера до закриття програми</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.Unknown" xml:space="preserve">
+    <value>невідома, оскільки позначку сеансу пошкоджено</value>
+  </data>
+  <data name="Value.StartupDecision.Inaccessible" xml:space="preserve">
+    <value>Windows відмовила в доступі до його стану</value>
+  </data>
+  <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
+    <value>він не відповідає або надто довго закривається</value>
+  </data>
+</root>

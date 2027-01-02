@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 
@@ -116,6 +117,9 @@ namespace SmartQuietCinema.Core.Routing
         // Guarded by _lifecycle. The output is set from a successful activation until processing is off, also while no session exists because the output is
         // lost or the computer has slept. The virtual endpoint belongs to it as long as the default outputs are owned.
         private readonly DefaultRenderRouting _routing;
+        private readonly RecoveryOperation _recovery;
+        // The summary belongs to the start. A repeated attempt is not summarized again, and its end is recognized by the operation above.
+        private bool _isRecoverySummarized;
         private readonly ApplicationProcessing? _applications;
         private AudioRouteSession? _session;
         private AudioOutputDevice? _output;
@@ -137,7 +141,7 @@ namespace SmartQuietCinema.Core.Routing
         /// <param name="endpointMonitor">Reports endpoint changes. The controller does not dispose it.</param>
         /// <param name="powerMonitor">Reports sleep and resume. The controller does not dispose it.</param>
         /// <param name="time">The clock of the waiting periods.</param>
-        /// <param name="log">Receives every status with its technical details.</param>
+        /// <param name="log">Receives every change with its technical details.</param>
         /// <param name="applications">
         /// Allows the routing of single applications. Null when the system does not support it: processing then works the same way, but applications with their own
         /// output are not processed.
@@ -151,8 +155,9 @@ namespace SmartQuietCinema.Core.Routing
             _powerMonitor = powerMonitor ?? throw new ArgumentNullException(nameof(powerMonitor));
             _time = time ?? throw new ArgumentNullException(nameof(time));
             _log = log ?? throw new ArgumentNullException(nameof(log));
-            _routing = new(defaultEndpoints, recoveryStore);
-            if (applications is not null) _applications = new(applications, endpointProvider, defaultEndpoints, () => _routing.OriginalOutputs, _lifecycle, time, log);
+            _recovery = new(log);
+            _routing = new(defaultEndpoints, recoveryStore, log, _recovery);
+            if (applications is not null) _applications = new(applications, endpointProvider, defaultEndpoints, () => _routing.OriginalOutputs, _lifecycle, time, log, _recovery, SettleRecovery);
             _sleep = new(powerMonitor);
             _endpointMonitor.Changed += OnEndpointsChanged;
             _powerMonitor.Changed += OnPowerChanged;
@@ -181,13 +186,20 @@ namespace SmartQuietCinema.Core.Routing
         /// offered. If an original output is missing, the restoration continues by itself when the device returns. Has no effect while
         /// processing is active.
         /// </summary>
-        /// <returns>A task that completes when the outputs were checked. An unresolved problem is published in <see cref="Status"/>, not thrown.</returns>
-        public async Task RecoverAsync()
+        /// <returns>What was restored by this call and what is left. An unresolved problem is also published in <see cref="Status"/>, not thrown.</returns>
+        public async Task<RecoveryReport> RecoverAsync()
         {
             await _lifecycle.WaitAsync().ConfigureAwait(false);
             try
             {
+                int outputs = _routing.RestoredCount, switched = _routing.SwitchedCount, kept = _routing.KeptCount, applications = _applications?.RestoredCount ?? 0;
                 if (_output is null) await Task.Run(RecoverRoutingAsync).ConfigureAwait(false);
+                int pendingOutputs = _restoration is null ? 0 : Math.Max(1, _routing.PendingRoles.Count);
+                RecoveryReport report = new(_routing.RestoredCount - outputs, _routing.SwitchedCount - switched, (_applications?.RestoredCount ?? 0) - applications, pendingOutputs, _applications?.Status.Pending.Count ?? 0, _output is null ? Status.Failure : null, _applications?.Status.HasLostRecovery ?? false, _routing.KeptCount - kept);
+                // Written before the semaphore is released: a later attempt could otherwise report the end before this summary.
+                if (!_isRecoverySummarized) report.WriteTo(_log, _recovery.LastResult);
+                _isRecoverySummarized = true;
+                return report;
             }
             finally
             {
@@ -451,7 +463,7 @@ namespace SmartQuietCinema.Core.Routing
             }
             catch (Exception exception)
             {
-                _log.Write("The output selected for the time after closing could not be checked.", exception);
+                _log.Write(LogEvents.OperationFailed, exception, LogOperation.ExitOutput);
                 return ExitOutputResult.Failed;
             }
             finally
@@ -597,7 +609,7 @@ namespace SmartQuietCinema.Core.Routing
         }
 
         /// <summary>
-        /// Remembers which default outputs are left to restore, and starts or ends the watch for them. The caller holds the lifecycle semaphore and
+        /// Remembers which default outputs are left to restore, starts or ends the watch for them, and recognizes the end of a recovery. The caller holds the lifecycle semaphore and
         /// publishes the status afterwards.
         /// </summary>
         /// <param name="restoration">What is left to do, or null.</param>
@@ -615,6 +627,19 @@ namespace SmartQuietCinema.Core.Routing
                 Volatile.Write(ref _restorationWatch, watch);
                 _ = Task.Run(() => RestoreWhenPossibleAsync(watch));
             }
+
+            SettleRecovery();
+        }
+
+        /// <summary>
+        /// Checks after an attempt whether a recovery has ended that could not be completed before. Considers Windows and single applications together. It only records the
+        /// end. Has no effect while processing owns an output. The caller holds the lifecycle semaphore.
+        /// </summary>
+        private void SettleRecovery()
+        {
+            if (_routing.IsOwned || _applications?.IsRedirecting == true) return;
+            IReadOnlyList<ApplicationIdentity> waiting = _applications?.Waiting ?? [];
+            _recovery.Settle(_restoration is not null || waiting.Count > 0, _routing.PendingRoles, waiting);
         }
 
         /// <summary>
@@ -679,6 +704,7 @@ namespace SmartQuietCinema.Core.Routing
                 AudioEndpointSnapshot endpoints = _endpointProvider.GetActiveEndpoints();
                 isPresent = endpoints.FindOutput(outputId) is not null;
                 output = endpoints.FindRouteTarget(outputId);
+                _log.Write(LogEvents.ProcessingRequested, endpoints.FindOutput(outputId)?.Name);
                 if (_output is not null && output is not null) _output = output;
                 AudioProcessingFailure? problem = endpoints.VirtualEndpointProblem ?? (output is null ? AudioProcessingFailure.InvalidOutput : null);
                 if (problem is not null) return new(isPresent, problem, endpoints.VirtualEndpointError);
@@ -739,7 +765,7 @@ namespace SmartQuietCinema.Core.Routing
             catch (Exception exception)
             {
                 // The endpoints cannot be read. The activation reads them again and reports the error.
-                _log.Write("The confirmed applications could not be checked.", exception);
+                _log.Write(LogEvents.OperationFailed, exception, LogOperation.ConfirmedApplications);
                 return true;
             }
         }
@@ -804,6 +830,7 @@ namespace SmartQuietCinema.Core.Routing
             {
                 AudioEndpointSnapshot endpoints = _endpointProvider.GetActiveEndpoints();
                 isPresent = endpoints.FindOutput(outputId) is not null;
+                if (takesDefaultOutputs) _log.Write(LogEvents.ProcessingRequested, endpoints.FindOutput(outputId)?.Name);
                 if (endpoints.FindRouteTarget(outputId) is not AudioOutputDevice output) return new(isPresent, AudioProcessingFailure.InvalidOutput);
                 // From here on this is the user's output, also if it cannot be opened: messages and the next attempt refer to it.
                 _output = output;
@@ -814,7 +841,8 @@ namespace SmartQuietCinema.Core.Routing
                 ThrowIfSleepPending();
                 session = _sessionFactory.Create(_virtualEndpointId!, output.Id);
                 await session.StartAsync(cancellationToken, _sleep.CreateGuard(_enteredSleepCycle)).ConfigureAwait(false);
-                if (takesDefaultOutputs)
+                if (!takesDefaultOutputs) _log.Write(LogEvents.OutputReturned, output.Name);
+                else
                 {
                     await _routing.SwitchAsync(_virtualEndpointId!, cancellationToken).ConfigureAwait(false);
                     if (_applications is not null) await _applications.RedirectAsync(_virtualEndpointId!, cancellationToken).ConfigureAwait(false);
@@ -946,7 +974,7 @@ namespace SmartQuietCinema.Core.Routing
                 else if (!isAsleep && cycle != _leftSleepCycle)
                 {
                     _leftSleepCycle = cycle;
-                    LeaveSleep(cycle);
+                    LeaveSleep();
                 }
                 else return;
             }
@@ -1005,11 +1033,11 @@ namespace SmartQuietCinema.Core.Routing
         /// Continues after a sleep: checks missing devices again and begins to look for the output of interrupted processing. The caller holds the lifecycle
         /// semaphore.
         /// </summary>
-        /// <param name="cycle">The cycle that ended.</param>
-        private void LeaveSleep(int cycle)
+        private void LeaveSleep()
         {
             TimeSpan slept = _sleep.LastSleep;
-            _log.Write(slept == TimeSpan.Zero ? $"Sleep {cycle} was announced, but the computer did not sleep." : $"The computer resumed from sleep {cycle} after {slept.TotalSeconds:F0} s.");
+            if (slept == TimeSpan.Zero) _log.Write(LogEvents.SleepDidNotHappen);
+            else _log.Write(LogEvents.SleepEnded, Math.Round(slept.TotalSeconds));
             // Device changes during the sleep may not have been reported.
             Volatile.Read(ref _restorationWatch)?.Signal();
             Volatile.Read(ref _outputWatch)?.Signal();
@@ -1083,7 +1111,7 @@ namespace SmartQuietCinema.Core.Routing
             try { return _endpointProvider.GetActiveEndpoints().FindRouteTarget(_output!.Id) is not null; }
             catch (Exception exception)
             {
-                _log.Write("The output devices could not be read after the computer resumed.", exception);
+                _log.Write(LogEvents.DevicesUnreadable, exception, LogOperation.OutputAfterSleep);
                 return false;
             }
         }
@@ -1116,7 +1144,7 @@ namespace SmartQuietCinema.Core.Routing
             var reconnection = new OutputReconnection(_output!, startedAt, _time);
             (_session, _lastReconnection) = (null, null);
             Volatile.Write(ref _outputWatch, reconnection);
-            _log.Write("The output device was lost.", session.Fault);
+            _log.Write(LogEvents.OutputLost, session.Fault, _output!.Name);
             // Published first, because releasing a device that is gone can take a moment.
             Publish(new(AudioProcessingState.Reconnecting, Output: _output));
             await ReleaseAsync(session).ConfigureAwait(false);
@@ -1309,19 +1337,61 @@ namespace SmartQuietCinema.Core.Routing
             StatusChanged?.Invoke();
         }
 
-        /// <summary>Records a status that differs from the previous one with everything the user interface leaves out.</summary>
+        /// <summary>Records what a new status means, with the technical details that the user interface leaves out.</summary>
         /// <param name="status">The published status.</param>
         private void Log(AudioProcessingStatus status)
         {
             AudioProcessingStatus? last = _loggedStatus;
             _loggedStatus = status;
-            if (last is not null && (last.State, last.Failure, last.Error, last.Restoration?.IsFailed, last.SleepCycle) == (status.State, status.Failure, status.Error, status.Restoration?.IsFailed, status.SleepCycle)) return;
+            if (last is null || (last.State, last.Failure, last.Error, last.SleepCycle) != (status.State, status.Failure, status.Error, status.SleepCycle)) LogState(status, last?.State ?? AudioProcessingState.Off);
+            if (status.Restoration is not PendingRestoration waiting || last?.Restoration is PendingRestoration known && known.IsFailed == waiting.IsFailed && known.OutputNames.SequenceEqual(waiting.OutputNames)) return;
+            _log.Write(waiting.IsFailed ? LogEvents.DefaultOutputsRejected : LogEvents.DefaultOutputsWaiting, waiting.Error, string.Join(", ", waiting.OutputNames));
+        }
 
-            string failure = status.Failure is null ? string.Empty : $", {status.Failure}";
-            string output = status.Output is null ? string.Empty : $", {(status.IsOutputLost ? "lost output" : "output")}: {status.Output.Name}";
-            string sleep = status.SleepCycle == 0 ? string.Empty : $", sleep {status.SleepCycle}";
-            string restoration = status.Restoration is null ? string.Empty : $", default outputs waiting for: {string.Join(", ", status.Restoration.OutputNames)}{(status.Restoration.IsFailed ? " (rejected)" : string.Empty)}";
-            _log.Write($"Processing {status.State}{failure}{output}{sleep}{restoration}", status.Error ?? status.Restoration?.Error);
+        /// <summary>Records a changed state or failure. Transitions that only announce the next state are left out.</summary>
+        /// <param name="status">The new status.</param>
+        /// <param name="before">The state before. It tells whether a failure belongs to an attempt to start or to something else.</param>
+        private void LogState(AudioProcessingStatus status, AudioProcessingState before)
+        {
+            bool isStart = before == AudioProcessingState.Starting;
+            switch (status.State)
+            {
+                case AudioProcessingState.Running:
+                    _log.Write(LogEvents.ProcessingStarted, _output?.Name, AudioStreamFormat.RouteFormat.SampleRate, AudioStreamFormat.RouteFormat.Channels);
+                    break;
+                case AudioProcessingState.Reconnecting or AudioProcessingState.SleepSuspended or AudioProcessingState.WaitingAfterSleep:
+                    _log.Write(LogEvents.ProcessingSuspended, status.State);
+                    break;
+                case AudioProcessingState.Suspended when status.Failure is not null:
+                    _log.Write(LogEvents.ProcessingContinueFailed, status.Error, status.Failure);
+                    break;
+                case AudioProcessingState.Suspended:
+                    _log.Write(LogEvents.OutputTimedOut, status.Output?.Name);
+                    break;
+                case AudioProcessingState.AwaitingConfirmation when isStart && status.Failure is not null:
+                    _log.Write(LogEvents.ProcessingContinueFailed, status.Error, status.Failure);
+                    break;
+                case AudioProcessingState.AwaitingConfirmation:
+                    LogRoutingProblem(status);
+                    _log.Write(LogEvents.ResumeQuestion, status.Output?.Name);
+                    break;
+                case AudioProcessingState.Off:
+                    if (isStart && status.Failure is not null) _log.Write(LogEvents.ProcessingStartFailed, status.Error, status.Failure);
+                    else if (!LogRoutingProblem(status) && status.Failure is not null) _log.Write(LogEvents.ProcessingFailed, status.Error, status.Failure);
+                    if (!isStart && before != AudioProcessingState.Off || isStart && status.Failure is null) _log.Write(LogEvents.ProcessingStopped);
+                    break;
+            }
+        }
+
+        /// <summary>Records a problem with the default outputs that is no failure of the processing itself.</summary>
+        /// <param name="status">The new status.</param>
+        /// <returns>Whether there was such a problem.</returns>
+        private bool LogRoutingProblem(AudioProcessingStatus status)
+        {
+            if (status.Failure == AudioProcessingFailure.VirtualStillDefault) _log.Write(LogEvents.VirtualDeviceWasDefault);
+            else if (status.Failure == AudioProcessingFailure.RecoveryStateInvalid) _log.Write(LogEvents.RecoveryFailed, status.Error, status.Failure);
+            else return false;
+            return true;
         }
 
         /// <summary>The outcome of an attempt to open a route.</summary>

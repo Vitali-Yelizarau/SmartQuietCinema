@@ -1,5 +1,7 @@
 using System.Globalization;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.DSP;
+using SmartQuietCinema.Core.Interfaces;
 
 namespace SmartQuietCinema.Maui.Services;
 
@@ -19,6 +21,7 @@ public sealed class CorrectionIntensitySettings
     private readonly CorrectionIntensity _intensity;
     private readonly ICorrectionIntensityStore _store;
     private readonly TimeProvider _time;
+    private readonly IDiagnosticLog? _log;
 
     /// <summary>Time stamp of the last change that is not stored yet, or null.</summary>
     private long? _pendingSince;
@@ -29,7 +32,8 @@ public sealed class CorrectionIntensitySettings
     /// <param name="intensity">The intensity shared with the audio processing.</param>
     /// <param name="store">The store of the selected intensity.</param>
     /// <param name="time">The clock used for the save delay.</param>
-    public CorrectionIntensitySettings(CorrectionIntensity intensity, ICorrectionIntensityStore store, TimeProvider time)
+    /// <param name="log">Receives a selected value once when it is stored, and never the movements of the slider. Null records nothing.</param>
+    public CorrectionIntensitySettings(CorrectionIntensity intensity, ICorrectionIntensityStore store, TimeProvider time, IDiagnosticLog? log = null)
     {
         ArgumentNullException.ThrowIfNull(intensity);
         ArgumentNullException.ThrowIfNull(store);
@@ -38,6 +42,7 @@ public sealed class CorrectionIntensitySettings
         _intensity = intensity;
         _store = store;
         _time = time;
+        _log = log;
         _intensity.Percent = Parse(ReadPreference());
     }
 
@@ -75,13 +80,14 @@ public sealed class CorrectionIntensitySettings
         if (_pendingSince is null) return;
 
         _pendingSince = null;
+        _log?.Write(LogEvents.IntensityChanged, _intensity.Percent);
         try
         {
             _store.Write(_intensity.Percent.ToString(CultureInfo.InvariantCulture));
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine($"[SmartQuietCinema] Storing the correction intensity failed: {exception}");
+            _log?.Write(LogEvents.SettingFailed, exception, LogOperation.CorrectionIntensity);
         }
     }
 
@@ -95,7 +101,7 @@ public sealed class CorrectionIntensitySettings
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            System.Diagnostics.Debug.WriteLine($"[SmartQuietCinema] Reading the correction intensity failed: {exception}");
+            _log?.Write(LogEvents.SettingFailed, exception, LogOperation.CorrectionIntensity);
             return null;
         }
     }

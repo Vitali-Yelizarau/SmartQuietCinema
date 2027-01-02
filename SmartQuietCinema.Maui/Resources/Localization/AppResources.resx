@@ -237,6 +237,21 @@
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Correction intensity</value>
   </data>
+  <data name="CrashLogged" xml:space="preserve">
+    <value>Details about the error are available in the application log.</value>
+  </data>
+  <data name="CrashMessage" xml:space="preserve">
+    <value>An unexpected error occurred in Smart Quiet Cinema. The application will now close.</value>
+  </data>
+  <data name="CrashPending" xml:space="preserve">
+    <value>To restore the original audio outputs, start Smart Quiet Cinema again.</value>
+  </data>
+  <data name="CrashRestored" xml:space="preserve">
+    <value>The original Windows audio outputs have already been restored.</value>
+  </data>
+  <data name="CrashTitle" xml:space="preserve">
+    <value>Smart Quiet Cinema error</value>
+  </data>
   <data name="ExitApply" xml:space="preserve">
     <value>Apply and exit</value>
   </data>
@@ -497,6 +512,18 @@
   </data>
   <data name="SelectLanguage" xml:space="preserve">
     <value>Select language</value>
+  </data>
+  <data name="SessionRecovered" xml:space="preserve">
+    <value>The previous Smart Quiet Cinema session ended unexpectedly. The original audio settings have been restored.</value>
+  </data>
+  <data name="SessionRecoveryIncomplete" xml:space="preserve">
+    <value>The previous Smart Quiet Cinema session ended unexpectedly. The original audio settings are not fully restored yet.</value>
+  </data>
+  <data name="SessionRecoveryReview" xml:space="preserve">
+    <value>Review applications</value>
+  </data>
+  <data name="SessionRecoveryTitle" xml:space="preserve">
+    <value>Audio settings recovery</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Start capture</value>

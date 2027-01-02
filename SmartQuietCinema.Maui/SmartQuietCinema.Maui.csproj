@@ -20,6 +20,11 @@
 			<WithCulture>true</WithCulture>
 			<LogicalName>SmartQuietCinema.Maui.Resources.Localization.AppResources.be-Latn.resources</LogicalName>
 		</EmbeddedResource>
+		<EmbeddedResource Update="Resources\Localization\LogMessages.be-Latn.resx">
+			<Culture>be-Latn</Culture>
+			<WithCulture>true</WithCulture>
+			<LogicalName>SmartQuietCinema.Maui.Resources.Localization.LogMessages.be-Latn.resources</LogicalName>
+		</EmbeddedResource>
 	</ItemGroup>
 
 	<PropertyGroup>
@@ -116,5 +121,18 @@
 	<ItemGroup>
 	  <Folder Include="Resources\Images\" />
 	</ItemGroup>
+
+	<!-- The SDK adds the Git commit to the informational version of the assembly. This target marks it when the working tree contains other source code than that
+	     commit, or when Git cannot tell, so the log never presents an uncommitted build as a clean one. Without a repository there is no commit and no mark. -->
+	<Target Name="MarkUncommittedBuild" AfterTargets="InitializeSourceControlInformation" Condition="'$(DesignTimeBuild)' != 'true' and '$(SourceRevisionId)' != ''">
+		<Exec Command="git status --porcelain" WorkingDirectory="$(MSBuildProjectDirectory)" ConsoleToMSBuild="true" StandardOutputImportance="low" IgnoreExitCode="true" ContinueOnError="true">
+			<Output TaskParameter="ConsoleOutput" PropertyName="_WorkingTreeChanges" />
+			<Output TaskParameter="ExitCode" PropertyName="_WorkingTreeExitCode" />
+		</Exec>
+		<PropertyGroup>
+			<SourceRevisionId Condition="'$(_WorkingTreeExitCode)' != '0'">$(SourceRevisionId).unverified</SourceRevisionId>
+			<SourceRevisionId Condition="'$(_WorkingTreeExitCode)' == '0' and '$(_WorkingTreeChanges)' != ''">$(SourceRevisionId).modified</SourceRevisionId>
+		</PropertyGroup>
+	</Target>
 
 </Project>

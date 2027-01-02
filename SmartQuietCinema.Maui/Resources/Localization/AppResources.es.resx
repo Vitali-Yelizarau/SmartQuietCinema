@@ -237,6 +237,21 @@
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Intensidad de la corrección</value>
   </data>
+  <data name="CrashLogged" xml:space="preserve">
+    <value>Encontrará información detallada sobre el error en el registro de la aplicación.</value>
+  </data>
+  <data name="CrashMessage" xml:space="preserve">
+    <value>Se produjo un error inesperado en Smart Quiet Cinema. La aplicación se cerrará.</value>
+  </data>
+  <data name="CrashPending" xml:space="preserve">
+    <value>Para restaurar la configuración de audio original, vuelva a iniciar la aplicación.</value>
+  </data>
+  <data name="CrashRestored" xml:space="preserve">
+    <value>La configuración original de la salida de audio ya se ha restaurado.</value>
+  </data>
+  <data name="CrashTitle" xml:space="preserve">
+    <value>Error de Smart Quiet Cinema</value>
+  </data>
   <data name="ExitApply" xml:space="preserve">
     <value>Aplicar y salir</value>
   </data>
@@ -497,6 +512,18 @@
   </data>
   <data name="SelectLanguage" xml:space="preserve">
     <value>Seleccionar idioma</value>
+  </data>
+  <data name="SessionRecovered" xml:space="preserve">
+    <value>La sesión anterior de Smart Quiet Cinema no finalizó correctamente. Se restauró la configuración de audio original.</value>
+  </data>
+  <data name="SessionRecoveryIncomplete" xml:space="preserve">
+    <value>La sesión anterior de Smart Quiet Cinema no finalizó correctamente. La configuración de audio original todavía no se ha restaurado por completo.</value>
+  </data>
+  <data name="SessionRecoveryReview" xml:space="preserve">
+    <value>Revisar aplicaciones</value>
+  </data>
+  <data name="SessionRecoveryTitle" xml:space="preserve">
+    <value>Restauración de la configuración de audio</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Iniciar captura</value>

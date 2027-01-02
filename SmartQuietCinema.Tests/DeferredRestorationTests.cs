@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using System.Runtime.InteropServices;
 using SmartQuietCinema.Core.Models;
 using SmartQuietCinema.Core.Routing;
@@ -408,7 +409,7 @@ public sealed class DeferredRestorationTests
         for (int i = 0; i < 5; i++) await fixture.Controller.RecoverAsync().WaitAsync(Timeout);
         Assert.Equal(entries, fixture.Log.Entries.Count);
         Assert.Contains(fixture.Log.Entries, entry => entry.Error is AudioRoutePlaybackException);
-        Assert.Contains(fixture.Log.Entries, entry => entry.Message.Contains(Output.Name) && entry.Message.Contains("waiting for"));
+        Assert.Contains(Output.Name, Assert.Single(fixture.Log.Find(LogEvents.DefaultOutputsWaiting)).Message);
     }
 
     /// <summary>Loses the output of running processing, turns processing off, and lets the first attempt to restore the outputs pass.</summary>

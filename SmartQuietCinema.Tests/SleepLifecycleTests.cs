@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.DSP;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
@@ -69,7 +70,7 @@ public sealed class SleepLifecycleTests
         AssertAsks(fixture, cycle: 1);
         Assert.Single(fixture.Routes);
         Assert.Equal([AudioProcessingState.Starting, AudioProcessingState.Running, AudioProcessingState.SleepSuspended, AudioProcessingState.AwaitingConfirmation], fixture.States);
-        Assert.Contains(fixture.Log.Entries, entry => entry.Message.Contains($"after {Night.TotalSeconds:F0} s"));
+        Assert.Contains(fixture.Log.Entries, entry => entry.Event == LogEvents.SleepEnded && entry.Message.Contains($" {Night.TotalSeconds:F0} s."));
     }
 
     /// <summary>
@@ -636,7 +637,7 @@ public sealed class SleepLifecycleTests
         fixture.Power.Raise(SystemPowerEvent.Suspending);
         await fixture.WaitForStateAsync(AudioProcessingState.SleepSuspended);
         await AssertAskedAsync(fixture, cycle: 1);
-        Assert.Contains(fixture.Log.Entries, entry => entry.Message.Contains("did not sleep"));
+        Assert.Contains(fixture.Log.Entries, entry => entry.Event == LogEvents.SleepDidNotHappen);
 
         fixture.Power.SleepSilently(Night);
         Wake(fixture);

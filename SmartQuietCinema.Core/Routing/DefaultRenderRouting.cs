@@ -1,3 +1,4 @@
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 using SmartQuietCinema.Core.Models;
 
@@ -10,8 +11,12 @@ namespace SmartQuietCinema.Core.Routing
     /// <remarks>
     /// <para>
     /// A role is changed only while it still names the virtual endpoint, which is checked directly before every change. Any other endpoint
-    /// means that the user or the operating system chose a new one, and that choice is kept. Each role is resolved independently, so one can
-    /// return to its original output while the other still waits for a missing device.
+    /// is kept. Each role is resolved independently, so one can return to its original output while the other still waits for a missing device.
+    /// </para>
+    /// <para>
+    /// A role can change without a request from here. In particular, Windows was observed to change the multimedia role together with the console role, although
+    /// only the console role was requested. Therefore a role that already has the wanted endpoint is normal, is not written again, and is recorded as such. Who
+    /// changed a role is never known, so the log does not claim it.
     /// </para>
     /// <para>
     /// Not thread-safe: <see cref="AudioProcessingController"/> calls it while holding its lifecycle semaphore. Every wait is bounded, so
@@ -20,7 +25,9 @@ namespace SmartQuietCinema.Core.Routing
     /// </remarks>
     /// <param name="endpoints">Reads and changes the default outputs.</param>
     /// <param name="store">Keeps the recovery state and the ownership between application instances.</param>
-    internal sealed class DefaultRenderRouting(IDefaultRenderEndpoints endpoints, IRoutingRecoveryStore store)
+    /// <param name="log">Receives every change of a default output.</param>
+    /// <param name="recovery">Learns how the restoration of every role ended, or null.</param>
+    internal sealed class DefaultRenderRouting(IDefaultRenderEndpoints endpoints, IRoutingRecoveryStore store, IDiagnosticLog log, RecoveryOperation? recovery = null)
     {
         /// <summary>How long the system may take to show a requested change. Longer values delay the report of a rejected change.</summary>
         private static readonly TimeSpan VerificationTimeout = TimeSpan.FromSeconds(1);
@@ -33,6 +40,20 @@ namespace SmartQuietCinema.Core.Routing
         private RoutingRecoveryState? _state;
         // The last state without pending roles. Only for reading the result: it gives no ownership, and nothing is restored from it.
         private RoutingRecoveryState? _completedState;
+        // The endpoints that the present restoration has confirmed. They are checked again at its end, because the request for one role can change the other one.
+        private readonly Dictionary<RoutedRenderRole, (string EndpointId, bool IsSwitched)> _confirmed = [];
+
+        /// <summary>Gets how many roles had their original device again after a restoration of this instance so far, including those that had it already.</summary>
+        public int RestoredCount { get; private set; }
+
+        /// <summary>Gets how many of these roles this instance switched itself.</summary>
+        public int SwitchedCount { get; private set; }
+
+        /// <summary>Gets how many roles kept an output that is neither the virtual nor the original one. Nothing waits for them, so without this number a recovery would look complete.</summary>
+        public int KeptCount { get; private set; }
+
+        /// <summary>Gets the roles that the last restoration could not finish.</summary>
+        public IReadOnlyList<RoutedRenderRole> PendingRoles { get; private set; } = [];
 
         /// <summary>Gets whether this instance owns the routing, which is the case from an activation until the outputs are given back.</summary>
         public bool IsOwned => _lease is not null;
@@ -72,20 +93,28 @@ namespace SmartQuietCinema.Core.Routing
                     RecordOriginal(RoutedRenderRole.Console, before, virtualEndpointId), RecordOriginal(RoutedRenderRole.Multimedia, before, virtualEndpointId));
                 if (_state.HasPendingRoles) _lease!.Write(_state.Serialize());
                 else _lease!.Clear();
+                log.Write(LogEvents.OriginalOutputsRecorded, FindName(_state.Console.OriginalEndpointId), FindName(_state.Multimedia.OriginalEndpointId));
 
                 foreach (RoutedRenderRole role in Roles)
                 {
-                    if (IsAssigned(role, virtualEndpointId)) continue;
+                    if (IsAssigned(role, virtualEndpointId))
+                    {
+                        log.Write(LogEvents.DefaultOutputAlreadyVirtual, role, FindName(virtualEndpointId));
+                        continue;
+                    }
+
                     cancellationToken.ThrowIfCancellationRequested();
                     _endpoints.SetDefault(role, virtualEndpointId);
                     if (!await WaitUntilAsync(() => IsAssigned(role, virtualEndpointId)).ConfigureAwait(false))
                         throw new InvalidOperationException($"Windows accepted the request, but the default {role} output did not change.");
+                    log.Write(LogEvents.DefaultOutputChanged, role, FindName(virtualEndpointId));
                 }
 
                 // The second role can only be judged together with the first one: another program may have reverted it meanwhile.
                 DefaultRenderEndpoints after = _endpoints.Read();
                 if (Roles.Any(role => !AudioEndpointSnapshot.IsSameEndpoint(after[role], virtualEndpointId))) throw new InvalidOperationException("A default output was changed again during activation.");
                 if (!AudioEndpointSnapshot.IsSameEndpoint(after.CommunicationsId, before.CommunicationsId)) throw new InvalidOperationException("The default communications output changed during activation.");
+                log.Write(LogEvents.DefaultOutputsVerified);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -95,7 +124,7 @@ namespace SmartQuietCinema.Core.Routing
 
         /// <summary>Returns the roles that still name the virtual endpoint to their original outputs and ends the ownership. Has no effect without ownership.</summary>
         /// <returns>What is left to do. The recovery state of an unrestored role stays stored for the next attempt, activation or application start.</returns>
-        public Task<RestoreResult> RestoreAsync() => ResolveAsync(role => MoveToOriginalAsync(role, _state!));
+        public Task<RestoreResult> RestoreAsync() => ResolveAsync(role => _state![role].OriginalEndpointId, LogEvents.DefaultOutputAlreadyOriginal, role => MoveToOriginalAsync(role, _state!));
 
         /// <summary>
         /// Assigns an output that the user selected to every role that still waits for its original output, and ends the ownership. The selection
@@ -106,9 +135,15 @@ namespace SmartQuietCinema.Core.Routing
         public async Task<RestoreResult> AssignAsync(string outputId)
         {
             if (!IsOwned && TryOpenState() is AudioRoutingException problem) return new(new([], IsFailed: true, problem));
-            return await ResolveAsync(async role =>
+            return await ResolveAsync(_ => outputId, LogEvents.ExitOutputAlreadyAssigned, async role =>
             {
-                await MoveAsync(role, _state!.VirtualEndpointId, outputId).ConfigureAwait(false);
+                if (await MoveAsync(role, _state!.VirtualEndpointId, outputId).ConfigureAwait(false))
+                {
+                    log.Write(LogEvents.ExitOutputAssigned, role, FindName(outputId));
+                    _confirmed[role] = (outputId, IsSwitched: true);
+                }
+                else KeepCurrent(role, LogEvents.DefaultOutputChangedMeanwhile);
+
                 return true;
             }).ConfigureAwait(false);
         }
@@ -157,28 +192,50 @@ namespace SmartQuietCinema.Core.Routing
                 if (_lease is not null) _state = ReadState(_lease);
                 return null;
             }
-            catch (AudioRoutingException exception) { return exception; }
+            catch (AudioRoutingException exception)
+            {
+                if (exception.Failure == AudioProcessingFailure.RecoveryStateInvalid) recovery?.MarkLost();
+                return exception;
+            }
             catch (Exception exception) { return new(AudioProcessingFailure.RecoveryStateInvalid, exception.Message, exception); }
         }
 
         /// <summary>Resolves every pending role, stores the progress, and ends the ownership.</summary>
+        /// <param name="getTarget">Gets the endpoint that a role should have.</param>
+        /// <param name="alreadyAssigned">The event for a role that has this endpoint without a request from here.</param>
         /// <param name="moveAsync">Moves one role away from the virtual endpoint. Returns false when its original output is missing.</param>
         /// <returns>What is left to do.</returns>
-        private async Task<RestoreResult> ResolveAsync(Func<RoutedRenderRole, Task<bool>> moveAsync)
+        /// <remarks>
+        /// Every role is requested at most once in one call, also when the request for one role has changed the other one. A role that left the virtual endpoint is not changed
+        /// again, even if it has the endpoint that was requested for the other role: that does not prove who changed it, and a correction could alternate between the roles.
+        /// </remarks>
+        private async Task<RestoreResult> ResolveAsync(Func<RoutedRenderRole, string> getTarget, LogEvent alreadyAssigned, Func<RoutedRenderRole, Task<bool>> moveAsync)
         {
             try
             {
                 if (_lease is null || _state is null) return default;
 
+                _confirmed.Clear();
                 List<string> missing = [], failed = [];
                 Exception? error = null;
+                // Only for the log: a role that changes after this moment was not necessarily chosen by anybody, because the request for the other role can be the cause.
+                DefaultRenderEndpoints? before = TryRead();
                 foreach (RoutedRenderRole role in Roles)
                 {
                     if (!_state[role].RestorePending) continue;
                     string originalId = _state[role].OriginalEndpointId;
                     try
                     {
-                        if (!IsAssigned(role, _state.VirtualEndpointId) || await moveAsync(role).ConfigureAwait(false)) _state = _state.WithResolved(role);
+                        string? currentId = _endpoints.Read()[role];
+                        bool isChanged = !AudioEndpointSnapshot.IsSameEndpoint(currentId, _state.VirtualEndpointId);
+                        if (isChanged && AudioEndpointSnapshot.IsSameEndpoint(currentId, getTarget(role)))
+                        {
+                            log.Write(alreadyAssigned, role, FindName(currentId));
+                            _confirmed[role] = (currentId!, IsSwitched: false);
+                        }
+                        else if (isChanged) KeepCurrent(role, AudioEndpointSnapshot.IsSameEndpoint(before?[role], _state.VirtualEndpointId) ? LogEvents.DefaultOutputChangedMeanwhile : LogEvents.DefaultOutputKept);
+
+                        if (isChanged || await moveAsync(role).ConfigureAwait(false)) _state = _state.WithResolved(role);
                         else missing.Add(originalId);
                     }
                     catch (Exception exception)
@@ -188,6 +245,8 @@ namespace SmartQuietCinema.Core.Routing
                     }
                 }
 
+                ConfirmResult();
+                PendingRoles = [.. Roles.Where(role => _state[role].RestorePending)];
                 SaveProgress(_lease, _state);
                 _completedState = _state.HasPendingRoles ? null : _state;
                 if (failed.Count > 0) return new(new(GetNames(failed), IsFailed: true, error));
@@ -199,6 +258,38 @@ namespace SmartQuietCinema.Core.Routing
                 _lease?.Dispose();
                 (_lease, _state) = (null, null);
             }
+        }
+
+        /// <summary>
+        /// Counts the confirmed roles after all requests. A role that has changed since its own confirmation is recorded as such and does not count as restored. Changes nothing.
+        /// </summary>
+        private void ConfirmResult()
+        {
+            // When the outputs are unreadable now, the confirmation of each single role stays valid.
+            DefaultRenderEndpoints? after = TryRead();
+            foreach ((RoutedRenderRole role, (string endpointId, bool isSwitched)) in _confirmed)
+            {
+                if (after is not null && !AudioEndpointSnapshot.IsSameEndpoint(after[role], endpointId))
+                {
+                    KeepCurrent(role, LogEvents.DefaultOutputChangedMeanwhile);
+                    continue;
+                }
+
+                bool isOriginal = AudioEndpointSnapshot.IsSameEndpoint(endpointId, _state![role].OriginalEndpointId);
+                if (isOriginal) RestoredCount++;
+                if (isOriginal && isSwitched) SwitchedCount++;
+                recovery?.Record(null, role, isOriginal ? RecoveryOutcome.Restored : RecoveryOutcome.Kept);
+            }
+        }
+
+        /// <summary>Records that a role keeps an endpoint that is neither the virtual nor the wanted one. Changes nothing.</summary>
+        /// <param name="role">The role.</param>
+        /// <param name="logEvent">What is known about the change.</param>
+        private void KeepCurrent(RoutedRenderRole role, LogEvent logEvent)
+        {
+            KeptCount++;
+            log.Write(logEvent, role, FindCurrentName(role), FindName(_state![role].OriginalEndpointId));
+            recovery?.Record(null, role, RecoveryOutcome.Kept);
         }
 
         /// <summary>Finds the original outputs of the roles that still name the virtual endpoint.</summary>
@@ -214,13 +305,29 @@ namespace SmartQuietCinema.Core.Routing
         /// <returns>The distinct known names. An unknown or unreadable name is left out, because the restoration does not depend on it.</returns>
         private string[] GetNames(IEnumerable<string> endpointIds)
         {
-            string? GetName(string id)
-            {
-                try { return _endpoints.GetName(id); }
-                catch (Exception) { return null; }
-            }
+            return [.. endpointIds.Distinct(StringComparer.OrdinalIgnoreCase).Select(FindName).OfType<string>().Distinct()];
+        }
 
-            return [.. endpointIds.Distinct(StringComparer.OrdinalIgnoreCase).Select(GetName).OfType<string>().Distinct()];
+        /// <summary>Reads the name of an endpoint for a message or for the log.</summary>
+        /// <param name="endpointId">The opaque ID, or null.</param>
+        /// <returns>The name, or null when it is unknown or unreadable.</returns>
+        private string? FindName(string? endpointId)
+        {
+            try { return endpointId is null ? null : _endpoints.GetName(endpointId); }
+            catch (Exception) { return null; }
+        }
+
+        /// <summary>Reads the name of a default output for the log, so an error here cannot change the result of a restoration.</summary>
+        /// <param name="role">The role.</param>
+        /// <returns>The name, or null when it is unknown or unreadable.</returns>
+        private string? FindCurrentName(RoutedRenderRole role) => FindName(TryRead()?[role]);
+
+        /// <summary>Reads the default outputs for a description that the restoration does not depend on.</summary>
+        /// <returns>The outputs, or null when they are unreadable.</returns>
+        private DefaultRenderEndpoints? TryRead()
+        {
+            try { return _endpoints.Read(); }
+            catch (Exception) { return null; }
         }
 
         /// <summary>Reads the stored state. Unusable content is kept under another name, so it is reported once and does not block processing forever.</summary>
@@ -264,7 +371,13 @@ namespace SmartQuietCinema.Core.Routing
             if (!_endpoints.IsActive(originalId)) return false;
             try
             {
-                await MoveAsync(role, state.VirtualEndpointId, originalId).ConfigureAwait(false);
+                if (await MoveAsync(role, state.VirtualEndpointId, originalId).ConfigureAwait(false))
+                {
+                    log.Write(LogEvents.DefaultOutputRestored, role, FindName(originalId));
+                    _confirmed[role] = (originalId, IsSwitched: true);
+                }
+                else KeepCurrent(role, LogEvents.DefaultOutputChangedMeanwhile);
+
                 return true;
             }
             // A device that disappears during the request is missing again. That is no error, and it is restored when it returns.
@@ -276,14 +389,14 @@ namespace SmartQuietCinema.Core.Routing
         /// <param name="virtualEndpointId">The virtual endpoint.</param>
         /// <param name="targetId">The new endpoint.</param>
         /// <returns>
-        /// A task that completes when the role no longer names the virtual endpoint. That includes a third endpoint, which another program or the user
+        /// A task that completes when the role no longer names the virtual endpoint. Its result is false for a third endpoint, which another program or the user
         /// assigned at the same moment. An exception means that the role still names the virtual endpoint.
         /// </returns>
-        private async Task MoveAsync(RoutedRenderRole role, string virtualEndpointId, string targetId)
+        private async Task<bool> MoveAsync(RoutedRenderRole role, string virtualEndpointId, string targetId)
         {
             _endpoints.SetDefault(role, targetId);
-            if (!await WaitUntilAsync(() => IsAssigned(role, targetId)).ConfigureAwait(false) && IsAssigned(role, virtualEndpointId))
-                throw new InvalidOperationException($"Windows accepted the request, but the {role} output is still the virtual device.");
+            if (await WaitUntilAsync(() => IsAssigned(role, targetId)).ConfigureAwait(false)) return true;
+            return IsAssigned(role, virtualEndpointId) ? throw new InvalidOperationException($"Windows accepted the request, but the {role} output is still the virtual device.") : false;
         }
 
         /// <summary>Stores which roles are still pending, or removes the state when none is.</summary>

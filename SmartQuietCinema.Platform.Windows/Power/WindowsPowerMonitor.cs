@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 
 namespace SmartQuietCinema.Platform.Windows.Power
@@ -44,7 +45,7 @@ namespace SmartQuietCinema.Platform.Windows.Power
         private int _isDisposed;
 
         /// <summary>Registers for notifications. They continue until <see cref="Dispose"/>.</summary>
-        /// <param name="log">Receives every notification, which shows afterwards what Windows has sent, and a rejected registration.</param>
+        /// <param name="log">Receives every sleep and resume that Windows reports, and a rejected registration.</param>
         public WindowsPowerMonitor(IDiagnosticLog log)
         {
             _log = log ?? throw new ArgumentNullException(nameof(log));
@@ -52,7 +53,7 @@ namespace SmartQuietCinema.Platform.Windows.Power
             _parameters = Marshal.AllocHGlobal(Marshal.SizeOf<SubscribeParameters>());
             Marshal.StructureToPtr(new SubscribeParameters { Callback = Marshal.GetFunctionPointerForDelegate(_callback) }, _parameters, fDeleteOld: false);
             uint error = Register(CallbackRecipient, _parameters, out _registration);
-            if (error != 0) log.Write($"Windows reports no sleep and resume: error {error}.");
+            if (error != 0) log.Write(LogEvents.PowerNotificationsUnavailable, error);
         }
 
         /// <inheritdoc />
@@ -96,18 +97,17 @@ namespace SmartQuietCinema.Platform.Windows.Power
                 _ => null,
             };
 
-            try
-            {
-                if (change is SystemPowerEvent known) Changed?.Invoke(known);
-            }
-            catch (Exception exception)
-            {
-                _ = Task.Run(() => _log.Write("Handling a power notification failed.", exception));
-            }
+            if (change is not SystemPowerEvent known) return 0;
+            try { Changed?.Invoke(known); }
+            catch (Exception exception) { _log.Write(LogEvents.OperationFailed, exception, LogOperation.PowerNotification); }
 
-            // Writing a file could take time, and Windows waits for this method. The time of the notification is part of the text for that reason.
-            DateTimeOffset now = DateTimeOffset.Now;
-            _ = Task.Run(() => _log.Write($"Windows power notification at {now:HH:mm:ss.fff}: {change?.ToString() ?? $"0x{type:X}"}. Slept since the start of Windows: {SleepTime.TotalSeconds:F1} s."));
+            // Only adds to the queue of the log, because Windows waits for this method.
+            _log.Write(known switch
+            {
+                SystemPowerEvent.Suspending => LogEvents.Suspending,
+                SystemPowerEvent.ResumedByUser => LogEvents.ResumedByUser,
+                _ => LogEvents.Resumed,
+            });
             return 0;
         }
 

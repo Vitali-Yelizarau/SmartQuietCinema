@@ -237,6 +237,21 @@
   <data name="CorrectionIntensity" xml:space="preserve">
     <value>Интенсивность коррекции</value>
   </data>
+  <data name="CrashLogged" xml:space="preserve">
+    <value>Подробная информация об ошибке доступна в журнале приложения.</value>
+  </data>
+  <data name="CrashMessage" xml:space="preserve">
+    <value>Во время работы Smart Quiet Cinema произошла непредвиденная ошибка. Приложение будет закрыто.</value>
+  </data>
+  <data name="CrashPending" xml:space="preserve">
+    <value>Для восстановления исходных настроек звука повторно запустите программу.</value>
+  </data>
+  <data name="CrashRestored" xml:space="preserve">
+    <value>Исходные настройки вывода звука уже восстановлены.</value>
+  </data>
+  <data name="CrashTitle" xml:space="preserve">
+    <value>Ошибка Smart Quiet Cinema</value>
+  </data>
   <data name="ExitApply" xml:space="preserve">
     <value>Применить и выйти</value>
   </data>
@@ -497,6 +512,18 @@
   </data>
   <data name="SelectLanguage" xml:space="preserve">
     <value>Выбрать язык</value>
+  </data>
+  <data name="SessionRecovered" xml:space="preserve">
+    <value>Предыдущий сеанс Smart Quiet Cinema завершился некорректно. Исходные настройки звука успешно восстановлены.</value>
+  </data>
+  <data name="SessionRecoveryIncomplete" xml:space="preserve">
+    <value>Предыдущий сеанс Smart Quiet Cinema завершился некорректно. Исходные настройки звука восстановлены ещё не полностью.</value>
+  </data>
+  <data name="SessionRecoveryReview" xml:space="preserve">
+    <value>Просмотреть приложения</value>
+  </data>
+  <data name="SessionRecoveryTitle" xml:space="preserve">
+    <value>Восстановление настроек звука</value>
   </data>
   <data name="StartCapture" xml:space="preserve">
     <value>Запустить захват</value>

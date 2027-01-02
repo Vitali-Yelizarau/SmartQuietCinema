@@ -421,6 +421,51 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Details about the error are available in the application log.
+        /// </summary>
+        public static string CrashLogged {
+            get {
+                return ResourceManager.GetString("CrashLogged", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to An unexpected error occurred in Smart Quiet Cinema. The application will now close.
+        /// </summary>
+        public static string CrashMessage {
+            get {
+                return ResourceManager.GetString("CrashMessage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to To restore the original audio outputs, start Smart Quiet Cinema again.
+        /// </summary>
+        public static string CrashPending {
+            get {
+                return ResourceManager.GetString("CrashPending", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The original Windows audio outputs have already been restored.
+        /// </summary>
+        public static string CrashRestored {
+            get {
+                return ResourceManager.GetString("CrashRestored", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Smart Quiet Cinema error.
+        /// </summary>
+        public static string CrashTitle {
+            get {
+                return ResourceManager.GetString("CrashTitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Apply and exit.
         /// </summary>
         public static string ExitApply {
@@ -1200,6 +1245,42 @@ namespace SmartQuietCinema.Maui.Resources.Localization {
         public static string SelectLanguage {
             get {
                 return ResourceManager.GetString("SelectLanguage", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The previous Smart Quiet Cinema session ended unexpectedly. The original audio settings have been restored.
+        /// </summary>
+        public static string SessionRecovered {
+            get {
+                return ResourceManager.GetString("SessionRecovered", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The previous Smart Quiet Cinema session ended unexpectedly. The original audio settings are not fully restored yet.
+        /// </summary>
+        public static string SessionRecoveryIncomplete {
+            get {
+                return ResourceManager.GetString("SessionRecoveryIncomplete", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Review applications.
+        /// </summary>
+        public static string SessionRecoveryReview {
+            get {
+                return ResourceManager.GetString("SessionRecoveryReview", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Audio settings recovery.
+        /// </summary>
+        public static string SessionRecoveryTitle {
+            get {
+                return ResourceManager.GetString("SessionRecoveryTitle", resourceCulture);
             }
         }
         

@@ -27,6 +27,8 @@
     <Using Include="Microsoft.Maui.ApplicationModel" />
     <Compile Include="..\SmartQuietCinema.Maui\Models\LanguageCatalog.cs" Link="LanguageCatalog.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Models\LanguageOption.cs" Link="LanguageOption.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\ApplicationRun.cs" Link="ApplicationRun.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\BuildIdentity.cs" Link="BuildIdentity.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\DiagnosticModeRequest.cs" Link="DiagnosticModeRequest.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\MainWindowActivation.cs" Link="MainWindowActivation.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Platforms\Windows\SingleInstance\SingleInstanceGate.cs" Link="SingleInstanceGate.cs" />
@@ -45,10 +47,13 @@
     <Compile Include="..\SmartQuietCinema.Maui\Services\ICorrectionIntensityStore.cs" Link="ICorrectionIntensityStore.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ILanguagePreferenceStore.cs" Link="ILanguagePreferenceStore.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\LocalizationService.cs" Link="LocalizationService.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\LogTexts.cs" Link="LogTexts.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ProcessingMessages.cs" Link="ProcessingMessages.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ProcessingNotice.cs" Link="ProcessingNotice.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ResumeCoordinator.cs" Link="ResumeCoordinator.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\ResumePrompt.cs" Link="ResumePrompt.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\SessionRecovery.cs" Link="SessionRecovery.cs" />
+    <Compile Include="..\SmartQuietCinema.Maui\Services\UserInterfaceCallback.cs" Link="UserInterfaceCallback.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\StartupOptions.cs" Link="StartupOptions.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\Services\WindowSizePlanner.cs" Link="WindowSizePlanner.cs" />
     <Compile Include="..\SmartQuietCinema.Maui\ViewModels\MainPageViewModel.cs" Link="MainPageViewModel.cs" />
@@ -60,7 +65,13 @@
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Applications\WindowsAudioApplicationSource.cs" Link="WindowsAudioApplicationSource.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Capture\WindowsSampleStorage.cs" Link="WindowsSampleStorage.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\EndpointIdentity.cs" Link="EndpointIdentity.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\LogEntry.cs" Link="LogEntry.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\LogEntryFormatter.cs" Link="LogEntryFormatter.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\LogPrivacy.cs" Link="LogPrivacy.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\LogStorage.cs" Link="LogStorage.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\SessionMarker.cs" Link="SessionMarker.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\WindowsDiagnosticLog.cs" Link="WindowsDiagnosticLog.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\WindowsDiagnosticLogFolder.cs" Link="WindowsDiagnosticLogFolder.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Power\WindowsPowerMonitor.cs" Link="WindowsPowerMonitor.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Power\WindowsUserPresence.cs" Link="WindowsUserPresence.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Routing\RouteRenderProvider.cs" Link="RouteRenderProvider.cs" />
@@ -82,6 +93,8 @@
     <EmbeddedResource Include="..\SmartQuietCinema.Maui\MainPage.xaml" Link="MainPage.xaml" LogicalName="MainPage.xaml" />
     <EmbeddedResource Include="..\SmartQuietCinema.Maui\Resources\Localization\AppResources*.resx" Link="Localization\%(Filename)%(Extension)" LogicalName="SmartQuietCinema.Maui.Resources.Localization.%(Filename).resources" />
     <EmbeddedResource Update="..\SmartQuietCinema.Maui\Resources\Localization\AppResources.be-Latn.resx" Culture="be-Latn" WithCulture="true" />
+    <EmbeddedResource Include="..\SmartQuietCinema.Maui\Resources\Localization\LogMessages*.resx" Link="Localization\%(Filename)%(Extension)" LogicalName="SmartQuietCinema.Maui.Resources.Localization.%(Filename).resources" />
+    <EmbeddedResource Update="..\SmartQuietCinema.Maui\Resources\Localization\LogMessages.be-Latn.resx" Culture="be-Latn" WithCulture="true" />
   </ItemGroup>
 
 </Project>

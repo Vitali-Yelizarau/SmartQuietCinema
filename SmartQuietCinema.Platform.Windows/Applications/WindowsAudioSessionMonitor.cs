@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using NAudio.CoreAudioApi;
 using NAudio.CoreAudioApi.Interfaces;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Core.Interfaces;
 
 namespace SmartQuietCinema.Platform.Windows.Applications
@@ -30,7 +31,7 @@ namespace SmartQuietCinema.Platform.Windows.Applications
                     catch (Exception exception) when (exception is CoreAudioException or COMException)
                     {
                         device.Dispose();
-                        log.Write($"The audio sessions of one output are not observed: 0x{exception.HResult:X8}.");
+                        log.Write(LogEvents.ApplicationsNotObserved, LogEvents.Describe(exception));
                     }
                 }
 

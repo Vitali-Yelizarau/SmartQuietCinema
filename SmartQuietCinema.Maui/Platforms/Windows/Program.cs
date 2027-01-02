@@ -1,8 +1,10 @@
 using System.Globalization;
 using Microsoft.UI.Dispatching;
+using SmartQuietCinema.Core.Diagnostics;
 using SmartQuietCinema.Maui.Resources.Localization;
 using SmartQuietCinema.Maui.Services;
 using SmartQuietCinema.Maui.WinUI.SingleInstance;
+using SmartQuietCinema.Platform.Windows.Diagnostics;
 
 namespace SmartQuietCinema.Maui.WinUI
 {
@@ -24,7 +26,13 @@ namespace SmartQuietCinema.Maui.WinUI
         /// <summary>Asks the running instance to show or hide the diagnostic controls, or receives this request as the running instance.</summary>
         private static readonly DiagnosticModeRequest DiagnosticRequest = new(SingleInstanceGate.DefaultName);
 
+        /// <summary>The longest time a refused start waits for its entry in the log before it shows the message.</summary>
+        private static readonly TimeSpan RefusedFlushTimeout = TimeSpan.FromSeconds(1);
+
         private static bool _isAudioReleased;
+
+        /// <summary>Gets this run of the application: its language, its log and its end. Exists only in the process that operates, from the start on.</summary>
+        internal static ApplicationRun CurrentRun { get; private set; } = null!;
 
         /// <summary>Gets the options of this start.</summary>
         internal static StartupOptions Options { get; private set; } = new(DiagnosticModeCommand.Keep);
@@ -51,9 +59,18 @@ namespace SmartQuietCinema.Maui.WinUI
                 if (decision == StartupDecision.ActivatedExisting) return 0;
 
                 LocalizationService localization = StartupErrorText.SelectLanguage(CultureInfo.CurrentUICulture, new LanguagePreferenceStore());
+                // The files belong to the running instance, so this process only adds its entry.
+                using (var log = new WindowsDiagnosticLog(new LogTexts(localization), TimeProvider.System, isMaintained: false))
+                {
+                    log.Write(LogEvents.StartRefused, null, decision);
+                    log.Flush(RefusedFlushTimeout);
+                }
+
                 StartupErrorDialog.Show(localization[nameof(AppResources.AppTitle)], localization[StartupErrorText.GetMessageKey(decision)]);
                 return RefusedExitCode;
             }
+
+            BeginRun();
 
             // The same steps as in the generated entry point.
             WinRT.ComWrappersSupport.InitializeComWrappers();
@@ -66,6 +83,21 @@ namespace SmartQuietCinema.Maui.WinUI
             // Without this confirmation audio streams can still be open. Windows then ends the ownership together with the process.
             if (_isAudioReleased) Gate.Dispose();
             return 0;
+        }
+
+        /// <summary>Starts the log, looks for an interrupted previous run, and begins to observe errors that nobody handles.</summary>
+        /// <remarks>
+        /// The system interface language is read here, before anything can change the culture of the application. Errors of XAML do not reach the event of the
+        /// runtime, so <see cref="App"/> reports them separately.
+        /// </remarks>
+        private static void BeginRun()
+        {
+            LocalizationService localization = StartupErrorText.SelectLanguage(CultureInfo.CurrentUICulture, new LanguagePreferenceStore());
+            var log = new WindowsDiagnosticLog(new LogTexts(localization), TimeProvider.System);
+            CurrentRun = new ApplicationRun(localization, log, log.Flush, SessionMarker.ForCurrentUser(), StartupErrorDialog.Show, BeginClosing);
+            AppDomain.CurrentDomain.UnhandledException += (_, args) => CurrentRun.ReportFatal(FatalErrorSource.Runtime, args.ExceptionObject as Exception ?? new InvalidOperationException("An object that is no exception was thrown."));
+            TaskScheduler.UnobservedTaskException += (_, args) => CurrentRun.ReportUnobserved(args.Exception);
+            CurrentRun.Begin(BuildIdentity.Read(typeof(Program).Assembly, typeof(LogEvents).Assembly, typeof(WindowsDiagnosticLog).Assembly), Environment.OSVersion.Version.ToString(), Options.IsDiagnosticMode);
         }
 
         /// <summary>
@@ -83,8 +115,8 @@ namespace SmartQuietCinema.Maui.WinUI
         internal static DiagnosticModeCommand TakeDiagnosticRequest() => DiagnosticRequest.Take();
 
         /// <summary>
-        /// Announces that this instance is closing: the next start waits for its end instead of activating it. Must be called on the UI thread
-        /// before the audio devices are released.
+        /// Announces that this instance is closing: the next start waits for its end instead of activating it. Must be called before the audio devices are
+        /// released, on the UI thread or after a fatal error.
         /// </summary>
         internal static void BeginClosing()
         {

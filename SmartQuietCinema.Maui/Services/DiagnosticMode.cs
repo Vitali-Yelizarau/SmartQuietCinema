@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using SmartQuietCinema.Core.Diagnostics;
+using SmartQuietCinema.Core.Interfaces;
 
 namespace SmartQuietCinema.Maui.Services;
 
@@ -8,6 +10,7 @@ namespace SmartQuietCinema.Maui.Services;
 /// the routing or a setting.
 /// </summary>
 /// <param name="isEnabled">Whether the application was started in the diagnostic mode.</param>
+/// <param name="log">Receives every change, or null.</param>
 /// <remarks>
 /// <para>The mode ends with the process and is never stored, so the next start without the argument shows the normal window again.</para>
 /// <para>
@@ -15,7 +18,7 @@ namespace SmartQuietCinema.Maui.Services;
 /// capture could not be stopped. All members must be used on the UI thread, which makes locks unnecessary.
 /// </para>
 /// </remarks>
-public sealed class DiagnosticMode(bool isEnabled) : INotifyPropertyChanged
+public sealed class DiagnosticMode(bool isEnabled, IDiagnosticLog? log = null) : INotifyPropertyChanged
 {
     private Func<Task<bool>> _stopCapture = () => Task.FromResult(true);
     private Func<bool> _isBlocked = () => false;
@@ -88,6 +91,7 @@ public sealed class DiagnosticMode(bool isEnabled) : INotifyPropertyChanged
                 }
 
                 IsEnabled = _isWanted;
+                log?.Write(IsEnabled ? LogEvents.DiagnosticModeEnabled : LogEvents.DiagnosticModeDisabled);
                 PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsEnabled)));
             }
         }

@@ -1,0 +1,603 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="APP-001" xml:space="preserve">
+    <value>Se inició Smart Quiet Cinema {0}. Código fuente: {3}, compilación: {4}. Windows {1}, identificador del proceso: {2}.</value>
+  </data>
+  <data name="APP-002" xml:space="preserve">
+    <value>Idioma de la interfaz: {0} ({1}).</value>
+  </data>
+  <data name="APP-003" xml:space="preserve">
+    <value>Smart Quiet Cinema se cerró con normalidad.</value>
+  </data>
+  <data name="APP-004" xml:space="preserve">
+    <value>El usuario solicitó cerrar la aplicación.</value>
+  </data>
+  <data name="APP-005" xml:space="preserve">
+    <value>Se canceló el cierre. La aplicación sigue abierta.</value>
+  </data>
+  <data name="APP-006" xml:space="preserve">
+    <value>La sesión de Windows está finalizando.</value>
+  </data>
+  <data name="APP-007" xml:space="preserve">
+    <value>La aplicación se volvió a iniciar. Se muestra la ventana existente.</value>
+  </data>
+  <data name="APP-008" xml:space="preserve">
+    <value>La aplicación no se inició debido al estado de otra instancia: {0}.</value>
+  </data>
+  <data name="APP-009" xml:space="preserve">
+    <value>La sesión anterior no finalizó correctamente. Causa probable: {0}. Inicio de esa sesión: {1}.</value>
+  </data>
+  <data name="APP-010" xml:space="preserve">
+    <value>No se pudo escribir o eliminar la marca de sesión.</value>
+  </data>
+  <data name="APP-011" xml:space="preserve">
+    <value>No se pudo mostrar un cuadro de diálogo: {0}.</value>
+  </data>
+  <data name="APP-012" xml:space="preserve">
+    <value>La aplicación se cierra aunque los dispositivos de salida de Windows no se han restaurado.</value>
+  </data>
+  <data name="APR-001" xml:space="preserve">
+    <value>Se confirmó la selección de aplicaciones. Seleccionadas: {0}.</value>
+  </data>
+  <data name="APR-002" xml:space="preserve">
+    <value>Se canceló la selección de aplicaciones.</value>
+  </data>
+  <data name="APR-003" xml:space="preserve">
+    <value>Se guardaron los dispositivos de salida originales de una aplicación para restaurarlos: {0} ({1}).</value>
+  </data>
+  <data name="APR-004" xml:space="preserve">
+    <value>La aplicación usa ahora el dispositivo de salida predeterminado de Windows: {0} ({1}). Dispositivo original: {2}.</value>
+  </data>
+  <data name="APR-005" xml:space="preserve">
+    <value>No se cambió el dispositivo de salida de la aplicación: {0}. Motivo: {1}.</value>
+  </data>
+  <data name="APR-006" xml:space="preserve">
+    <value>Se deshizo el cambio incompleto de la aplicación: {0}.</value>
+  </data>
+  <data name="APR-007" xml:space="preserve">
+    <value>La aplicación recuperó su propio dispositivo de salida: {0} ({1}): {2}.</value>
+  </data>
+  <data name="APR-008" xml:space="preserve">
+    <value>La aplicación recuperó su propio dispositivo de salida después de una espera o una interrupción: {0} ({1}): {2}.</value>
+  </data>
+  <data name="APR-009" xml:space="preserve">
+    <value>La aplicación tiene ahora otro dispositivo de salida, que se conserva: {0} ({1}).</value>
+  </data>
+  <data name="APR-010" xml:space="preserve">
+    <value>La aplicación está a la espera de su propio dispositivo de salida: {0}. Motivo: {1}.</value>
+  </data>
+  <data name="APR-011" xml:space="preserve">
+    <value>La aplicación solo recuperará su propio dispositivo de salida si el usuario lo decide: {0}. Motivo: {1}.</value>
+  </data>
+  <data name="APR-012" xml:space="preserve">
+    <value>El usuario decidió no restaurar el dispositivo de salida de la aplicación: {0}.</value>
+  </data>
+  <data name="APR-013" xml:space="preserve">
+    <value>No se pudieron consultar las aplicaciones: {0}, {1}.</value>
+  </data>
+  <data name="APR-014" xml:space="preserve">
+    <value>Los datos guardados sobre los dispositivos de salida originales de las aplicaciones están dañados. El archivo dañado se conservó con otro nombre.</value>
+  </data>
+  <data name="APR-015" xml:space="preserve">
+    <value>No se pudieron leer o guardar los datos de restauración de las aplicaciones.</value>
+  </data>
+  <data name="APR-016" xml:space="preserve">
+    <value>Las aplicaciones cambiaron con demasiada frecuencia, por lo que no se ejecutó la solicitud.</value>
+  </data>
+  <data name="APR-017" xml:space="preserve">
+    <value>Aplicaciones nuevas con su propio dispositivo de salida: {0}.</value>
+  </data>
+  <data name="APR-018" xml:space="preserve">
+    <value>Es posible que no se detecten aplicaciones nuevas: {0}.</value>
+  </data>
+  <data name="APR-019" xml:space="preserve">
+    <value>No se pudo restaurar el dispositivo de salida de la aplicación: {0} ({1}). Motivo: {2}.</value>
+  </data>
+  <data name="APR-020" xml:space="preserve">
+    <value>La aplicación ya usa su dispositivo de salida original: {0} ({1}): {2}. No se requiere ningún cambio adicional.</value>
+  </data>
+  <data name="AUD-001" xml:space="preserve">
+    <value>Se encontró el dispositivo de audio virtual.</value>
+  </data>
+  <data name="AUD-002" xml:space="preserve">
+    <value>No se puede usar el dispositivo de audio virtual: {0}.</value>
+  </data>
+  <data name="AUD-003" xml:space="preserve">
+    <value>No se pudieron consultar los dispositivos de audio: {0}.</value>
+  </data>
+  <data name="AUD-004" xml:space="preserve">
+    <value>Windows no informa de los cambios en los dispositivos de audio.</value>
+  </data>
+  <data name="AUD-005" xml:space="preserve">
+    <value>El dispositivo de salida ya no está disponible: {0}.</value>
+  </data>
+  <data name="AUD-006" xml:space="preserve">
+    <value>El dispositivo de salida vuelve a estar disponible: {0}.</value>
+  </data>
+  <data name="AUD-007" xml:space="preserve">
+    <value>El dispositivo de salida no se volvió a conectar a tiempo: {0}.</value>
+  </data>
+  <data name="CFG-001" xml:space="preserve">
+    <value>Se cambió el idioma de la interfaz: {0} ({1}).</value>
+  </data>
+  <data name="CFG-002" xml:space="preserve">
+    <value>Intensidad de la corrección: {0} %.</value>
+  </data>
+  <data name="CFG-003" xml:space="preserve">
+    <value>No se pudo leer o guardar un ajuste: {0}.</value>
+  </data>
+  <data name="DIA-001" xml:space="preserve">
+    <value>El modo de diagnóstico está activado.</value>
+  </data>
+  <data name="DIA-002" xml:space="preserve">
+    <value>El modo de diagnóstico está desactivado.</value>
+  </data>
+  <data name="DIA-003" xml:space="preserve">
+    <value>Se inició la captura de diagnóstico. Dispositivo: {0}. Frecuencia de muestreo: {1} Hz, canales: {2}.</value>
+  </data>
+  <data name="DIA-004" xml:space="preserve">
+    <value>La captura de diagnóstico se detuvo. Bytes capturados: {0}.</value>
+  </data>
+  <data name="DIA-005" xml:space="preserve">
+    <value>No se pudo iniciar la captura de diagnóstico.</value>
+  </data>
+  <data name="DIA-006" xml:space="preserve">
+    <value>La captura de diagnóstico se detuvo con un error. La grabación puede estar incompleta.</value>
+  </data>
+  <data name="DSP-001" xml:space="preserve">
+    <value>Se solicitó el procesamiento de audio. Dispositivo de salida: {0}.</value>
+  </data>
+  <data name="DSP-002" xml:space="preserve">
+    <value>El procesamiento de audio está activado. Dispositivo de salida: {0}. Frecuencia de muestreo: {1} Hz, canales: {2}.</value>
+  </data>
+  <data name="DSP-003" xml:space="preserve">
+    <value>El procesamiento de audio está desactivado.</value>
+  </data>
+  <data name="DSP-004" xml:space="preserve">
+    <value>El procesamiento de audio está en pausa: {0}.</value>
+  </data>
+  <data name="DSP-005" xml:space="preserve">
+    <value>No se pudo iniciar el procesamiento de audio: {0}.</value>
+  </data>
+  <data name="DSP-006" xml:space="preserve">
+    <value>El procesamiento de audio finalizó debido a un error: {0}.</value>
+  </data>
+  <data name="DSP-007" xml:space="preserve">
+    <value>No se pudo continuar el procesamiento de audio: {0}.</value>
+  </data>
+  <data name="ERR-001" xml:space="preserve">
+    <value>Se produjo un error en una operación: {0}. La aplicación continúa.</value>
+  </data>
+  <data name="ERR-002" xml:space="preserve">
+    <value>Se produjo un error en una tarea en segundo plano. La aplicación continúa.</value>
+  </data>
+  <data name="FTL-001" xml:space="preserve">
+    <value>Un error inesperado cerró la aplicación: {0}.</value>
+  </data>
+  <data name="LOG-001" xml:space="preserve">
+    <value>Archivos de registro antiguos eliminados: {0}.</value>
+  </data>
+  <data name="LOG-002" xml:space="preserve">
+    <value>Entradas del registro perdidas por no poder guardarse a tiempo: {0}.</value>
+  </data>
+  <data name="LOG-003" xml:space="preserve">
+    <value>Se omitieron entradas repetidas. Evento: {0}, cantidad: {1}.</value>
+  </data>
+  <data name="LOG-004" xml:space="preserve">
+    <value>Archivos de registro antiguos que no se pueden eliminar ahora: {0}.</value>
+  </data>
+  <data name="PWR-001" xml:space="preserve">
+    <value>El equipo está entrando en modo de suspensión.</value>
+  </data>
+  <data name="PWR-002" xml:space="preserve">
+    <value>El equipo salió del modo de suspensión.</value>
+  </data>
+  <data name="PWR-003" xml:space="preserve">
+    <value>Windows informa de que hay un usuario presente después de la suspensión.</value>
+  </data>
+  <data name="PWR-004" xml:space="preserve">
+    <value>Duración de la suspensión: {0} s.</value>
+  </data>
+  <data name="PWR-005" xml:space="preserve">
+    <value>Se anunció la suspensión, pero el equipo no llegó a suspenderse.</value>
+  </data>
+  <data name="PWR-006" xml:space="preserve">
+    <value>La aplicación espera a que el usuario decida si se reanuda el procesamiento. Dispositivo de salida: {0}.</value>
+  </data>
+  <data name="PWR-007" xml:space="preserve">
+    <value>El usuario confirmó la reanudación del procesamiento después de la suspensión.</value>
+  </data>
+  <data name="PWR-008" xml:space="preserve">
+    <value>El usuario rechazó la reanudación del procesamiento después de la suspensión.</value>
+  </data>
+  <data name="PWR-009" xml:space="preserve">
+    <value>Windows no informa de la suspensión ni de la reactivación. Código de error: {0}.</value>
+  </data>
+  <data name="PWR-010" xml:space="preserve">
+    <value>Windows no informa de si la sesión está bloqueada. Código de error: {0}.</value>
+  </data>
+  <data name="REC-001" xml:space="preserve">
+    <value>Comprobación al iniciar: no había nada que restaurar.</value>
+  </data>
+  <data name="REC-002" xml:space="preserve">
+    <value>La restauración al iniciar ha finalizado. Roles de Windows con su dispositivo de salida original: {0}, de ellos cambiados por la aplicación: {2}. Aplicaciones que recuperaron su propio dispositivo de salida: {1}.</value>
+  </data>
+  <data name="REC-003" xml:space="preserve">
+    <value>La restauración al iniciar no ha finalizado. Roles de Windows pendientes: {0}; aplicaciones pendientes: {1}.</value>
+  </data>
+  <data name="REC-004" xml:space="preserve">
+    <value>No se pudieron usar los datos guardados sobre los dispositivos de salida de Windows: {0}.</value>
+  </data>
+  <data name="REC-005" xml:space="preserve">
+    <value>Los dispositivos de audio no se liberaron a tiempo o sin errores. La restauración continuará en el próximo inicio.</value>
+  </data>
+  <data name="REC-006" xml:space="preserve">
+    <value>Restauración después del error irrecuperable: {0}.</value>
+  </data>
+  <data name="REC-007" xml:space="preserve">
+    <value>La restauración de la configuración de audio ha finalizado por completo.</value>
+  </data>
+  <data name="REC-008" xml:space="preserve">
+    <value>La restauración de la configuración de audio ha terminado sin restaurar todos los dispositivos de salida originales. Restaurados: {0}; otro dispositivo conservado: {1}; rechazados por el usuario: {2}.</value>
+  </data>
+  <data name="RTE-001" xml:space="preserve">
+    <value>Dispositivos de salida originales de Windows: Console: {0}; Multimedia: {1}.</value>
+  </data>
+  <data name="RTE-002" xml:space="preserve">
+    <value>Se cambió el dispositivo de salida de Windows ({0}): {1}.</value>
+  </data>
+  <data name="RTE-003" xml:space="preserve">
+    <value>Se comprobó el cambio de los dispositivos de salida de Windows.</value>
+  </data>
+  <data name="RTE-004" xml:space="preserve">
+    <value>Se restauró el dispositivo de salida original de Windows ({0}): {1}.</value>
+  </data>
+  <data name="RTE-005" xml:space="preserve">
+    <value>En Windows está seleccionado otro dispositivo de salida y se conserva ({0}): {1}. Dispositivo original: {2}.</value>
+  </data>
+  <data name="RTE-006" xml:space="preserve">
+    <value>La salida de audio de Windows se restaurará cuando estén disponibles estos dispositivos: {0}.</value>
+  </data>
+  <data name="RTE-007" xml:space="preserve">
+    <value>Windows no aceptó la restauración de estos dispositivos de salida: {0}.</value>
+  </data>
+  <data name="RTE-008" xml:space="preserve">
+    <value>El dispositivo de audio virtual ya era la salida de Windows antes de activar el procesamiento, por lo que no hay otro dispositivo que restaurar.</value>
+  </data>
+  <data name="RTE-009" xml:space="preserve">
+    <value>Se asignó el dispositivo de salida que el usuario seleccionó antes de cerrar ({0}): {1}.</value>
+  </data>
+  <data name="RTE-010" xml:space="preserve">
+    <value>El dispositivo de audio virtual ya es la salida de Windows ({0}): {1}. No se requiere ningún cambio adicional.</value>
+  </data>
+  <data name="RTE-011" xml:space="preserve">
+    <value>El dispositivo de salida original de Windows ya está seleccionado ({0}): {1}. No se requiere ningún cambio adicional.</value>
+  </data>
+  <data name="RTE-012" xml:space="preserve">
+    <value>El dispositivo de salida de Windows cambió durante la restauración por un motivo desconocido y se conserva ({0}): {1}. Dispositivo original: {2}.</value>
+  </data>
+  <data name="RTE-013" xml:space="preserve">
+    <value>El dispositivo de salida que el usuario eligió para después del cierre ya es la salida de Windows ({0}): {1}. No se requiere ningún cambio adicional.</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.Failed" xml:space="preserve">
+    <value>Windows no realizó la solicitud</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.IdentityReplaced" xml:space="preserve">
+    <value>en el mismo lugar está instalado otro programa</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.IdentityUncertain" xml:space="preserve">
+    <value>el programa ha cambiado y no se puede confirmar que sea la misma aplicación</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.NotAnswering" xml:space="preserve">
+    <value>Windows todavía no informa del dispositivo de salida de la aplicación</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.NotRunning" xml:space="preserve">
+    <value>la aplicación no se está ejecutando</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.OutputUnavailable" xml:space="preserve">
+    <value>el dispositivo de salida original no está disponible</value>
+  </data>
+  <data name="Value.ApplicationRestorationObstacle.OwnershipUncertain" xml:space="preserve">
+    <value>no se puede determinar si Smart Quiet Cinema realizó el ajuste actual</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.IdentityChanged" xml:space="preserve">
+    <value>no se puede confirmar que sea la misma aplicación</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.NotRecoverable" xml:space="preserve">
+    <value>no se pudieron guardar los datos de restauración</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.NotRunning" xml:space="preserve">
+    <value>la aplicación no se está ejecutando</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.PreferenceChanged" xml:space="preserve">
+    <value>su dispositivo de salida ha cambiado desde la selección</value>
+  </data>
+  <data name="Value.ApplicationRouteOutcome.Unreadable" xml:space="preserve">
+    <value>no se pudo consultar el dispositivo de salida actual</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.InvalidOutput" xml:space="preserve">
+    <value>el dispositivo de salida seleccionado no está disponible o no se puede usar</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.MultipleVirtualEndpoints" xml:space="preserve">
+    <value>se encontraron varios dispositivos de audio virtuales</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.OutputFailed" xml:space="preserve">
+    <value>no se pudo iniciar la reproducción en el dispositivo de salida</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RecoveryStateInvalid" xml:space="preserve">
+    <value>los datos de restauración guardados están dañados o no se pueden leer</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RouteFailed" xml:space="preserve">
+    <value>error durante el procesamiento de audio</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.RoutingInUse" xml:space="preserve">
+    <value>otra instancia de la aplicación controla las salidas de Windows</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.StartFailed" xml:space="preserve">
+    <value>no se pudieron iniciar o consultar los dispositivos de audio</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.StopFailed" xml:space="preserve">
+    <value>un dispositivo de audio informó de un error al liberarse</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.SwitchFailed" xml:space="preserve">
+    <value>no se pudieron cambiar las salidas de Windows al dispositivo de audio virtual</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointInUse" xml:space="preserve">
+    <value>otra aplicación está grabando desde el dispositivo de audio virtual</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointMissing" xml:space="preserve">
+    <value>no se encontró ningún dispositivo de audio virtual adecuado</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualEndpointUnsupported" xml:space="preserve">
+    <value>el controlador del dispositivo de audio virtual es antiguo o su versión es desconocida</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualFormatUnsupported" xml:space="preserve">
+    <value>no se admite el formato de audio del dispositivo de audio virtual</value>
+  </data>
+  <data name="Value.AudioProcessingFailure.VirtualStillDefault" xml:space="preserve">
+    <value>el dispositivo de audio virtual sigue siendo la salida de Windows</value>
+  </data>
+  <data name="Value.AudioProcessingState.Reconnecting" xml:space="preserve">
+    <value>esperando el dispositivo de salida</value>
+  </data>
+  <data name="Value.AudioProcessingState.SleepSuspended" xml:space="preserve">
+    <value>suspensión del equipo</value>
+  </data>
+  <data name="Value.AudioProcessingState.WaitingAfterSleep" xml:space="preserve">
+    <value>esperando el dispositivo de salida después de la suspensión</value>
+  </data>
+  <data name="Value.CrashRestoration.Failed" xml:space="preserve">
+    <value>falló o tardó demasiado</value>
+  </data>
+  <data name="Value.CrashRestoration.NotNeeded" xml:space="preserve">
+    <value>no había nada que restaurar</value>
+  </data>
+  <data name="Value.CrashRestoration.Pending" xml:space="preserve">
+    <value>todavía queda algo por restaurar</value>
+  </data>
+  <data name="Value.CrashRestoration.Restored" xml:space="preserve">
+    <value>se restauró la configuración de audio original</value>
+  </data>
+  <data name="Value.FatalErrorSource.Runtime" xml:space="preserve">
+    <value>trabajo en segundo plano de la aplicación</value>
+  </data>
+  <data name="Value.FatalErrorSource.UserInterface" xml:space="preserve">
+    <value>interfaz de usuario</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationConsentAfterSleep" xml:space="preserve">
+    <value>confirmación de las aplicaciones después de la suspensión</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationDialog" xml:space="preserve">
+    <value>cuadro de diálogo de aplicaciones</value>
+  </data>
+  <data name="Value.LogOperation.ApplicationSurvey" xml:space="preserve">
+    <value>búsqueda de aplicaciones con su propio dispositivo de salida</value>
+  </data>
+  <data name="Value.LogOperation.AudioSessions" xml:space="preserve">
+    <value>sesiones de reproducción</value>
+  </data>
+  <data name="Value.LogOperation.ConfirmedApplications" xml:space="preserve">
+    <value>comprobación de las aplicaciones seleccionadas</value>
+  </data>
+  <data name="Value.LogOperation.CorrectionIntensity" xml:space="preserve">
+    <value>intensidad de la corrección</value>
+  </data>
+  <data name="Value.LogOperation.DefaultOutputs" xml:space="preserve">
+    <value>consulta de las salidas de Windows</value>
+  </data>
+  <data name="Value.LogOperation.DeviceList" xml:space="preserve">
+    <value>consulta de la lista de dispositivos</value>
+  </data>
+  <data name="Value.LogOperation.ExitCancellation" xml:space="preserve">
+    <value>continuación después de cancelar el cierre</value>
+  </data>
+  <data name="Value.LogOperation.ExitDialog" xml:space="preserve">
+    <value>cuadro de diálogo de cierre</value>
+  </data>
+  <data name="Value.LogOperation.ExitDialogDevices" xml:space="preserve">
+    <value>consulta de los dispositivos para el cuadro de diálogo de cierre</value>
+  </data>
+  <data name="Value.LogOperation.ExitOutput" xml:space="preserve">
+    <value>asignación del dispositivo de salida elegido antes del cierre</value>
+  </data>
+  <data name="Value.LogOperation.InterfaceLanguage" xml:space="preserve">
+    <value>idioma de la interfaz</value>
+  </data>
+  <data name="Value.LogOperation.LogFolder" xml:space="preserve">
+    <value>apertura de la carpeta del registro</value>
+  </data>
+  <data name="Value.LogOperation.OutputAfterSleep" xml:space="preserve">
+    <value>búsqueda del dispositivo de salida después de la suspensión</value>
+  </data>
+  <data name="Value.LogOperation.PowerNotification" xml:space="preserve">
+    <value>tratamiento de una notificación de energía de Windows</value>
+  </data>
+  <data name="Value.LogOperation.ProcessingRequest" xml:space="preserve">
+    <value>solicitud de procesamiento de audio</value>
+  </data>
+  <data name="Value.LogOperation.RecordingSessions" xml:space="preserve">
+    <value>sesiones de grabación</value>
+  </data>
+  <data name="Value.LogOperation.RestorationBeforeClosing" xml:space="preserve">
+    <value>restauración de las salidas antes del cierre</value>
+  </data>
+  <data name="Value.LogOperation.RestorationCheck" xml:space="preserve">
+    <value>comprobación de la restauración antes del cierre</value>
+  </data>
+  <data name="Value.LogOperation.ResumeDialog" xml:space="preserve">
+    <value>pregunta después de la suspensión</value>
+  </data>
+  <data name="Value.LogOperation.ResumeDialogDevices" xml:space="preserve">
+    <value>consulta de los dispositivos para la pregunta después de la suspensión</value>
+  </data>
+  <data name="Value.LogOperation.ResumeProcessing" xml:space="preserve">
+    <value>continuación del procesamiento de audio después de la suspensión</value>
+  </data>
+  <data name="Value.LogOperation.RunningApplications" xml:space="preserve">
+    <value>aplicaciones en ejecución</value>
+  </data>
+  <data name="Value.LogOperation.SessionRegistration" xml:space="preserve">
+    <value>fin de la observación de las sesiones de audio</value>
+  </data>
+  <data name="Value.LogOperation.SoundSettings" xml:space="preserve">
+    <value>apertura de la configuración de sonido de Windows</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
+    <value>error inesperado de la aplicación</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.ProcessEnded" xml:space="preserve">
+    <value>finalización inesperada del proceso</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.ShutdownInterrupted" xml:space="preserve">
+    <value>el cierre de la aplicación no terminó</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.SystemRestarted" xml:space="preserve">
+    <value>reinicio del equipo antes de cerrar la aplicación</value>
+  </data>
+  <data name="Value.PreviousSessionEnd.Unknown" xml:space="preserve">
+    <value>desconocida, porque la marca de sesión está dañada</value>
+  </data>
+  <data name="Value.StartupDecision.Inaccessible" xml:space="preserve">
+    <value>Windows denegó el acceso a su estado</value>
+  </data>
+  <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
+    <value>no responde o tarda demasiado en cerrarse</value>
+  </data>
+</root>

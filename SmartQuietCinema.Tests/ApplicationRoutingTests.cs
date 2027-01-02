@@ -677,22 +677,23 @@ public sealed class ApplicationRoutingTests
     }
 
     /// <summary>
-    /// Neither a failed enumeration nor a throwing query may escape, because processing and its end must not depend on this function. Nothing is written to the
-    /// log that names an application.
+    /// Neither a failed enumeration nor a throwing query may escape, because processing and its end must not depend on this function. The
+    /// messages of such errors can contain private paths, so the log only receives their type and code.
     /// </summary>
     [Fact]
     public async Task ErrorsOfTheSystemDoNotEscape()
     {
         using var fixture = new Fixture();
         await fixture.RedirectAsync(null, Player);
-        fixture.Applications.FindException = new InvalidOperationException(Player);
-        fixture.Applications.OnRead = (_, _) => throw new InvalidOperationException(Player);
+        const string Private = @"C:\Users\Somebody\Private.exe";
+        fixture.Applications.FindException = new InvalidOperationException(Private);
+        fixture.Applications.OnRead = (_, _) => throw new InvalidOperationException(Private);
 
         await fixture.Routing.RestoreAsync();
 
         AssertPending(fixture, Obstacle.Failed);
-        Assert.NotEmpty(fixture.Log.Entries);
-        Assert.DoesNotContain(fixture.Log.Entries, entry => entry.Message.Contains(Player) || entry.Error is not null);
+        Assert.Contains(fixture.Log.Problems, entry => entry.Message.Contains($"{nameof(InvalidOperationException)} 0x80131509"));
+        Assert.DoesNotContain(fixture.Log.Entries, entry => entry.Message.Contains(Private) || entry.Error is not null);
     }
 
     /// <summary>

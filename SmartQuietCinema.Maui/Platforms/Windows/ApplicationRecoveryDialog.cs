@@ -43,7 +43,8 @@ namespace SmartQuietCinema.Maui.WinUI
                 foreach (PendingApplicationRestoration pending in prompt.Pending) list.Children.Add(CreateItem(prompt, pending, localization));
                 ApplicationSelectionDialog.ShowHint(question, prompt.ForgetQuestion ?? string.Empty);
                 (forget.Content, keep.Content) = (localization[nameof(AppResources.RecoveryForget)], localization[nameof(AppResources.OutputLossCancel)]);
-                (dialog.PrimaryButtonText, dialog.CloseButtonText) = (localization[nameof(AppResources.RecoveryRetry)], localization[nameof(AppResources.Close)]);
+                // Without a caption the button disappears. It does while every application needs a decision, because another attempt could not restore anything then.
+                (dialog.PrimaryButtonText, dialog.CloseButtonText) = (prompt.CanRetry ? localization[nameof(AppResources.RecoveryRetry)] : string.Empty, localization[nameof(AppResources.Close)]);
                 dialog.IsPrimaryButtonEnabled = prompt.CanAct;
                 if (prompt.Completion.IsCompleted && !isClosing) dialog.Hide();
                 // An open question replaces the list, so it and its buttons are completely visible on a small display too.

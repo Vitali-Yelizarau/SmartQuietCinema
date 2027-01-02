@@ -16,11 +16,11 @@ This file holds only durable information: architecture, working rules, and build
 | `SmartQuietCinema.Platform.Windows` | WASAPI loopback capture, device enumeration, A/B sample storage. NAudio.Wasapi. |
 | `SmartQuietCinema.Maui` | UI, localization (RESX), view models. Targets Android, iOS, Mac Catalyst, and Windows. |
 | `SmartQuietCinema.Tests` | xUnit tests plus standalone PowerShell scenario tests (`*.Tests.ps1`). |
-| `SmartQuietCinema.Tools.AudioTestBench` | Offline DSP CLI and `Invoke-LatestCaptures.ps1` for numbered A/B outputs. |
+| `SmartQuietCinema.Tools.AudioTestBench` | Offline DSP CLI, `Invoke-LatestCaptures.ps1` for numbered A/B outputs, and `Check-Log.ps1` for the application log. |
 | `SmartQuietCinema.Driver.VirtualAudio` | Experimental SysVAD-based WaveRT render driver (`Experimental` folder, excluded from solution builds). |
 | `SmartQuietCinema.Tools.VirtualAudioProbe` | Experimental endpoint/PCM transport probe, NAudio and native COM WASAPI capture paths, VMware scripts. |
 
-`SmartQuietCinema.Tests` compiles some Platform.Windows, MAUI and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`, `WindowsPowerMonitor.cs`, `WindowsUserPresence.cs`, `AudioPolicyConfigClient.cs` and the other files of the application routing adapter except those that need NAudio or a Windows target, and `LanguageCatalog.cs`, `LocalizationService.cs`, `ProcessingMessages.cs`, `ProcessingNotice.cs`, `ExitPrompt.cs`, `ExitCoordinator.cs`, `ResumePrompt.cs`, `ResumeCoordinator.cs`, `SingleInstanceGate.cs`, `DiagnosticModeRequest.cs`, `StartupOptions.cs`, `DiagnosticMode.cs`, `DiagnosticModeCommand.cs`, `DiagnosticShortcut.cs`, `ApplicationMessages.cs`, `ApplicationSelectionPrompt.cs`, `ApplicationRecoveryPrompt.cs`, `ApplicationCoordinator.cs`, `WindowSizePlanner.cs` and `MainPageViewModel.cs` from the MAUI project; `MauiReplacements.cs` supplies the few MAUI types of the view model), and embeds the RESX files and `MainPage.xaml` of the MAUI project. Keep those files free of dependencies the test project does not reference.
+`SmartQuietCinema.Tests` compiles some Platform.Windows, MAUI and Probe sources directly through linked `<Compile Include>` items (for example `WindowsSampleStorage.cs`, `PacketContinuity.cs`, `NativePacketReader.cs`, `SequenceAlignment.cs`, `EndpointIdentity.cs`, `WindowsPowerMonitor.cs`, `WindowsUserPresence.cs`, the files of the log and the session marker in `Diagnostics/`, `AudioPolicyConfigClient.cs` and the other files of the application routing adapter except those that need NAudio or a Windows target, and `LanguageCatalog.cs`, `LocalizationService.cs`, `ProcessingMessages.cs`, `ProcessingNotice.cs`, `ExitPrompt.cs`, `ExitCoordinator.cs`, `ResumePrompt.cs`, `ResumeCoordinator.cs`, `SingleInstanceGate.cs`, `DiagnosticModeRequest.cs`, `StartupOptions.cs`, `DiagnosticMode.cs`, `DiagnosticModeCommand.cs`, `DiagnosticShortcut.cs`, `ApplicationMessages.cs`, `ApplicationSelectionPrompt.cs`, `ApplicationRecoveryPrompt.cs`, `ApplicationCoordinator.cs`, `WindowSizePlanner.cs`, `LogTexts.cs`, `SessionRecovery.cs`, `UserInterfaceCallback.cs`, `BuildIdentity.cs`, `ApplicationRun.cs` and `MainPageViewModel.cs` from the MAUI project; `MauiReplacements.cs` supplies the few MAUI types of the view model), and embeds the RESX files and `MainPage.xaml` of the MAUI project. Keep those files free of dependencies the test project does not reference.
 
 ## Virtual Audio Driver Source
 
@@ -49,6 +49,13 @@ dotnet build SmartQuietCinema.Tools.VirtualAudioProbe/SmartQuietCinema.Tools.Vir
 - Route telemetry is opt-in (`AudioRouteTelemetry`, `route-run --telemetry`). Keep audio-thread recording allocation-free, lock-free and formatting-free, and export only after the streams stop.
 - The driver builds only from a WDK developer shell after staging SysVAD:
   `MSBuild.exe .\SmartQuietCinema.Driver.VirtualAudio\SmartQuietCinema.VirtualAudio.vcxproj /t:Build /p:Configuration=Debug /p:Platform=x64 /p:WindowsTargetPlatformVersion=10.0.28000.0`
+
+## Application Log
+
+- `LOGGING.md` describes the log, its event catalog, retention, privacy, the handling of fatal errors and the recovery after an interrupted session.
+- Search logs by event identifiers and by the values in braces, never by texts, because the texts depend on the selected language. `SmartQuietCinema.Tools.AudioTestBench/Check-Log.ps1` does this for an acceptance; its tests are in `SmartQuietCinema.Tests/Check-Log.Tests.ps1`.
+- The log must not claim more than was verified: an own change only after an own request to Windows, and never who caused another change.
+- Never write to the log from an audio callback. Tests and simulations must use their own folder, never the log or the session marker of the installed application.
 
 ## Host Safety Rules
 
