@@ -237,6 +237,21 @@
   <data name="AUD-008" xml:space="preserve">
     <value>Pravierka VB-CABLE: {0}. Dakładnaść: {1}. Viersija drajviera: {2}.</value>
   </data>
+  <data name="AUD-009" xml:space="preserve">
+    <value>Pačata źmiena VB-CABLE: {0}.</value>
+  </data>
+  <data name="AUD-010" xml:space="preserve">
+    <value>Źmiena VB-CABLE: {0}. Vynik: {1}. Stan paśla hetaha: {2}. Kod: {3}.</value>
+  </data>
+  <data name="AUD-011" xml:space="preserve">
+    <value>Źmianić VB-CABLE nie ŭdałosia: {0}. Vynik: {1}. Stan paśla hetaha: {2}. Kod: {3}.</value>
+  </data>
+  <data name="AUD-012" xml:space="preserve">
+    <value>Viernuta aŭdyjapryład pa zmaŭčańni paśla źmieny VB-CABLE: {0}.</value>
+  </data>
+  <data name="AUD-013" xml:space="preserve">
+    <value>Aŭdyjapryład pa zmaŭčańni, dla jakich paśla źmieny ŭsio jašče vybrany VB-CABLE: {0}.</value>
+  </data>
   <data name="CFG-001" xml:space="preserve">
     <value>Mova interfejsu źmieniena: {0} ({1}).</value>
   </data>
@@ -522,6 +537,9 @@
   <data name="Value.LogOperation.CorrectionIntensity" xml:space="preserve">
     <value>intensiŭnaść karekcyi</value>
   </data>
+  <data name="Value.LogOperation.DefaultDeviceRecord" xml:space="preserve">
+    <value>zapis aŭdyjapryład pa zmaŭčańni</value>
+  </data>
   <data name="Value.LogOperation.DefaultOutputs" xml:space="preserve">
     <value>čytannie pryład vyvadu Windows</value>
   </data>
@@ -585,6 +603,9 @@
   <data name="Value.LogOperation.VbCableInspection" xml:space="preserve">
     <value>pravierka virtualnaj aŭdyjapryłady</value>
   </data>
+  <data name="Value.LogOperation.VbCableManagement" xml:space="preserve">
+    <value>źmiena VB-CABLE</value>
+  </data>
   <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
     <value>niečakanaja pamyłka prahramy</value>
   </data>
@@ -606,6 +627,45 @@
   <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
     <value>jon nie adkazvaje abo zanadta doŭha zakryvajecca</value>
   </data>
+  <data name="Value.VbCableActionOutcome.AccessDenied" xml:space="preserve">
+    <value>Windows admoviła ŭ dostupie</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Blocked" xml:space="preserve">
+    <value>pieraškodziła apracoŭka abo adnaŭlennie</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Busy" xml:space="preserve">
+    <value>idzie inšaje ŭstalavannie</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Declined" xml:space="preserve">
+    <value>zapyt Windows adchileny</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Failed" xml:space="preserve">
+    <value>VB-CABLE nie pracuje</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.HelperMissing" xml:space="preserve">
+    <value>niama dapamožnaj prahramy</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.NotNeeded" xml:space="preserve">
+    <value>mianiać ničoha nie spatrebiłasia</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.PackageRejected" xml:space="preserve">
+    <value>pakiet nie pryniaty</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.RestartRequired" xml:space="preserve">
+    <value>patrebny pierazapusk Windows</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.StillRunning" xml:space="preserve">
+    <value>apieracyja jašče nie zavieršana</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Succeeded" xml:space="preserve">
+    <value>VB-CABLE pracuje</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Uncertain" xml:space="preserve">
+    <value>vynik nieviadomy</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Unprotected" xml:space="preserve">
+    <value>papka prahramy nie abaroniena</value>
+  </data>
   <data name="Value.VbCableConfidence.Confirmed" xml:space="preserve">
     <value>paćvierdžana danymi Windows</value>
   </data>
@@ -614,6 +674,15 @@
   </data>
   <data name="Value.VbCableConfidence.Uncertain" xml:space="preserve">
     <value>tolki zdahadka, bo danych niedastatkova</value>
+  </data>
+  <data name="Value.VbCableOperation.EnableDevice" xml:space="preserve">
+    <value>uklučennie pryłady</value>
+  </data>
+  <data name="Value.VbCableOperation.EnableEndpoints" xml:space="preserve">
+    <value>uklučennie CABLE Input</value>
+  </data>
+  <data name="Value.VbCableOperation.Install" xml:space="preserve">
+    <value>ustalavannie</value>
   </data>
   <data name="Value.VbCableState.AmbiguousIdentity" xml:space="preserve">
     <value>padychodzić niekalki pryład, abo ŭ drajviera niečakany pastaŭščyk</value>

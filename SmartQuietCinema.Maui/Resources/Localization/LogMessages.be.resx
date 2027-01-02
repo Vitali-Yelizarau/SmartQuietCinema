@@ -237,6 +237,21 @@
   <data name="AUD-008" xml:space="preserve">
     <value>Праверка VB-CABLE: {0}. Дакладнасць: {1}. Версія драйвера: {2}.</value>
   </data>
+  <data name="AUD-009" xml:space="preserve">
+    <value>Пачата змена VB-CABLE: {0}.</value>
+  </data>
+  <data name="AUD-010" xml:space="preserve">
+    <value>Змена VB-CABLE: {0}. Вынік: {1}. Стан пасля гэтага: {2}. Код: {3}.</value>
+  </data>
+  <data name="AUD-011" xml:space="preserve">
+    <value>Змяніць VB-CABLE не ўдалося: {0}. Вынік: {1}. Стан пасля гэтага: {2}. Код: {3}.</value>
+  </data>
+  <data name="AUD-012" xml:space="preserve">
+    <value>Вернута аўдыяпрылад па змаўчанні пасля змены VB-CABLE: {0}.</value>
+  </data>
+  <data name="AUD-013" xml:space="preserve">
+    <value>Аўдыяпрылад па змаўчанні, для якіх пасля змены ўсё яшчэ выбраны VB-CABLE: {0}.</value>
+  </data>
   <data name="CFG-001" xml:space="preserve">
     <value>Мова інтэрфейсу зменена: {0} ({1}).</value>
   </data>
@@ -522,6 +537,9 @@
   <data name="Value.LogOperation.CorrectionIntensity" xml:space="preserve">
     <value>інтэнсіўнасць карэкцыі</value>
   </data>
+  <data name="Value.LogOperation.DefaultDeviceRecord" xml:space="preserve">
+    <value>запіс аўдыяпрылад па змаўчанні</value>
+  </data>
   <data name="Value.LogOperation.DefaultOutputs" xml:space="preserve">
     <value>чытанне прылад вываду Windows</value>
   </data>
@@ -585,6 +603,9 @@
   <data name="Value.LogOperation.VbCableInspection" xml:space="preserve">
     <value>праверка віртуальнай аўдыяпрылады</value>
   </data>
+  <data name="Value.LogOperation.VbCableManagement" xml:space="preserve">
+    <value>змена VB-CABLE</value>
+  </data>
   <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
     <value>нечаканая памылка праграмы</value>
   </data>
@@ -606,6 +627,45 @@
   <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
     <value>ён не адказвае або занадта доўга закрываецца</value>
   </data>
+  <data name="Value.VbCableActionOutcome.AccessDenied" xml:space="preserve">
+    <value>Windows адмовіла ў доступе</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Blocked" xml:space="preserve">
+    <value>перашкодзіла апрацоўка або аднаўленне</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Busy" xml:space="preserve">
+    <value>ідзе іншае ўсталяванне</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Declined" xml:space="preserve">
+    <value>запыт Windows адхілены</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Failed" xml:space="preserve">
+    <value>VB-CABLE не працуе</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.HelperMissing" xml:space="preserve">
+    <value>няма дапаможнай праграмы</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.NotNeeded" xml:space="preserve">
+    <value>мяняць нічога не спатрэбілася</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.PackageRejected" xml:space="preserve">
+    <value>пакет не прыняты</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.RestartRequired" xml:space="preserve">
+    <value>патрэбны перазапуск Windows</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.StillRunning" xml:space="preserve">
+    <value>аперацыя яшчэ не завершана</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Succeeded" xml:space="preserve">
+    <value>VB-CABLE працуе</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Uncertain" xml:space="preserve">
+    <value>вынік невядомы</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Unprotected" xml:space="preserve">
+    <value>папка праграмы не абаронена</value>
+  </data>
   <data name="Value.VbCableConfidence.Confirmed" xml:space="preserve">
     <value>пацверджана данымі Windows</value>
   </data>
@@ -614,6 +674,15 @@
   </data>
   <data name="Value.VbCableConfidence.Uncertain" xml:space="preserve">
     <value>толькі здагадка, бо даных недастаткова</value>
+  </data>
+  <data name="Value.VbCableOperation.EnableDevice" xml:space="preserve">
+    <value>уключэнне прылады</value>
+  </data>
+  <data name="Value.VbCableOperation.EnableEndpoints" xml:space="preserve">
+    <value>уключэнне CABLE Input</value>
+  </data>
+  <data name="Value.VbCableOperation.Install" xml:space="preserve">
+    <value>усталяванне</value>
   </data>
   <data name="Value.VbCableState.AmbiguousIdentity" xml:space="preserve">
     <value>падыходзіць некалькі прылад, або ў драйвера нечаканы пастаўшчык</value>

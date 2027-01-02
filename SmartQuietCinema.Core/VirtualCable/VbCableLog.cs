@@ -17,7 +17,7 @@ namespace SmartQuietCinema.Core.VirtualCable
 
         /// <summary>Inspects the system in the background and records the result, unless the last entry says the same.</summary>
         /// <returns>The end of the work. It never fails, so the caller does not have to wait for it.</returns>
-        public async Task ExplainAsync()
+        public async Task<VbCableDiagnosis?> ExplainAsync()
         {
             try
             {
@@ -25,15 +25,17 @@ namespace SmartQuietCinema.Core.VirtualCable
                 var current = (diagnosis.State, diagnosis.Confidence, diagnosis.Device?.DriverVersion);
                 lock (_lock)
                 {
-                    if (_last == current) return;
+                    if (_last == current) return diagnosis;
                     _last = current;
                 }
 
                 log.Write(LogEvents.VbCableInspected, diagnosis.State, diagnosis.Confidence, diagnosis.Device?.DriverVersion?.ToString() ?? UnknownVersion);
+                return diagnosis;
             }
             catch (Exception exception)
             {
                 log.Write(LogEvents.OperationFailed, exception, LogOperation.VbCableInspection);
+                return null;
             }
         }
     }

@@ -19,6 +19,9 @@ public sealed class WindowsVbCableHelper : IVbCableHelper
     public VbCableHelperProblem? FindProblem() => !File.Exists(HelperPath) ? VbCableHelperProblem.Missing : ProtectedFolder.IsProtected(AppContext.BaseDirectory) ? null : VbCableHelperProblem.Unprotected;
 
     /// <inheritdoc />
+    public bool IsOperationRunning() => MaintenanceLock.IsHeld(MaintenanceLock.DeviceName) || new WindowsVbCableSetupProgram().IsRunning();
+
+    /// <inheritdoc />
     public Task<VbCableHelperReport> RunAsync(VbCableHelperRequest request, Action onStarted) => Task.Run(async () =>
     {
         // Windows shows the dialog only for a start through the shell. The call returns when the user has answered.

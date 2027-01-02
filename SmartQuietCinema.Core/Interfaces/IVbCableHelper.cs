@@ -9,6 +9,10 @@ namespace SmartQuietCinema.Core.Interfaces
         /// <returns>The obstacle, or null.</returns>
         VbCableHelperProblem? FindProblem();
 
+        /// <summary>Checks whether the helper or a setup of the manufacturer is running, also after the application has stopped waiting for it.</summary>
+        /// <returns>Whether one is running.</returns>
+        bool IsOperationRunning();
+
         /// <summary>Shows the UAC dialog of Windows, runs the task and waits for its end.</summary>
         /// <param name="request">The task.</param>
         /// <param name="onStarted">Called when the user has agreed and the helper runs.</param>

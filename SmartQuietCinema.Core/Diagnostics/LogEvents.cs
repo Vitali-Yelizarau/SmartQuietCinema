@@ -79,6 +79,21 @@ namespace SmartQuietCinema.Core.Diagnostics
         /// <summary>Code of the state, code of the confidence, version of the driver or "-". Written after the virtual device could not be used.</summary>
         public static readonly LogEvent VbCableInspected = Information("AUD-008", "state", "confidence", "version");
 
+        /// <summary>Code of the operation.</summary>
+        public static readonly LogEvent VbCableOperationStarted = Information("AUD-009", "operation");
+
+        /// <summary>Code of the operation, code of the outcome, code of the state afterwards, and the error of Windows or the exit code of the setup, or 0.</summary>
+        public static readonly LogEvent VbCableOperationEnded = Information("AUD-010", "operation", "outcome", "state", "code");
+
+        /// <summary>The same values as <see cref="VbCableOperationEnded"/>. Written when the operation did not lead to a usable VB-CABLE or was not permitted.</summary>
+        public static readonly LogEvent VbCableOperationFailed = Warning("AUD-011", "operation", "outcome", "state", "code");
+
+        /// <summary>Number of default roles that were returned to their device.</summary>
+        public static readonly LogEvent DefaultDevicesReturned = Information("AUD-012", "roles");
+
+        /// <summary>Number of default roles that still name VB-CABLE, because their device is not available or Windows refused the change.</summary>
+        public static readonly LogEvent DefaultDevicesMoved = Warning("AUD-013", "roles");
+
         /// <summary>Name of the selected output.</summary>
         public static readonly LogEvent ProcessingRequested = Information("DSP-001");
 

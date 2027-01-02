@@ -86,5 +86,11 @@ namespace SmartQuietCinema.Core.Diagnostics
 
         /// <summary>Explaining why VB-CABLE cannot be used.</summary>
         VbCableInspection,
+
+        /// <summary>Changing VB-CABLE for the user.</summary>
+        VbCableManagement,
+
+        /// <summary>Keeping the default devices from before a change of VB-CABLE.</summary>
+        DefaultDeviceRecord,
     }
 }

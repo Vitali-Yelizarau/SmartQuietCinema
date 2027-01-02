@@ -237,6 +237,21 @@
   <data name="AUD-008" xml:space="preserve">
     <value>Prüfung von VB-CABLE: {0}. Zuverlässigkeit: {1}. Treiberversion: {2}.</value>
   </data>
+  <data name="AUD-009" xml:space="preserve">
+    <value>Eine Änderung an VB-CABLE wurde gestartet: {0}.</value>
+  </data>
+  <data name="AUD-010" xml:space="preserve">
+    <value>Änderung an VB-CABLE: {0}. Ergebnis: {1}. Zustand danach: {2}. Code: {3}.</value>
+  </data>
+  <data name="AUD-011" xml:space="preserve">
+    <value>VB-CABLE wurde nicht erfolgreich geändert: {0}. Ergebnis: {1}. Zustand danach: {2}. Code: {3}.</value>
+  </data>
+  <data name="AUD-012" xml:space="preserve">
+    <value>Nach einer Änderung an VB-CABLE zurückgestellte Standardaudiogeräte: {0}.</value>
+  </data>
+  <data name="AUD-013" xml:space="preserve">
+    <value>Standardaudiogeräte, die nach einer Änderung noch auf VB-CABLE eingestellt sind: {0}.</value>
+  </data>
   <data name="CFG-001" xml:space="preserve">
     <value>Die Sprache der Benutzeroberfläche wurde geändert: {0} ({1}).</value>
   </data>
@@ -522,6 +537,9 @@
   <data name="Value.LogOperation.CorrectionIntensity" xml:space="preserve">
     <value>Korrekturstärke</value>
   </data>
+  <data name="Value.LogOperation.DefaultDeviceRecord" xml:space="preserve">
+    <value>Aufzeichnung der Standardaudiogeräte</value>
+  </data>
   <data name="Value.LogOperation.DefaultOutputs" xml:space="preserve">
     <value>Abfrage der Windows-Ausgabegeräte</value>
   </data>
@@ -585,6 +603,9 @@
   <data name="Value.LogOperation.VbCableInspection" xml:space="preserve">
     <value>Prüfung des virtuellen Audiogeräts</value>
   </data>
+  <data name="Value.LogOperation.VbCableManagement" xml:space="preserve">
+    <value>Änderung an VB-CABLE</value>
+  </data>
   <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
     <value>unerwarteter Fehler der Anwendung</value>
   </data>
@@ -606,6 +627,45 @@
   <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
     <value>sie reagiert nicht oder wird zu langsam beendet</value>
   </data>
+  <data name="Value.VbCableActionOutcome.AccessDenied" xml:space="preserve">
+    <value>Windows hat den Zugriff verweigert</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Blocked" xml:space="preserve">
+    <value>die Audioverarbeitung oder eine Wiederherstellung stand dem entgegen</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Busy" xml:space="preserve">
+    <value>eine andere Installation läuft</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Declined" xml:space="preserve">
+    <value>die Windows-Bestätigung wurde abgelehnt</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Failed" xml:space="preserve">
+    <value>VB-CABLE funktioniert nicht</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.HelperMissing" xml:space="preserve">
+    <value>das Hilfsprogramm fehlt</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.NotNeeded" xml:space="preserve">
+    <value>es musste nichts geändert werden</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.PackageRejected" xml:space="preserve">
+    <value>das Paket wurde nicht akzeptiert</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.RestartRequired" xml:space="preserve">
+    <value>Windows muss neu gestartet werden</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.StillRunning" xml:space="preserve">
+    <value>der Vorgang ist noch nicht beendet</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Succeeded" xml:space="preserve">
+    <value>VB-CABLE funktioniert</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Uncertain" xml:space="preserve">
+    <value>das Ergebnis ist unbekannt</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Unprotected" xml:space="preserve">
+    <value>der Anwendungsordner ist nicht geschützt</value>
+  </data>
   <data name="Value.VbCableConfidence.Confirmed" xml:space="preserve">
     <value>durch die Angaben von Windows belegt</value>
   </data>
@@ -614,6 +674,15 @@
   </data>
   <data name="Value.VbCableConfidence.Uncertain" xml:space="preserve">
     <value>nur ein Hinweis, da Angaben fehlen</value>
+  </data>
+  <data name="Value.VbCableOperation.EnableDevice" xml:space="preserve">
+    <value>Aktivieren des Geräts</value>
+  </data>
+  <data name="Value.VbCableOperation.EnableEndpoints" xml:space="preserve">
+    <value>Aktivieren von CABLE Input</value>
+  </data>
+  <data name="Value.VbCableOperation.Install" xml:space="preserve">
+    <value>Installation</value>
   </data>
   <data name="Value.VbCableState.AmbiguousIdentity" xml:space="preserve">
     <value>mehrere passende Geräte oder ein unerwarteter Anbieter des Treibers</value>

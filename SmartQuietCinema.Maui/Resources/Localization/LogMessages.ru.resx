@@ -237,6 +237,21 @@
   <data name="AUD-008" xml:space="preserve">
     <value>Проверка VB-CABLE: {0}. Достоверность: {1}. Версия драйвера: {2}.</value>
   </data>
+  <data name="AUD-009" xml:space="preserve">
+    <value>Начато изменение VB-CABLE: {0}.</value>
+  </data>
+  <data name="AUD-010" xml:space="preserve">
+    <value>Изменение VB-CABLE: {0}. Результат: {1}. Состояние после этого: {2}. Код: {3}.</value>
+  </data>
+  <data name="AUD-011" xml:space="preserve">
+    <value>Изменить VB-CABLE не удалось: {0}. Результат: {1}. Состояние после этого: {2}. Код: {3}.</value>
+  </data>
+  <data name="AUD-012" xml:space="preserve">
+    <value>Возвращено аудиоустройств по умолчанию после изменения VB-CABLE: {0}.</value>
+  </data>
+  <data name="AUD-013" xml:space="preserve">
+    <value>Аудиоустройств по умолчанию, для которых после изменения всё ещё выбран VB-CABLE: {0}.</value>
+  </data>
   <data name="CFG-001" xml:space="preserve">
     <value>Язык интерфейса изменён: {0} ({1}).</value>
   </data>
@@ -522,6 +537,9 @@
   <data name="Value.LogOperation.CorrectionIntensity" xml:space="preserve">
     <value>интенсивность коррекции</value>
   </data>
+  <data name="Value.LogOperation.DefaultDeviceRecord" xml:space="preserve">
+    <value>запись аудиоустройств по умолчанию</value>
+  </data>
   <data name="Value.LogOperation.DefaultOutputs" xml:space="preserve">
     <value>чтение устройств вывода Windows</value>
   </data>
@@ -585,6 +603,9 @@
   <data name="Value.LogOperation.VbCableInspection" xml:space="preserve">
     <value>проверка виртуального аудиоустройства</value>
   </data>
+  <data name="Value.LogOperation.VbCableManagement" xml:space="preserve">
+    <value>изменение VB-CABLE</value>
+  </data>
   <data name="Value.PreviousSessionEnd.FatalError" xml:space="preserve">
     <value>непредвиденная ошибка приложения</value>
   </data>
@@ -606,6 +627,45 @@
   <data name="Value.StartupDecision.TimedOut" xml:space="preserve">
     <value>он не отвечает или слишком долго закрывается</value>
   </data>
+  <data name="Value.VbCableActionOutcome.AccessDenied" xml:space="preserve">
+    <value>Windows отказала в доступе</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Blocked" xml:space="preserve">
+    <value>помешала обработка или восстановление</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Busy" xml:space="preserve">
+    <value>выполняется другая установка</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Declined" xml:space="preserve">
+    <value>запрос Windows отклонён</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Failed" xml:space="preserve">
+    <value>VB-CABLE не работает</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.HelperMissing" xml:space="preserve">
+    <value>нет вспомогательной программы</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.NotNeeded" xml:space="preserve">
+    <value>менять ничего не понадобилось</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.PackageRejected" xml:space="preserve">
+    <value>пакет не принят</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.RestartRequired" xml:space="preserve">
+    <value>требуется перезапуск Windows</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.StillRunning" xml:space="preserve">
+    <value>операция ещё не завершена</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Succeeded" xml:space="preserve">
+    <value>VB-CABLE работает</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Uncertain" xml:space="preserve">
+    <value>результат неизвестен</value>
+  </data>
+  <data name="Value.VbCableActionOutcome.Unprotected" xml:space="preserve">
+    <value>папка приложения не защищена</value>
+  </data>
   <data name="Value.VbCableConfidence.Confirmed" xml:space="preserve">
     <value>подтверждено данными Windows</value>
   </data>
@@ -614,6 +674,15 @@
   </data>
   <data name="Value.VbCableConfidence.Uncertain" xml:space="preserve">
     <value>только предположение, так как данных недостаточно</value>
+  </data>
+  <data name="Value.VbCableOperation.EnableDevice" xml:space="preserve">
+    <value>включение устройства</value>
+  </data>
+  <data name="Value.VbCableOperation.EnableEndpoints" xml:space="preserve">
+    <value>включение CABLE Input</value>
+  </data>
+  <data name="Value.VbCableOperation.Install" xml:space="preserve">
+    <value>установка</value>
   </data>
   <data name="Value.VbCableState.AmbiguousIdentity" xml:space="preserve">
     <value>подходит несколько устройств, или у драйвера неожиданный поставщик</value>

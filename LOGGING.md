@@ -151,6 +151,11 @@ These entries only describe. No decision about an output depends on them, and a 
 | `AUD-006` | INF | The output device is available again: {0}. | Name of the output. |
 | `AUD-007` | WRN | The output device did not return in time: {0}. | Name of the output. |
 | `AUD-008` | INF | VB-CABLE check: {0}. Reliability: {1}. Driver version: {2}. | Code of the state, code of the confidence, version of the driver or "-". Written after the virtual device could not be used. Names: `state`, `confidence`, `version`. |
+| `AUD-009` | INF | A change of VB-CABLE was started: {0}. | Code of the operation. Written after the consent and directly before the change. Name: `operation`. |
+| `AUD-010` | INF | Change of VB-CABLE: {0}. Result: {1}. State afterwards: {2}. Code: {3}. | Code of the operation, code of the outcome, code of the state afterwards, error of Windows or exit code of the setup, or 0. Names: `operation`, `outcome`, `state`, `code`. |
+| `AUD-011` | WRN | VB-CABLE was not changed successfully: {0}. Result: {1}. State afterwards: {2}. Code: {3}. | The same values as `AUD-010`. Written when VB-CABLE is not usable afterwards, or when the operation was declined or not permitted. |
+| `AUD-012` | INF | Default audio devices returned after a change of VB-CABLE: {0}. | Number of roles that the setup or the activation had moved to VB-CABLE and that have their device again. Name: `roles`. |
+| `AUD-013` | WRN | Default audio devices that still name VB-CABLE after a change: {0}. | Number of roles whose device is not available or could not be assigned. Name: `roles`. |
 
 `AUD-008` explains an `AUD-002`, for example that the device is only disabled. It is written only if the result differs from the last one. `VB-CABLE-INTEGRATION.md` (section States) describes the codes. They authorize no change, and a failed check never means that the driver is missing.
 

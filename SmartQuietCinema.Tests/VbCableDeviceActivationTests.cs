@@ -433,7 +433,7 @@ public sealed class VbCableDeviceActivationTests
         Assert.Equal(["WindowsVbCableActivation.cs", "WindowsVbCableHelperHost.cs"], FindUsers("class WindowsVbCableActivation", "WindowsVbCableActivation.Create("));
         Assert.Equal(["WindowsEndpointControl.cs"], FindUsers("PolicyConfigClient.EnableEndpoint"));
         Assert.Equal(["WindowsEndpointControl.cs", "WindowsVbCableActivation.cs"], FindUsers("class WindowsEndpointControl", "new WindowsEndpointControl"));
-        Assert.Equal(["IVbCableSetupProgram.cs", "WindowsVbCableHelperHost.cs"], FindUsers("class WindowsVbCableSetupProgram", "new WindowsVbCableSetupProgram"));
+        Assert.Equal(["IVbCableSetupProgram.cs", "WindowsVbCableHelper.cs", "WindowsVbCableHelperHost.cs"], FindUsers("class WindowsVbCableSetupProgram", "new WindowsVbCableSetupProgram"));
 
         string[] FindUsers(params string[] texts) => [.. sources.Where(file => texts.Any(text => File.ReadAllText(file).Contains(text, StringComparison.Ordinal))).Select(file => Path.GetFileName(file)!).Order(StringComparer.Ordinal)];
     }
