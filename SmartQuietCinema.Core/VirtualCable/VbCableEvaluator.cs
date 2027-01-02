@@ -21,6 +21,11 @@ namespace SmartQuietCinema.Core.VirtualCable
         private const int Disabled = 22;
         private const int FailedInstallation = 28;
 
+        /// <summary>Checks the provider of a driver. An unknown one is never trusted.</summary>
+        /// <param name="provider">The provider, or null when it is unknown.</param>
+        /// <returns>Whether the driver comes from the manufacturer of VB-CABLE.</returns>
+        public static bool IsExpectedProvider(string? provider) => string.Equals(provider, ExpectedProvider, StringComparison.OrdinalIgnoreCase);
+
         /// <summary>Evaluates an inventory.</summary>
         /// <param name="inventory">What the inspection found.</param>
         /// <returns>The diagnosis.</returns>
@@ -160,7 +165,7 @@ namespace SmartQuietCinema.Core.VirtualCable
         private static IEnumerable<VbCableFinding> FindDevice(VbCableDevice device)
         {
             if (device.Provider is null) yield return VbCableFinding.ProviderUnknown;
-            else if (!string.Equals(device.Provider, ExpectedProvider, StringComparison.OrdinalIgnoreCase)) yield return VbCableFinding.UnexpectedProvider;
+            else if (!IsExpectedProvider(device.Provider)) yield return VbCableFinding.UnexpectedProvider;
 
             if (device.ProblemCode is null) yield return VbCableFinding.DeviceStatusUnknown;
             else if (device.ProblemCode == Disabled) yield return VbCableFinding.DeviceDisabled;

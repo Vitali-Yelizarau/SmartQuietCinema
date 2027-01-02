@@ -625,7 +625,7 @@
     <value>Windows паведамляе пра праблему прылады</value>
   </data>
   <data name="Value.VbCableState.EndpointDisabled" xml:space="preserve">
-    <value>прайграванне або запіс адключаныя ў параметрах гуку Windows</value>
+    <value>CABLE Input адключаны ў наладах гуку Windows</value>
   </data>
   <data name="Value.VbCableState.IncompleteInstallation" xml:space="preserve">
     <value>усталяванне няпоўнае</value>

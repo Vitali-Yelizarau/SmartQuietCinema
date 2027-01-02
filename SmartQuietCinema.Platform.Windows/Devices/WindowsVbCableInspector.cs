@@ -20,7 +20,18 @@ internal sealed class WindowsVbCableInspector(IWindowsDeviceSource source) : IVb
     private const int AccessDenied = 5; // ERROR_ACCESS_DENIED.
 
     /// <inheritdoc />
-    public VbCableInventory Inspect(CancellationToken cancellationToken)
+    public VbCableInventory Inspect(CancellationToken cancellationToken) => Inspect(cancellationToken, out _);
+
+    /// <summary>Checks the identity of the product. The inspection and the activation use the same rule.</summary>
+    /// <param name="device">The device.</param>
+    /// <returns>Whether it has the exact hardware ID of the standard VB-CABLE.</returns>
+    internal static bool IsStandardCable(WindowsDevice device) => device.HardwareIds.Contains(EndpointIdentity.VbCableHardwareId, StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Inspects the system and also tells which device was found. The instance ID stays inside the platform layer and is valid only for the moment.</summary>
+    /// <param name="cancellationToken">Ends the inspection between two queries.</param>
+    /// <param name="instanceId">The instance ID of the only present device, or null when none or several are present.</param>
+    /// <returns>The findings.</returns>
+    internal VbCableInventory Inspect(CancellationToken cancellationToken, out string? instanceId)
     {
         var failures = new List<VbCableInspectionFailure>();
         bool hasChanged = false;
@@ -34,7 +45,7 @@ internal sealed class WindowsVbCableInspector(IWindowsDeviceSource source) : IVb
                 cancellationToken.ThrowIfCancellationRequested();
                 WindowsDevice? device = source.ReadDevice(instanceId);
                 if (device is null) hasChanged = true;
-                else if (device.HardwareIds.Contains(EndpointIdentity.VbCableHardwareId, StringComparer.OrdinalIgnoreCase)) cables[instanceId] = Describe(device);
+                else if (IsStandardCable(device)) cables[instanceId] = Describe(device);
                 else if (device.IsPresent && device.Provider?.StartsWith(ManufacturerPrefix, StringComparison.OrdinalIgnoreCase) == true) otherProducts++;
             }
         });
@@ -67,6 +78,8 @@ internal sealed class WindowsVbCableInspector(IWindowsDeviceSource source) : IVb
         Attempt(VbCableInspectionPart.AudioServices, () => areServicesRunning = source.AreAudioServicesRunning());
         Attempt(VbCableInspectionPart.SystemRestart, () => isRestartPending = source.IsRestartPending());
 
+        string[] present = [.. cables.Where(cable => cable.Value.IsPresent).Select(cable => cable.Key)];
+        instanceId = present.Length == 1 ? present[0] : null;
         return new()
         {
             Devices = [.. cables.Values],

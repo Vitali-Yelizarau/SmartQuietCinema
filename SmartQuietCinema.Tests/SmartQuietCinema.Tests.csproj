@@ -64,9 +64,12 @@
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Applications\WindowsAudioApplication.cs" Link="WindowsAudioApplication.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Applications\WindowsAudioApplicationSource.cs" Link="WindowsAudioApplicationSource.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Capture\WindowsSampleStorage.cs" Link="WindowsSampleStorage.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\DeviceControlNative.cs" Link="DeviceControlNative.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\DeviceQueryNative.cs" Link="DeviceQueryNative.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\EndpointIdentity.cs" Link="EndpointIdentity.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\IWindowsDeviceControl.cs" Link="IWindowsDeviceControl.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\IWindowsDeviceSource.cs" Link="IWindowsDeviceSource.cs" />
+    <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\WindowsVbCableDeviceEnabler.cs" Link="WindowsVbCableDeviceEnabler.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Devices\WindowsVbCableInspector.cs" Link="WindowsVbCableInspector.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\LogEntry.cs" Link="LogEntry.cs" />
     <Compile Include="..\SmartQuietCinema.Platform.Windows\Diagnostics\LogEntryFormatter.cs" Link="LogEntryFormatter.cs" />

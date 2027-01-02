@@ -625,7 +625,7 @@
     <value>Windows повідомляє про проблему пристрою</value>
   </data>
   <data name="Value.VbCableState.EndpointDisabled" xml:space="preserve">
-    <value>відтворення або запис вимкнено в параметрах звуку Windows</value>
+    <value>CABLE Input вимкнено в параметрах звуку Windows</value>
   </data>
   <data name="Value.VbCableState.IncompleteInstallation" xml:space="preserve">
     <value>установлення неповне</value>

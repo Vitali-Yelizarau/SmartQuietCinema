@@ -17,6 +17,7 @@ namespace SmartQuietCinema.Tests;
 /// <summary>Checks the catalog of events, its texts in every language, and its documentation. It does not check the meaning of a translation.</summary>
 public sealed partial class LogMessagesTests
 {
+    private const string CableInput = "CABLE Input";
     private static readonly string Repository = Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..");
 
     /// <summary>Gets the culture codes of all supported languages, so a new language is checked without changing the tests.</summary>
@@ -148,9 +149,33 @@ public sealed partial class LogMessagesTests
             string text = texts[LogEvents.GetTextKey(code)];
             Assert.DoesNotContain(code.ToString(), text, StringComparison.Ordinal);
             Assert.DoesNotMatch(@"[.:;{}()]", text);
-            if (culture is "ru" or "uk" or "be") Assert.DoesNotMatch("[A-Za-z]", text.Replace("Windows", "", StringComparison.Ordinal).Replace("Smart Quiet Cinema", "", StringComparison.Ordinal));
+            if (culture is "ru" or "uk" or "be") Assert.DoesNotMatch("[A-Za-z]", text.Replace("Windows", "", StringComparison.Ordinal).Replace("Smart Quiet Cinema", "", StringComparison.Ordinal).Replace(CableInput, "", StringComparison.Ordinal));
             if (culture == "be-Latn") Assert.DoesNotMatch(@"\p{IsCyrillic}", text);
         });
+    }
+
+    /// <summary>
+    /// The complete entry about a disabled CABLE Input must name exactly this device once, with the texts that the project owner approved, and keep its neutral codes. Prevents a
+    /// text that sounds as if all playback of Windows was disabled.
+    /// </summary>
+    /// <param name="culture">The language.</param>
+    /// <param name="expected">The complete text of the entry.</param>
+    [Theory]
+    [InlineData("en", "VB-CABLE check: CABLE Input is disabled in Windows sound settings (EndpointDisabled). Reliability: proven by the information from Windows (Confirmed). Driver version: 3.5.2.0.")]
+    [InlineData("de", "Prüfung von VB-CABLE: CABLE Input ist in den Windows-Soundeinstellungen deaktiviert (EndpointDisabled). Zuverlässigkeit: durch die Angaben von Windows belegt (Confirmed). Treiberversion: 3.5.2.0.")]
+    [InlineData("es", "Comprobación de VB-CABLE: CABLE Input está deshabilitado en la configuración de sonido de Windows (EndpointDisabled). Fiabilidad: confirmado por los datos de Windows (Confirmed). Versión del controlador: 3.5.2.0.")]
+    [InlineData("uk", "Перевірка VB-CABLE: CABLE Input вимкнено в параметрах звуку Windows (EndpointDisabled). Достовірність: підтверджено даними Windows (Confirmed). Версія драйвера: 3.5.2.0.")]
+    [InlineData("ru", "Проверка VB-CABLE: CABLE Input отключён в параметрах звука Windows (EndpointDisabled). Достоверность: подтверждено данными Windows (Confirmed). Версия драйвера: 3.5.2.0.")]
+    [InlineData("be", "Праверка VB-CABLE: CABLE Input адключаны ў наладах гуку Windows (EndpointDisabled). Дакладнасць: пацверджана данымі Windows (Confirmed). Версія драйвера: 3.5.2.0.")]
+    [InlineData("be-Latn", "Pravierka VB-CABLE: CABLE Input adklučany ŭ naładach huku Windows (EndpointDisabled). Dakładnaść: paćvierdžana danymi Windows (Confirmed). Viersija drajviera: 3.5.2.0.")]
+    public void DisabledCableInputIsNamed(string culture, string expected)
+    {
+        using var fixture = new LogFixture();
+        fixture.Localization.SetLanguage(culture);
+        fixture.Log.Write(LogEvents.VbCableInspected, VbCableState.EndpointDisabled, VbCableConfidence.Confirmed, "3.5.2.0");
+        string line = Assert.Single(fixture.ReadLines());
+        Assert.EndsWith($" [INF] [AUD-008] {expected} {{state=\"EndpointDisabled\"; confidence=\"Confirmed\"; version=\"3.5.2.0\"}}", line, StringComparison.Ordinal);
+        Assert.Equal(2, line.Split(CableInput).Length);
     }
 
     /// <summary>

@@ -250,7 +250,7 @@ Windows does not remember that VB-CABLE was installed and not restarted yet. A l
 
 ## Decision Policy
 
-Task #016.3. Pure rules in `SmartQuietCinema.Core/VirtualCable`, which read and change nothing. **Nothing calls them yet**, so the application behaves as before.
+Task #016.3. Pure rules in `SmartQuietCinema.Core/VirtualCable`, which read and change nothing. Only the [activation of the device](#enabling-the-device) uses them, and the application does not use that yet, so it behaves as before.
 
 | Type | Task |
 | --- | --- |
@@ -336,11 +336,11 @@ The first matching row decides. All doubts are listed in `Doubts` in every case,
 | `NotExecuted` | The operation was never requested, for example because it was blocked | `None` |
 | `Failed` | The start failed with another Windows error, for example 5 | `ReviewManually`, after an activation `EnableManually` |
 | `Undetermined` | The start or the end was not observed, a timeout, or no reliable diagnosis afterwards | `InspectAgain` |
-| `RestartRequired` | Windows reports it for the device | `RestartWindows` |
+| `RestartRequired` | Windows reports it for the device, or the activation returned error 3010 | `RestartWindows` |
 | `Confirmed` | The expected start state before, `Usable` and `Confirmed` afterwards, no doubt | `Preserve` |
 | `Unconfirmed` | `Usable` afterwards with a doubt: usable before, unclear start state, exit code missing or not zero, reported error, cancelled after the start | `Preserve` |
 | `EndpointsRemaining` | The device was enabled, but CABLE Input is disabled | `EnableEndpoints` with the same consent, after a new decision |
-| `Undetermined` | Not usable, and the inspection was not repeated after a delay | `InspectAgain` |
+| `Undetermined` | Not usable, and the inspection was not repeated after a delay. After enabling the device also when only endpoints are still missing | `InspectAgain` |
 | `Failed` | Not usable after a repeated inspection | `ReviewManually`, after an activation `EnableManually` |
 | `Undetermined` | A component that is only disabled after an installation, an unsuitable or ambiguous driver, or not usable after the user cancelled a started operation | After an installation `EnableDevice` or `EnableEndpoints` with an own question, after an activation `EnableManually`, otherwise `ReviewManually` |
 
@@ -363,7 +363,7 @@ A Windows error and an exit code are separate values, so 1223 or 5 as an exit co
 
 ### Candidates for the activation in Windows
 
-For a later task. Nothing of this was tried or implemented.
+The first one is implemented, see [Enabling the Device](#enabling-the-device). None was tried with a real device.
 
 | Component | Candidate | To clarify |
 | --- | --- | --- |
@@ -372,6 +372,91 @@ For a later task. Nothing of this was tried or implemented.
 | Endpoint | `SetEndpointVisibility` of `IPolicyConfig` | **Undocumented.** The project uses this interface in `PolicyConfigClient` only for `SetDefaultEndpoint` and does not declare this method. It needs a validation of its position, rights and effect before any use |
 
 Values of the registry are never changed for this. The owner of a disabled endpoint is known only through an undocumented property, see [Identity rules](#identity-rules). An activation has to check again that this device exists and has the exact hardware ID. If no reliable way exists, the manual explanation (`EnableManually`) stays.
+
+## Enabling the Device
+
+Task #016.4. The parent device of VB-CABLE can be enabled by code. **The application does not use it yet, and it was never run against a real device.** CABLE Input, the button and the elevation are later tasks.
+
+### Responsibilities
+
+| Part | Responsible for | Not responsible for |
+| --- | --- | --- |
+| `WindowsVbCableDeviceEnabler` (Platform.Windows) | Finding the device again, its identity, one call of Windows, the original error | Consent, application state, success |
+| `VbCableDeviceActivation` (Core) | One attempt: asks `VbCableDecisionPolicy` directly before the call, prevents simultaneous attempts in its instance, limits the time, inspects afterwards, lets `VbCableResultEvaluator` judge | Question to the user, next step |
+| Later coordinator of the application | The click, `VbCableConditions`, a lock against the start of processing during the whole attempt, elevation, CABLE Input, default roles, log and messages | Identity and decision rules |
+
+`WindowsVbCableActivation.Create` connects the parts. The platform part contains no second policy. It only refuses what is not the disabled standard VB-CABLE, and then asks the decision of Core with the diagnosis that the device was found by.
+
+### Sequence
+
+1. A fresh inspection by `WindowsVbCableInspector`, which also tells the instance ID of the only present device. The ID does not leave the platform layer and is not stored.
+2. `CM_Locate_DevNodeW` opens the handle of a present device. An old instance ID fails here.
+3. The device is read again: present, exact hardware ID `VBAudioVACWDM`, provider `VB-Audio Software`, problem code 22. A device that is enabled meanwhile is left alone.
+4. The decision with the consent and the state of the application at this moment. Only `EnableDevice` with `Authorized` continues.
+5. One call of `CM_Enable_DevNode`. It is never repeated.
+6. Inspections every second until the state is clear, for at most 15 seconds. They are never shared with an inspection that began before the call.
+
+Between step 3 and step 5 only the decision is made. Windows has no function that compares the identity and enables the device in one step, so a tiny interval remains.
+
+### Selected function and rights
+
+[`CM_Enable_DevNode`](https://learn.microsoft.com/en-us/windows/win32/api/cfgmgr32/nf-cfgmgr32-cm_enable_devnode) is documented for desktop applications, and Microsoft names it for this purpose in [Porting from SetupAPI to CfgMgr32](https://learn.microsoft.com/en-us/windows-hardware/drivers/install/porting-from-setupapi-to-cfgmgr32). Its page says nothing about rights, duration, a needed restart or a 32-bit process.
+
+| Question | Known | Open |
+| --- | --- | --- |
+| Rights | [`SetupDiChangeState`](https://learn.microsoft.com/en-us/windows/win32/api/setupapi/nf-setupapi-setupdichangestate), the older way for the same change, requires a member of the Administrators group. So administrator rights are expected | The real answer without them. `CR_ACCESS_DENIED` is expected and handled |
+| Restart | `cfgmgr32.h` contains `CR_NEED_RESTART` | Whether this function returns it |
+| Duration | Not documented, therefore the inspection afterwards | The real time until CABLE Input exists |
+| After a restart of Windows | `CM_Disable_DevNode` distinguishes a temporary and a persistent disabling | Whether the device stays enabled. Not documented for `CM_Enable_DevNode` |
+
+`pnputil /enable-device` was not chosen: it starts a program and needs Windows 10 version 2004. Nothing is written to the registry.
+
+### Result
+
+`VbCableActivationResult` contains the existing `VbCableResult`, the decision, the answer of the platform and a status for the user. The status is only a summary.
+
+| Status | Meaning |
+| --- | --- |
+| `AlreadyRunning`, `NotAuthorized`, `NotPossible` | Nothing was called. The decision tells why |
+| `AlreadyEnabled` | Nothing was called, the device is enabled. CABLE Input can still be disabled |
+| `DeviceMissing`, `DeviceChanged`, `AmbiguousIdentity` | There is no proven target, or it disappeared or changed during the attempt |
+| `Cancelled` | The user cancelled before the call, or declined the UAC dialog of a later helper |
+| `Ready` | Confirmed by the inspection. Only this status may close the message by itself |
+| `ReadyUnconfirmed` | VB-CABLE works, but an error or a cancellation contradicts the attempt |
+| `InputDisabled` | The device is enabled, CABLE Input is the next step of the same click |
+| `Initializing` | The device is enabled, endpoints are still missing. Inspect later, do not call again |
+| `RestartRequired` | Windows needs a restart for the device |
+| `ElevationRequired` | Windows refused the access |
+| `NativeError` | Another error of Windows, and VB-CABLE is not usable |
+| `NotReady`, `NotVerified` | The call returned, but the device does not work, or this could not be inspected |
+| `Inconclusive` | The call did not return in time, or was followed by a cancellation before the state was clear |
+
+- **Errors.** `NativeError` is the Win32 error from `CM_MapCrToWin32Err`, and `NativeResult` the original `CONFIGRET`. Windows converts `CR_ACCESS_DENIED` to 5. It has no equivalent for `CR_NEED_RESTART`, so this becomes 3010 (`ERROR_SUCCESS_REBOOT_REQUIRED`). Only a started activation gives this number a meaning. As an exit code of the setup it stays undocumented.
+- **Cancellation.** Before the call it prevents the call for good, also if the search is still running. Afterwards nothing can be stopped or undone: the end of the call is awaited, the device is inspected once, and the doubt `CancelledAfterStart` stays.
+- **Time limit.** Search and call have 30 seconds together. A call that does not return leaves the result open, and the next attempt is refused until it really ends. This protection belongs to one instance of `VbCableDeviceActivation`, so the coordinator must create exactly one for the whole application.
+
+Two rules of Task #016.3 were completed for this. Missing endpoints of an enabled device are `Undetermined` with `InspectAgain` and no failed activation, because enabling the device by hand would not help. Error 3010 gives `RestartRequired`.
+
+### Later elevation
+
+The application stays without administrator rights. A later helper implements `IVbCableDeviceEnabler` for the application and has only one task:
+
+- It is started by Windows with the normal UAC dialog, after the decision and only for the existing click. It accepts no device, path or command, because it finds and checks the device itself with the same adapter.
+- It makes one call, reports `VbCableTarget`, `NativeError`, `NativeResult` and whether Windows was called, and ends. It is no service and stays nowhere.
+- A declined dialog is reported as error 1223 without a call and becomes `Cancelled`.
+- The application inspects afterwards itself and does not trust the report alone.
+
+Open for that task: the protection of its file and its signature, the transport of the report, and the time limit, because 30 seconds are too short while the user reads the UAC dialog. The application knows that it has no administrator rights, so it can use the helper directly and does not need a refused call first.
+
+### Optional endpoints and audio settings
+
+The code never enables CABLE Output or CABLE In 16ch. Windows itself decides which endpoints appear with the device. Their state before is not known, because a disabled device has no usable endpoints, so **it is not promised that they stay disabled**. The diagnosis afterwards shows them.
+
+Default roles, volume, mute, latency, sample rate and the outputs of applications are not changed by the code. Whether Windows changes a default role when the device appears is not known for this case. The coordinator has to record all six roles before and compare them afterwards, see requirement 7 above.
+
+### Pending acceptance in Windows
+
+All results come from simulations. One test in the VMware guest is planned together with CABLE Input: the answer without and with administrator rights, the time until the endpoints appear, their states, all six default roles, and the state after a restart of Windows.
 
 ## Diagnostic Tool
 

@@ -625,7 +625,7 @@
     <value>Windows paviedamlaje pra prablemu pryłady</value>
   </data>
   <data name="Value.VbCableState.EndpointDisabled" xml:space="preserve">
-    <value>prajhravannie abo zapis adklučanyja ŭ paramietrach huku Windows</value>
+    <value>CABLE Input adklučany ŭ naładach huku Windows</value>
   </data>
   <data name="Value.VbCableState.IncompleteInstallation" xml:space="preserve">
     <value>ustalavannie niapoŭnaje</value>

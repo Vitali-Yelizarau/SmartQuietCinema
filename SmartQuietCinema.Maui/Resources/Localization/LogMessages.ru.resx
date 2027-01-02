@@ -625,7 +625,7 @@
     <value>Windows сообщает о неполадке устройства</value>
   </data>
   <data name="Value.VbCableState.EndpointDisabled" xml:space="preserve">
-    <value>воспроизведение или запись отключены в параметрах звука Windows</value>
+    <value>CABLE Input отключён в параметрах звука Windows</value>
   </data>
   <data name="Value.VbCableState.IncompleteInstallation" xml:space="preserve">
     <value>установка неполная</value>

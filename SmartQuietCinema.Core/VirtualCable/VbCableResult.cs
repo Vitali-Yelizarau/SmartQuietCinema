@@ -14,6 +14,12 @@ namespace SmartQuietCinema.Core.VirtualCable
         /// <summary>Windows error ERROR_CANCELLED. Windows returned it when the user declined the UAC dialog.</summary>
         public const int CancelledError = 1223;
 
+        /// <summary>
+        /// Windows error ERROR_SUCCESS_REBOOT_REQUIRED. It has this meaning only as the <see cref="NativeError"/> of a started <see cref="VbCableOperation.EnableDevice"/>, whose
+        /// adapter reports it for CR_NEED_RESTART. The same number as an <see cref="ExitCode"/> of the setup is as undocumented as every other one.
+        /// </summary>
+        public const int RestartRequiredError = 3010;
+
         /// <summary>Gets whether the execution was requested. False for a blocked operation or one without consent.</summary>
         public bool WasRequested { get; init; }
 

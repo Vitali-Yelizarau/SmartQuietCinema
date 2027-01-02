@@ -625,7 +625,7 @@
     <value>Windows reports a problem of the device</value>
   </data>
   <data name="Value.VbCableState.EndpointDisabled" xml:space="preserve">
-    <value>playback or recording is disabled in the Windows sound settings</value>
+    <value>CABLE Input is disabled in Windows sound settings</value>
   </data>
   <data name="Value.VbCableState.IncompleteInstallation" xml:space="preserve">
     <value>the installation is not complete</value>

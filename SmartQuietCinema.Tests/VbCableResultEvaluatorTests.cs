@@ -194,6 +194,41 @@ public sealed class VbCableResultEvaluatorTests
                     Assert.DoesNotContain(VbCableResultEvaluator.Evaluate(attempt with { After = CableStates.Create(state), IsInspectionRepeated = isRepeated }).Recommendation, new[] { VbCableRecommendation.Install, VbCableRecommendation.InstallOnRequest });
     }
 
+    /// <summary>
+    /// Missing endpoints of an enabled device must never count as a failed activation, also after a repeated inspection, because enabling the device by hand would not help. A device
+    /// that disappeared or does not work is a failure.
+    /// </summary>
+    [Fact]
+    public void MissingEndpointsAfterAnActivationAreUndetermined()
+    {
+        VbCableAttempt enabled = Ended(VbCableOperation.EnableDevice, CableStates.DeviceDisabled, CableStates.Usable);
+        foreach (VbCableState state in new[] { VbCableState.PlaybackEndpointMissing, VbCableState.RecordingEndpointMissing, VbCableState.IncompleteInstallation })
+            Check(enabled with { After = CableStates.Create(state) }, VbCableOutcome.Undetermined, VbCableRecommendation.InspectAgain);
+        foreach (VbCableState state in new[] { VbCableState.NotInstalled, VbCableState.PackageWithoutDevice, VbCableState.DeviceProblem })
+            Check(enabled with { After = CableStates.Create(state) }, VbCableOutcome.Failed, VbCableRecommendation.ReviewManually);
+    }
+
+    /// <summary>The Windows error for a needed restart must ask for the restart instead of counting as a failure, also when the diagnosis does not show it yet.</summary>
+    [Fact]
+    public void RestartErrorAsksForTheRestart()
+    {
+        VbCableAttempt enabled = Ended(VbCableOperation.EnableDevice, CableStates.DeviceDisabled, CableStates.DeviceDisabled) with { NativeError = VbCableAttempt.RestartRequiredError };
+        Assert.True(Check(enabled, VbCableOutcome.RestartRequired, VbCableRecommendation.RestartWindows, VbCableDoubt.NativeErrorReported).Restart.IsRequiredForDevice);
+    }
+
+    /// <summary>
+    /// The number 3010 must mean a restart only as the error of the call that enables the device. As an exit code of the setup or as an error of its start it has no documented
+    /// meaning, so it must not become a restart that Windows requires.
+    /// </summary>
+    [Fact]
+    public void RestartNumberHasNoMeaningForTheSetup()
+    {
+        const int Number = VbCableAttempt.RestartRequiredError;
+        Assert.False(Check(Installed with { ExitCode = Number }, VbCableOutcome.Unconfirmed, VbCableRecommendation.Preserve, VbCableDoubt.ExitCodeNotZero).Restart.IsRequiredForDevice);
+        VbCableAttempt notStarted = new(VbCableOperation.Install, CableStates.NotInstalled) { WasRequested = true, NativeError = Number };
+        Assert.False(Check(notStarted, VbCableOutcome.Failed, VbCableRecommendation.ReviewManually).Restart.IsRequiredForDevice);
+    }
+
     /// <summary>Facts that exclude each other must give no outcome, because then it is not known which of them is wrong.</summary>
     [Fact]
     public void ImpossibleReportsAreUndetermined()

@@ -154,6 +154,8 @@ These entries only describe. No decision about an output depends on them, and a 
 
 `AUD-008` explains an `AUD-002`, for example that the device is only disabled. It is written only if the result differs from the last one. `VB-CABLE-INTEGRATION.md` (section States) describes the codes. They authorize no change, and a failed check never means that the driver is missing.
 
+The code `EndpointDisabled` means only a disabled CABLE Input, because processing requires no other endpoint. Its text names this device in every language and must not sound as if all playback of Windows was disabled.
+
 ### DSP: Audio processing
 
 | ID | Severity | English text | Values and notes |

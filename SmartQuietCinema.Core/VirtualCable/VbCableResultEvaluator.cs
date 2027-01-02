@@ -15,7 +15,7 @@ namespace SmartQuietCinema.Core.VirtualCable
             ArgumentNullException.ThrowIfNull(attempt);
             SortedSet<VbCableDoubt> doubts = [];
             VbCableOutcome outcome = IsContradictory(attempt) ? Doubt(VbCableDoubt.ContradictoryReport) : attempt.WasStarted ? DecideStarted(attempt, doubts) : DecideNotStarted(attempt, doubts);
-            bool isRestartRequired = attempt.After?.Findings.Contains(VbCableFinding.DeviceRestartRequired) == true, isRestartPending = attempt.After?.Findings.Contains(VbCableFinding.UnattributedRestartPending) == true;
+            bool isRestartRequired = IsRestartReported(attempt) || attempt.After?.Findings.Contains(VbCableFinding.DeviceRestartRequired) == true, isRestartPending = attempt.After?.Findings.Contains(VbCableFinding.UnattributedRestartPending) == true;
             VbCableRestart restart = new(isRestartRequired, attempt is { Operation: VbCableOperation.Install, WasStarted: true, HasRestarted: false }, isRestartPending);
             return new(attempt, outcome, Recommend(attempt, outcome, doubts), restart, [.. doubts]);
 
@@ -71,7 +71,7 @@ namespace SmartQuietCinema.Core.VirtualCable
             if (!attempt.HasEnded || !IsReliable(attempt.After)) return VbCableOutcome.Undetermined;
 
             VbCableDiagnosis after = attempt.After!;
-            if (after.Findings.Contains(VbCableFinding.DeviceRestartRequired)) return VbCableOutcome.RestartRequired;
+            if (IsRestartReported(attempt) || after.Findings.Contains(VbCableFinding.DeviceRestartRequired)) return VbCableOutcome.RestartRequired;
             if (after.State == VbCableState.Usable)
             {
                 if (after.Confidence != VbCableConfidence.Confirmed) doubts.Add(VbCableDoubt.InspectionUncertain);
@@ -81,8 +81,13 @@ namespace SmartQuietCinema.Core.VirtualCable
             if (attempt.Operation == VbCableOperation.EnableDevice && VbCableDecisionPolicy.Recommend(after).Recommendation == VbCableRecommendation.EnableEndpoints) return VbCableOutcome.EndpointsRemaining;
             if (attempt.ExitCode == 0) doubts.Add(VbCableDoubt.ExitCodeZeroWithoutSuccess);
             if (!attempt.IsInspectionRepeated) doubts.Add(VbCableDoubt.InspectionNotRepeated);
-            return attempt.IsInspectionRepeated && !attempt.WasCancelled && IsFailure(isInstallation, after.State) ? VbCableOutcome.Failed : VbCableOutcome.Undetermined;
+            return attempt.IsInspectionRepeated && !attempt.WasCancelled && !IsInitializing(attempt) && IsFailure(isInstallation, after.State) ? VbCableOutcome.Failed : VbCableOutcome.Undetermined;
         }
+
+        /// <summary>Checks whether the call that enables the device reported a needed restart. An error of the start of the setup and its exit code never have this meaning.</summary>
+        /// <param name="attempt">The observed facts.</param>
+        /// <returns>Whether Windows asked for a restart.</returns>
+        private static bool IsRestartReported(VbCableAttempt attempt) => attempt is { Operation: VbCableOperation.EnableDevice, WasStarted: true, NativeError: VbCableAttempt.RestartRequiredError };
 
         /// <summary>Checks whether a diagnosis is good enough to compare the states before and after.</summary>
         /// <param name="diagnosis">The diagnosis, or null.</param>
@@ -101,6 +106,15 @@ namespace SmartQuietCinema.Core.VirtualCable
             VbCableOperation.EnableEndpoints => state == VbCableState.EndpointDisabled,
             _ => false,
         };
+
+        /// <summary>
+        /// Checks whether the device was enabled and only its endpoints are still missing. Windows creates them by itself, so neither a failure is proven nor would it help the
+        /// user to enable the device by hand.
+        /// </summary>
+        /// <param name="attempt">The facts with a reliable diagnosis after the operation.</param>
+        /// <returns>Whether only time or a new inspection can help.</returns>
+        private static bool IsInitializing(VbCableAttempt attempt)
+            => attempt.Operation == VbCableOperation.EnableDevice && attempt.After!.Device is { ProblemCode: 0 } && VbCableDecisionPolicy.Recommend(attempt.After).Recommendation == VbCableRecommendation.InspectAgain;
 
         /// <summary>
         /// Checks whether a state proves that an ended operation did not reach its aim. A disabled component after an installation is no failure, because it only has to be
@@ -135,7 +149,7 @@ namespace SmartQuietCinema.Core.VirtualCable
             }
 
             if (!IsReliable(attempt.After) || doubts.Contains(VbCableDoubt.ContradictoryReport) || doubts.Contains(VbCableDoubt.StartNotObserved) || doubts.Contains(VbCableDoubt.EndNotObserved)
-                || doubts.Contains(VbCableDoubt.InspectionNotRepeated)) return VbCableRecommendation.InspectAgain;
+                || doubts.Contains(VbCableDoubt.InspectionNotRepeated) || IsInitializing(attempt)) return VbCableRecommendation.InspectAgain;
             bool isDisabled = attempt.After!.State is VbCableState.DeviceDisabled or VbCableState.EndpointDisabled;
             if (!isDisabled) return VbCableRecommendation.ReviewManually;
             return isInstallation ? VbCableDecisionPolicy.Recommend(attempt.After).Recommendation : VbCableRecommendation.EnableManually;

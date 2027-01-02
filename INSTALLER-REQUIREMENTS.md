@@ -56,7 +56,7 @@ Transparency and licensing:
 
 ## Enabling Disabled Components
 
-Required by the project owner on January 2, 2027, in Task #016.3. The decisions exist in Core, see [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md#decision-policy). The interface and the Windows operations are not implemented.
+Required by the project owner on January 2, 2027, in Task #016.3. The decisions exist in Core, see [VB-CABLE-INTEGRATION.md](VB-CABLE-INTEGRATION.md#decision-policy). The device can be enabled by code since Task #016.4, see [Enabling the Device](VB-CABLE-INTEGRATION.md#enabling-the-device). CABLE Input, the elevation and the interface are not implemented, and nothing was tried with a real device.
 
 - A disabled VB-CABLE device or a disabled CABLE Input can be enabled directly in the application with one button, "Enable device". The user normally does not need the Device Manager or the sound settings.
 - The click is the consent for this one activation. The application does not ask a second time. The UAC dialog of Windows stays visible when it is necessary.
